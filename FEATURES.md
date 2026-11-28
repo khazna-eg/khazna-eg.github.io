@@ -429,3 +429,13 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - files.backend column ('supabase'|'b2') routes download/preview/delete per file. Verified live: 24MB upload via UI (progress bar), presigned GET full-byte download, delete removes both row and B2 object.
 - Bucket khazna-eg-files is private; CORS allows only khazna-eg.github.io + khazna-eg.pages.dev.
 - Non-payment safety (Backblaze policy): 30-day grace (all works) → 2 weeks no-uploads (can still download) → only then deletion risk. ~6 weeks to export before any loss.
+
+## v134–v135 — تنقّل فوري (28 Nov 2026)
+- [x] **سرعة التنقل**: كل الشاشات بتفتح فورًا من كاش محلي (stale-while-revalidate): البيانات المحفوظة بتتعرض في نفس اللحظة وتتجدد في الخلفية، ولو في جديد الصفحة بتحدث نفسها — من غير ما تقفل مودال أو كتابة
+- [x] **Skeleton أثناء التحميل البارد**: لو شاشة بتاخد وقت (أول زيارة)، بيظهر هيكل متحرك بعد 140ms بدل الشاشة البيضا
+- [x] **تحميل مسبق عند النية**: أول ما الصبع يقرب من أيقونة/كارت (pointerdown)، بيانات الصفحة بتبدأ تتحمل قبل ما الصفحة تفتح
+- [x] **تسريع الرئيسية**: استعلامات الرئيسية والملخص اليومي بقت بالتوازي بدل التتابع
+- [x] **كاش إضافي**: شات هوم، الملاحظات، الموافقات الأخيرة، الأعضاء، المواعيد الحكومية، الإشعارات، المهام، الشات
+- [x] **إلغاء فحص MFA المتكرر**: نتيجة فحص AAL بتتخزن 5 دقايق بدل ضربة شبكة مع كل تنقل
+- [x] **إبطال تلقائي بعد أي كتابة**: أي إضافة/تعديل/حذف بيبطل الكاش فورًا عشان البيانات مترجعش قديمة
+- قياس قبل/بعد (دقيقة:ثانية.جزء، نفس الجهاز): الرئيسية 801→25ms، الشركة 250→25ms، القسم 351→25ms، الرفع 277→25ms، الإشعارات 600→25ms، الشات 2325→~230-550ms، لوحة التحكم 850→25ms، المواعيد 1450→25ms، حسابي 26→25ms
