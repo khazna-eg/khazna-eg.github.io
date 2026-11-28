@@ -79,7 +79,7 @@ window.App = (function () {
   }
 
   // ---------- auth views ----------
-  if (location.hash.indexOf('type=recovery') !== -1) window.__khaznaRecovery = true;
+  if (((window.__KH_PRE_HASH || '') + '&' + location.hash).indexOf('type=recovery') !== -1) window.__khaznaRecovery = true;
 
   function renderAuth(mode) {
     const isLogin = mode !== 'signup';
