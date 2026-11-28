@@ -16,10 +16,13 @@ window.Assets = (function () {
   }
   const COLS = [
     [/^(asset|name|item|الأصل|الاصل|الاسم|البند)$/i, 'asset'],
-    [/^(date|purchase|purchased|الشراء|تاريخ\s*الشراء|التاريخ)$/i, 'date'],
+    [/^(date|purchase|purchased|التاريخ)$/i, 'date'],
+    [/تاريخ\s*الشراء/i, 'date'],
     [/^(cost|price|value|التكلفة|القيمة|المبلغ)$/i, 'cost'],
-    [/^(life|years|العمر|العمر\s*الإنتاجي|العمر\s*الانتاجي|سنوات)$/i, 'life'],
-    [/^(salvage|scrap|الخردة|قيمة\s*الخردة|المتبقية|القيمة\s*المتبقية)$/i, 'salvage'],
+    [/^(life|years|سنوات)$/i, 'life'],
+    [/العمر/i, 'life'],
+    [/^(salvage|scrap)$/i, 'salvage'],
+    [/الخردة|المتبقية/i, 'salvage'],
   ];
   const num = (v) => {
     if (v === null || v === undefined || v === '') return null;
