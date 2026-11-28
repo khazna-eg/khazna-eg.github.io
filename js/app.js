@@ -477,6 +477,7 @@ window.App = (function () {
           </select>
           <button class="btn btn-sm btn-primary" id="ac-gender-save">${t('save')}</button></span></div>
       </div>
+      <div id="backup-slot"></div>
       <div class="section-title" style="margin-top:18px"><span class="st-ico">🔐</span> ${t('mfaTitle')}</div>
       <div class="notes-box" id="mfa-box"><div class="activity-row"><span class="ac-ico">⏳</span><span>…</span></div></div>
       <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
@@ -484,6 +485,26 @@ window.App = (function () {
         <button class="btn btn-ghost" id="ac-out">${t('logout')}</button>
       </div>`, 'account');
     document.getElementById('ac-out').onclick = async () => { await DB.signOut(); S.user = null; location.hash = ''; renderAuth('login'); };
+    // full backup export (owner/admin only, downloads to her own device)
+    if (S.user.role === 'admin') {
+      const slot = document.getElementById('backup-slot');
+      if (slot) {
+        slot.innerHTML = `
+          <div class="section-title" style="margin-top:18px"><span class="st-ico">💾</span> ${t('backupTitle')}</div>
+          <div class="notes-box">
+            <div class="activity-row" style="align-items:flex-start"><span class="ac-ico">⚠️</span><span>${t('backupNote')}</span></div>
+            <div class="activity-row"><span class="ac-ico">📦</span><span>${t('backupDesc')}</span></div>
+            <div style="margin-top:8px"><button class="btn btn-sm btn-gold" id="backup-go">${t('backupBtn')}</button></div>
+          </div>`;
+        document.getElementById('backup-go').onclick = async (ev) => {
+          const btn = ev.currentTarget;
+          btn.disabled = true; btn.textContent = t('backupBusy');
+          try { await runBackup(); toast(t('backupDone'), 'ok'); }
+          catch (x) { console.error(x); toast(t('backupErr'), 'warn'); }
+          btn.disabled = false; btn.textContent = t('backupBtn');
+        };
+      }
+    }
     // two-step verification (TOTP)
     (async () => {
       const box = document.getElementById('mfa-box');
@@ -642,6 +663,57 @@ window.App = (function () {
       toast(t('approvedN', { n: pend.length }), 'ok');
       renderApprovals();
     };
+  }
+
+  async function loadJsZip() {
+    if (window.JSZip) return window.JSZip;
+    await new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+      sc.onload = res; sc.onerror = () => rej(new Error('jszip cdn'));
+      document.head.appendChild(sc);
+    });
+    return window.JSZip;
+  }
+
+  async function runBackup() {
+    const sb = window.__KHAZNA_SB;
+    const JSZip = await loadJsZip();
+    const zip = new JSZip();
+    const TABLES = ['activity','app_settings','appointments','chat_messages','chat_reads','chat_stars','checklist_items','companies','company_access','dm_reads','dm_threads','file_approvals','files','gov_deadlines','id_view_logs','notes','notifications','permission_grants','profiles','recurring_docs','share_links','signup_data','stickers','tasks'];
+    const manifest = { app: (window.APP_CONFIG && APP_CONFIG.BRAND) || 'khazna', taken_at: new Date().toISOString(), tables: {}, storage_files: 0, failed_tables: [] };
+    for (const tb of TABLES) {
+      try {
+        const r = await sb.from(tb).select('*');
+        if (r.error) throw r.error;
+        zip.file('data/' + tb + '.json', JSON.stringify(r.data, null, 1));
+        manifest.tables[tb] = r.data.length;
+      } catch (e) { manifest.failed_tables.push(tb); }
+    }
+    // storage: recursive list + download every file
+    const bucket = sb.storage.from('company-files');
+    async function walk(path) {
+      const l = await bucket.list(path || '', { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
+      if (l.error) throw l.error;
+      for (const it of (l.data || [])) {
+        const full = (path ? path + '/' : '') + it.name;
+        if (!it.id) { await walk(full); continue; }
+        const d = await bucket.download(full);
+        if (d.error) continue;
+        zip.file('files/' + full, d.data);
+        manifest.storage_files++;
+      }
+    }
+    await walk('');
+    zip.file('manifest.json', JSON.stringify(manifest, null, 1));
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'khazna-backup-' + stamp + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    if (manifest.failed_tables.length) throw new Error('partial: ' + manifest.failed_tables.join(','));
   }
 
   function renderMfaGate() {

@@ -1,4 +1,4 @@
-const CACHE = 'khazna-v105';
+const CACHE = 'khazna-v106';
 const SHELL = [
   './',
   './index.html',
