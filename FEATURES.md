@@ -409,3 +409,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - Boot watchdog: recovery overlay with "ظبط وحدّث الصفحة" (clears SW + caches, reloads) if boot not done in 30s, or 4s after a script/link load error; overlay self-removes when boot completes.
 - View errors show the same reset button instead of a dead screen.
 - Tour video URLs bumped to ?v=130 (required when replacing videos under cache-first SW).
+
+## v131 — real slimming + smooth big uploads (28 Nov 2026)
+- First visit: removed SW install precache (was downloading every app file TWICE on first visit: page + background precache). First load is now 28 requests / ~272KB once; repeat visits stay instant via cache-first.
+- supabase-js self-hosted (js/vendor/supabase.min.js, same integrity hash) — one less cross-origin connection; fonts trimmed 8 weights → 5.
+- Uploads: files >8MB skip SHA-256/PDF extraction/OCR (was whole-file memory read + wasm OCR on the main flow — the actual phone freeze); OCR only images <5MB. Real upload progress via XHR (fetch can't report upload progress): tested 40MB — 196 progress events, page fully responsive throughout.
+- File lists paginate: 30 rows per year group + "عرض المزيد (N)" button (tested 30 → 35, button self-removes, actions rebound).
