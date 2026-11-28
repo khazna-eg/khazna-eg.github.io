@@ -161,12 +161,7 @@ window.App = (function () {
       }
     };
     const forgot = document.getElementById('a-forgot');
-    if (forgot) forgot.onclick = async (e2) => {
-      e2.preventDefault();
-      const email = document.getElementById('a-email').value.trim();
-      if (!email) return;
-      try { await DB.resetPassword(email); toast(t('forgotSent'), 'ok'); } catch (e3) { toast(e3.message, 'err'); }
-    };
+    if (forgot) forgot.onclick = (e2) => { e2.preventDefault(); renderReset(document.getElementById('a-email').value.trim()); };
   }
 
   function renderPending(rejected) {
@@ -727,6 +722,50 @@ window.App = (function () {
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     if (manifest.failed_tables.length) throw new Error('partial: ' + manifest.failed_tables.join(','));
     return manifest;
+  }
+
+  function renderReset(prefEmail) {
+    document.getElementById('app').innerHTML = `
+      <div class="pending-box">
+        <div class="big">🔑</div>
+        <h2>${t('forgotTitle')}</h2>
+        <div class="field"><label class="lbl">${t('email')}</label><input id="r-email" class="input" type="email" dir="ltr" value="${esc(prefEmail || '')}"></div>
+        <div id="r-step2" style="display:none">
+          <p style="font-size:.9rem;margin:10px 0">${t('forgotSentCode')}</p>
+          <div class="field"><input id="r-code" class="input" inputmode="numeric" maxlength="6" dir="ltr" placeholder="${t('forgotCodePh')}" style="text-align:center;letter-spacing:4px"></div>
+          <div class="field"><label class="lbl">${t('forgotNewPass')}</label><input id="r-pass" class="input" type="password" dir="ltr"></div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" id="r-go">${t('forgotSend')}</button>
+          <button class="btn btn-ghost" id="r-back">${t('back')}</button>
+        </div>
+        <div class="err" id="r-err" style="text-align:center"></div>
+      </div>`;
+    const err = document.getElementById('r-err');
+    document.getElementById('r-back').onclick = () => renderAuth('login');
+    document.getElementById('r-go').onclick = async () => {
+      err.textContent = '';
+      const email = document.getElementById('r-email').value.trim();
+      const step2 = document.getElementById('r-step2');
+      if (step2.style.display === 'none') {
+        if (!email || !/^\S+@\S+\.\S+$/.test(email)) { err.textContent = t('errEmail'); return; }
+        try { await DB.resetPassword(email); step2.style.display = ''; document.getElementById('r-go').textContent = t('forgotGo'); }
+        catch (e3) { err.textContent = e3.message; }
+        return;
+      }
+      const code = document.getElementById('r-code').value.trim();
+      const pass = document.getElementById('r-pass').value;
+      if (pass.length < 8 || !/[A-Za-z]/.test(pass) || !/[0-9]/.test(pass)) { err.textContent = t('errPass'); return; }
+      try {
+        const v = await window.__KHAZNA_SB.auth.verifyOtp({ email, token: code, type: 'recovery' });
+        if (v.error) throw v.error;
+        const u = await window.__KHAZNA_SB.auth.updateUser({ password: pass });
+        if (u.error) throw u.error;
+        S.user = await DB.profileOf((await window.__KHAZNA_SB.auth.getUser()).data.user);
+        toast(t('forgotDone'), 'ok');
+        route();
+      } catch (e3) { err.textContent = t('forgotErr'); }
+    };
   }
 
   function renderMfaGate() {
