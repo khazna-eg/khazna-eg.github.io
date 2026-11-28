@@ -415,6 +415,7 @@ window.Views = (function () {
             <button class="icon-btn" data-act="translate" data-id="${f.id}" title="${t('translateBtn')}">🌐</button>
             <button class="icon-btn" data-act="approval" data-id="${f.id}" title="${t('approvalReq')}">✅</button>
             ${folderHint(f) ? `<button class="icon-btn" data-act="movesec" data-id="${f.id}" title="${t('moveSection')}">↪</button>` : ''}
+            <button class="icon-btn" data-act="qr" data-id="${f.id}" title="${t('qrBtn')}">🔳</button>
             <button class="icon-btn" data-act="rename" data-id="${f.id}" title="${t('rename')}">✏️</button>
             <button class="icon-btn danger" data-act="trash" data-id="${f.id}" title="${t('trash')}">🗑</button>`}
         </div>
@@ -572,6 +573,11 @@ window.Views = (function () {
             await DB.logActivity(t(!f.view_only ? 'viewOnlyOn' : 'viewOnlyOff'), f.file_name).catch(() => {});
             toast(t(!f.view_only ? 'viewOnlySet' : 'viewOnlyUnset'), 'ok');
             section(companyId, sec, shell, H);
+          } else if (act === 'qr') {
+            const link = location.origin + location.pathname + '#/doc/' + f.id;
+            const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+            openModal(`<h3>🔳 ${t('qrTitle')}</h3><p style="margin:6px 0;font-size:.9rem">${esc(f.file_name)}</p><div style="text-align:center;margin:10px 0"><img src="${qr.createDataURL(6, 4)}" style="width:220px;max-width:70vw;border-radius:12px;background:#fff;padding:8px"></div><p style="font-size:.85rem;opacity:.85">${t('qrNote')}</p>`);
+            try { DB.logActivity(t('qrBtn'), f.file_name); } catch (e) { /* ignore */ }
           } else if (act === 'rename') {
             const nm = await promptModal(t('rename'), f.file_name);
             if (!nm) return;
@@ -596,6 +602,11 @@ window.Views = (function () {
         } catch (e) { toast(e.message || 'Error', 'err'); }
       };
     });
+    if (window.__khaznaOpenFile) {
+      const oid = window.__khaznaOpenFile; window.__khaznaOpenFile = null;
+      const ob = document.querySelector('[data-act="preview"][data-id="' + oid + '"]');
+      if (ob) ob.click();
+    }
   }
 
   // ---------- version compare helpers ----------

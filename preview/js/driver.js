@@ -514,6 +514,11 @@ window.SupaDriver = function (cfg) {
       if (error) throw error;
       return data;
     },
+    async getFile(id) {
+      const { data, error } = await sb.from('files').select('*').eq('id', id).is('deleted_at', null).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
     async getFileUrl(row) {
       const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(row.storage_path, 300);
       if (error) throw error;

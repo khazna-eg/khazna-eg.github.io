@@ -923,6 +923,13 @@ window.App = (function () {
     const parts = h.split('/');
     const r = parts[0] || 'home';
     try {
+      if (r === 'doc' && parts[1]) {
+        const df = await DB.getFile(parts[1]).catch(() => null);
+        if (!df) { toast(t('docNotFound'), 'warn'); return await renderHome(); }
+        window.__khaznaOpenFile = df.id;
+        location.hash = '#/section/' + df.company_id + '/' + df.section;
+        return;
+      }
       if (r === 'home') return await renderHome();
       if (r === 'assistant') return window.Assistant.view(shell, t, helpers());
       if (r === 'voice') return window.VoiceAI.view(shell, t, helpers());
