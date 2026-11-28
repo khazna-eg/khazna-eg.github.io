@@ -397,3 +397,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - [x] شرح المنصة modal holds BOTH videos (🎬 الفيديو التعريفي الكامل / 🧭 جولة الأيقونات), gender-matched, lazy-loaded
 - [x] build_slides.py: long slide titles auto-shrink to fit the frame (credit-line overflow fixed)
 - [x] Source scripts: assets/video-script-icons.json + video-script-icons-male.json
+
+## v129 — performance (28 Nov 2026)
+- Service worker: versioned app files (?v=N) now cache-first — repeat visits load instantly from cache, no network wait; only page navigations stay network-first so deploys still show up immediately.
+- All JS minified (terser) and CSS minified (clean-css): 560KB → 422KB raw (~25%), gzip transfer drops accordingly; parse cost on low-end phones lower.
+- Tour video posters converted PNG → JPG (133-271KB → 86-92KB each); references updated.
+- Verified: videos/audio already lazy (preload=none), no eager asset or bulk data loads at boot.
