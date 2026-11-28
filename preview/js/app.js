@@ -410,7 +410,7 @@ window.App = (function () {
       ['📄', t('reqTitle'), '#/requests'],
       ['💾', t('storageTitle'), '#/storage'],
       ['🔑', t('accessMenuTitle'), '#/access'],
-      ['🧾', t('etaxTitle'), '#/etax'], ['📋', t('txTitle'), '#/txcheck'], ['🧮', t('calcTitle'), '#/calc'], ['📈', t('pnlTitle'), '#/pnl'], ['🔎', t('erTitle'), '#/ereview'], ['🚚', t('supTitle'), '#/suppliers'], ['📜', t('ctTitle'), '#/contracts'], ['⏳', t('agTitle'), '#/aging'], ['💸', t('cfTitle'), '#/cashflow'], ['🎯', t('bgTitle'), '#/budget'], ['🏢', t('asTitle'), '#/assets'], ['🔗', t('maTitle'), '#/match'], ['💬', t('chatTitle'), '#/chat'], ['📝', t('templatesTitle'), '#/templates'], ['📲', t('navInstall'), '#/install'], ['🔗', t('inviteTitle'), '#/invite'], ['👤', t('navAccount'), '#/account']];
+      ['🧾', t('etaxTitle'), '#/etax'], ['📋', t('txTitle'), '#/txcheck'], ['🧮', t('calcTitle'), '#/calc'], ['📈', t('pnlTitle'), '#/pnl'], ['🔎', t('erTitle'), '#/ereview'], ['🚚', t('supTitle'), '#/suppliers'], ['📜', t('ctTitle'), '#/contracts'], ['⏳', t('agTitle'), '#/aging'], ['💸', t('cfTitle'), '#/cashflow'], ['🎯', t('bgTitle'), '#/budget'], ['🏢', t('asTitle'), '#/assets'], ['🔗', t('maTitle'), '#/match'], ['🗃️', t('ccTitle'), '#/closecheck'], ['💬', t('chatTitle'), '#/chat'], ['📝', t('templatesTitle'), '#/templates'], ['📲', t('navInstall'), '#/install'], ['🔗', t('inviteTitle'), '#/invite'], ['👤', t('navAccount'), '#/account']];
     shell(`
       <div class="section-title"><span class="st-ico">🧩</span> ${t('sectionsTitle')}</div>
       <div class="field"><input class="input" id="sec-search" placeholder="${t('searchSections')}" autofocus></div>
@@ -1122,6 +1122,7 @@ window.App = (function () {
       if (r === 'budget') return window.Budget.view(shell, t, helpers());
       if (r === 'assets') return window.Assets.view(shell, t, helpers());
       if (r === 'match') return window.Match.view(shell, t, helpers());
+      if (r === 'closecheck') return window.CloseCheck.view(shell, t, helpers());
       if (r === 'dates') return window.Views.dates(shell, helpers());
       if (r === 'calendar') return window.Views.calendar(shell, helpers());
       if (r === 'compare') return window.Views.compare(shell, helpers());
