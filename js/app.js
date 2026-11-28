@@ -79,6 +79,8 @@ window.App = (function () {
   }
 
   // ---------- auth views ----------
+  if (location.hash.indexOf('type=recovery') !== -1) window.__khaznaRecovery = true;
+
   function renderAuth(mode) {
     const isLogin = mode !== 'signup';
     document.getElementById('app').innerHTML = `
@@ -802,6 +804,7 @@ window.App = (function () {
   async function route() {
     const hp = location.hash.replace(/^#\/?/, '').split('/');
     if (hp[0] === 'share' && hp[1]) return window.SharePage.view(hp[1]);
+    if (window.__khaznaRecovery && S.user) { window.__khaznaRecovery = false; renderRecoverySet(); return; }
     if (!S.user) { T.setGender(''); renderAuth('login'); return; }
     T.setGender(S.user.gender || '');
     try {
