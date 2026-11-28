@@ -496,20 +496,20 @@ window.App = (function () {
       </div>`, 'account');
     document.getElementById('ac-out').onclick = async () => { await DB.signOut(); S.user = null; location.hash = ''; renderAuth('login'); };
     // full backup export (owner/admin only, downloads to her own device)
-    if (S.user.role === 'admin') {
+    if (true) {
       const slot = document.getElementById('backup-slot');
       if (slot) {
         slot.innerHTML = `
           <div class="section-title" style="margin-top:18px"><span class="st-ico">💾</span> ${t('backupTitle')}</div>
           <div class="notes-box">
             <div class="activity-row" style="align-items:flex-start"><span class="ac-ico">⚠️</span><span>${t('backupNote')}</span></div>
-            <div class="activity-row"><span class="ac-ico">📦</span><span>${t('backupDesc')}</span></div>
+            <div class="activity-row"><span class="ac-ico">📦</span><span>${t(S.user.role === 'admin' ? 'backupDesc' : 'backupDescUser')}</span></div>
             <div style="margin-top:8px"><button class="btn btn-sm btn-gold" id="backup-go">${t('backupBtn')}</button></div>
           </div>`;
         document.getElementById('backup-go').onclick = async (ev) => {
           const btn = ev.currentTarget;
           btn.disabled = true; btn.textContent = t('backupBusy');
-          try { await runBackup(); toast(t('backupDone'), 'ok'); }
+          try { const m = await runBackup(); toast(m && m.storage_failed ? t('backupPartial').replace('{n}', m.storage_failed) : t('backupDone'), 'ok'); }
           catch (x) { console.error(x); toast(t('backupErr'), 'warn'); }
           btn.disabled = false; btn.textContent = t('backupBtn');
         };
@@ -693,7 +693,7 @@ window.App = (function () {
     const JSZip = await loadJsZip();
     const zip = new JSZip();
     const TABLES = ['activity','app_settings','appointments','chat_messages','chat_reads','chat_stars','checklist_items','companies','company_access','dm_reads','dm_threads','file_approvals','files','gov_deadlines','id_view_logs','notes','notifications','permission_grants','profiles','recurring_docs','share_links','signup_data','stickers','tasks'];
-    const manifest = { app: (window.APP_CONFIG && APP_CONFIG.BRAND) || 'khazna', taken_at: new Date().toISOString(), tables: {}, storage_files: 0, failed_tables: [] };
+    const manifest = { app: (window.APP_CONFIG && APP_CONFIG.BRAND) || 'khazna', taken_at: new Date().toISOString(), tables: {}, storage_files: 0, storage_failed: 0, failed_tables: [] };
     for (const tb of TABLES) {
       try {
         const r = await sb.from(tb).select('*');
@@ -711,7 +711,7 @@ window.App = (function () {
         const full = (path ? path + '/' : '') + it.name;
         if (!it.id) { await walk(full); continue; }
         const d = await bucket.download(full);
-        if (d.error) continue;
+        if (d.error) { manifest.storage_failed++; continue; }
         zip.file('files/' + full, d.data);
         manifest.storage_files++;
       }
@@ -726,6 +726,7 @@ window.App = (function () {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     if (manifest.failed_tables.length) throw new Error('partial: ' + manifest.failed_tables.join(','));
+    return manifest;
   }
 
   function renderMfaGate() {
