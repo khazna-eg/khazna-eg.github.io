@@ -486,11 +486,6 @@ window.App = (function () {
           ${summary.review ? `<span class="sum-it" data-go="#/approvals" style="cursor:pointer">🗂️ ${t('sumReview', { n: summary.review })}</span>` : ''}
         </div>
       </div>` : ''}
-      <div class="tour-mini" id="h-tour" style="cursor:pointer;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px;margin-bottom:12px">
-        <span style="font-size:1.4rem">🎬</span>
-        <div><div style="font-weight:700">${esc(t('tourTitle'))}</div><div style="font-size:.8rem;color:var(--muted)">${esc(t('tourSub'))}</div></div>
-        <span style="margin-inline-start:auto;font-size:1.2rem">▶️</span>
-      </div>
       <div class="stats-row">
         <div class="stat"><div class="num">${S.companies.length}</div><div class="label">${t('companies')}</div></div>
         <div class="stat"><div class="num">${files.length}</div><div class="label">${t('files')}</div></div>
@@ -506,8 +501,6 @@ window.App = (function () {
         <div class="activity-row"><span class="ac-ico">•</span><span><b>${esc(a.actor_name || '')}</b> ${esc(a.action)} — ${esc(a.detail || '')}</span><span class="ac-time">${fmtDate(a.created_at)}</span></div>`).join('') : `<div class="empty-state"><div class="t">${t('noActivity')}</div></div>`}
       </div>`, 'home');
     bindGo();
-    const hTour = document.getElementById('h-tour');
-    if (hTour) hTour.onclick = () => openTour();
     const addCompany = async () => {
       const nm = await promptModal(t('addCompany'), t('companyName'));
       if (!nm) return;
