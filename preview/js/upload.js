@@ -1,1 +1,341 @@
-window.Upload=function(){async function e(e){try{if(!e||!/^image\/(jpeg|png|webp)$/.test(e.type||""))return{file:e,note:null};if(e.size<=819200)return{file:e,note:null};const t=await createImageBitmap(e),n=2048,a=Math.min(1,n/Math.max(t.width,t.height)),s=Math.max(1,Math.round(t.width*a)),o=Math.max(1,Math.round(t.height*a)),i=document.createElement("canvas");i.width=s,i.height=o,i.getContext("2d").drawImage(t,0,0,s,o),t.close&&t.close();const d=await new Promise(e=>i.toBlob(e,"image/jpeg",.82));if(!d||d.size>=e.size)return{file:e,note:null};const c=(e.name||"image").replace(/\.(png|webp|jpg|jpeg)$/i,"")+".jpg";return{file:new File([d],c,{type:"image/jpeg"}),note:{from:e.size,to:d.size}}}catch(t){return{file:e,note:null}}}let t=null;async function n(e,n){const a=new(await(window.jspdf&&window.jspdf.jsPDF?Promise.resolve(window.jspdf.jsPDF):(t||(t=new Promise((e,n)=>{const a=document.createElement("script");a.src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",a.onload=()=>window.jspdf&&window.jspdf.jsPDF?e(window.jspdf.jsPDF):n(new Error("jspdf missing")),a.onerror=()=>{t=null,n(new Error("jspdf load failed"))},document.head.appendChild(a)})),t)))({unit:"mm",format:"a4"});for(let t=0;t<e.length;t++){const n=e[t];t>0&&a.addPage();const s=210,o=297,i=8,d=Math.min((s-2*i)/n.w,(o-2*i)/n.h),c=n.w*d,l=n.h*d;a.addImage(n.url,"JPEG",(s-c)/2,(o-l)/2,c,l)}const s=a.output("blob");return new File([s],n,{type:"application/pdf"})}let a=null;let s=null;async function o(e){await(s||(s=new Promise((e,t)=>{const n=document.createElement("script");n.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js",n.integrity="sha384-1zP4ZOtlk2FXAOiUArpMuWf7INJJKe/ROfYFAVSeUa11DEfXdKWGiPI3dVma2Gt0",n.crossOrigin="anonymous",n.onload=e,n.onerror=t,document.head.appendChild(n)}),s));const t=URL.createObjectURL(e);try{const e=await window.Tesseract.recognize(t,"ara+eng",{workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js",langPath:"https://tessdata.projectnaptha.com/4.0.0"});return e&&e.data&&e.data.text||""}finally{URL.revokeObjectURL(t)}}async function i(e,t){await(a||(a=new Promise((e,t)=>{const n=document.createElement("script");n.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",n.integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e",n.crossOrigin="anonymous",n.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",e()},n.onerror=t,document.head.appendChild(n)}),a));const n=await e.arrayBuffer(),s=await window.pdfjsLib.getDocument({data:n}).promise,o=Math.min(s.numPages,t||3);let i="";for(let e=1;e<=o;e++){const t=await s.getPage(e);i+=(await t.getTextContent()).items.map(e=>e.str).join(" ")+"\n"}return i}return{view:async function(t,a,s){const{S:d,DB:c,E:l,esc:r,toast:p,openModal:m,closeModal:u}=s;await s.loadCompanies(),t(`\n      <div class="section-title"><span class="st-ico">📥</span> ${a("smartInbox")}</div>\n      <div class="muted" style="margin-bottom:10px">${a("smartInboxSub")}</div>\n      <div class="dropzone" id="dz">\n        <div class="big">📂</div>\n        <div class="t1">${a("uploadTitle")}</div>\n        <div class="t2">${a("uploadSub")}</div>\n        <input type="file" id="dz-in" multiple style="display:none">\n      </div>\n      <div style="margin-top:12px"><button class="btn btn-ghost btn-block" id="scan-btn">📷 ${a("scanBtn")}</button></div>\n      <input type="file" id="scan-in" accept="image/*" capture="environment" style="display:none">\n            <div class="upload-list" id="ul"></div>\n      <div style="margin-top:18px;display:none" id="up-bar-wrap">\n        <button class="btn btn-primary btn-block" id="up-go">${a("uploadAll")}</button>\n      </div>`,"upload");const g=[],y=document.getElementById("dz"),f=document.getElementById("dz-in");y.onclick=()=>f.click(),y.ondragover=e=>{e.preventDefault(),y.classList.add("over")},y.ondragleave=()=>y.classList.remove("over"),y.ondrop=e=>{e.preventDefault(),y.classList.remove("over"),b(e.dataTransfer.files)},f.onchange=()=>b(f.files);const h=[],w=document.getElementById("scan-in");function v(){const e=document.getElementById("scan-grid");e.innerHTML=h.length?h.map((e,t)=>`\n        <div style="position:relative;border:1px solid var(--border,#e5e7eb);border-radius:10px;overflow:hidden">\n          <img src="${e.url}" style="width:100%;height:110px;object-fit:cover;display:block">\n          <div style="position:absolute;inset-inline-start:6px;top:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:1px 8px;font-size:.75rem">${a("scanPage",{n:t+1})}</div>\n          <button data-sdel="${t}" style="position:absolute;inset-inline-end:6px;top:6px;background:rgba(220,38,38,.9);color:#fff;border:none;border-radius:8px;padding:1px 8px;cursor:pointer">✕</button>\n        </div>`).join(""):`<div class="empty-state"><div class="big">📷</div><div class="t">${a("scanEmpty")}</div></div>`,document.getElementById("scan-make").disabled=!h.length,e.querySelectorAll("[data-sdel]").forEach(e=>{e.onclick=()=>{h.splice(+e.dataset.sdel,1),v()}})}async function b(e){const t=await c.listFiles({}),n=new Set(t.map(e=>e.sha256).filter(Boolean));for(const t of e){const e={file:t,companyId:null,section:null,docType:null,newName:t.name,dup:!1,confident:!1};g.push(e),x();const a=8388608,s=5242880;try{let c="";if(t.size<=a){const a=await l.sha256(t);e.sha256=a,e.dup=n.has(a),(t.type||"").includes("pdf")||t.name.toLowerCase().endsWith(".pdf")?c=await i(t,12).catch(()=>""):(t.type||"").startsWith("image/")&&t.size<=s?(e.ocr=!0,x(),c=await o(t).catch(()=>""),e.ocr=!1):((t.type||"").startsWith("text/")||/\.(txt|csv|json|md|xml|log)$/i.test(t.name))&&(c=(await t.text()).slice(0,6e4))}e.textHead=c.slice(0,1500),e.contentText=(c||"").slice(0,2e4),e.extracted=l.extractData(c),e.docType=l.guessDocType(t.name,c);const r=l.suggestSection(t.name,c,e.docType&&e.docType.id);e.section=r.section,e.confident=r.confident,e.learned=r.learned,e.aiSection=r.section;const p=l.guessCompany(t.name,d.companies,c);e.companyId=p?p.id:null;const m=d.companies.find(t=>t.id===e.companyId);m&&(e.newName=l.autoName(t,m.name.replace(/^شركة\s*/,""),e.docType,(e.extracted.dates[0]||"").split("/").reverse().join("-")))}catch(e){}x()}}function x(){const e=document.getElementById("ul");e.innerHTML=g.map((e,t)=>`\n        <div class="upload-row" style="${e.companyId?"":"border-color:var(--gold)"}">\n          <div class="top">\n            <span class="file-pill">📄 <span>${r(e.file.name)}</span></span>\n            ${e.dup?`<span class="badge badge-rejected">${a("duplicateWarn")}</span>`:""}\n            ${e.ocr?`<span class="badge badge-pending">⏳ ${a("ocrReading")}</span>`:""}\n            ${e.learned?`<span class="suggestion">${a("learnBadge")}</span>`:e.companyId?`<span class="suggestion">✨ ${a("suggestedByAI")}</span>`:`<span class="badge badge-pending">${a("needsCompany")}</span>`}\n          </div>\n          <div class="pickers">\n            <select class="input" data-row="${t}" data-f="company">\n              <option value="">${a("pickCompany")}</option>\n              ${d.companies.map(t=>`<option value="${t.id}" ${e.companyId===t.id?"selected":""}>${r(t.name)}</option>`).join("")}\n              <option value="__new" ${"__new"===e.companyId?"selected":""}>${a("chipNewCompany")}</option>\n            </select>\n            <select class="input" data-row="${t}" data-f="section">\n              <option value="">${a("pickSection")}</option>\n              ${["founding","tax","audit"].map(t=>`<option value="${t}" ${e.section===t?"selected":""}>${a(t)}</option>`).join("")}\n            </select>\n          </div>\n          <div class="pickers" style="margin-top:10px;grid-template-columns:1fr">\n            <input class="input" data-row="${t}" data-f="name" value="${r(e.newName)}" placeholder="${a("newName")}">\n          </div>\n          ${"__new"===e.companyId?`<div class="pickers" style="margin-top:10px;grid-template-columns:1fr"><input class="input" data-row="${t}" data-f="newc" placeholder="${a("newCompanyPh")}" value="${r(e.newCompany||"")}"></div>`:""}\n          <div class="progress" id="prog-${t}" style="display:none"><div style="width:0%"></div></div>\n        </div>`).join(""),document.getElementById("up-bar-wrap").style.display=g.length?"block":"none",e.querySelectorAll("select,input").forEach(e=>{e.onchange=e.oninput=()=>{const t=g[+e.dataset.row],n=e.dataset.f;"company"===n&&(t.companyId=e.value||null),"section"===n&&(t.section=e.value||null),"name"===n&&(t.newName=e.value),"newc"===n&&(t.newCompany=e.value),"company"===n&&x()}})}document.getElementById("scan-btn").onclick=()=>{m(`<h3>📷 ${a("scanTitle")}</h3>\n        <div id="scan-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0"></div>\n        <div class="modal-actions" style="display:flex;gap:10px;flex-wrap:wrap">\n          <button class="btn btn-ghost" id="scan-add">➕ ${a("scanAdd")}</button>\n          <button class="btn btn-primary" id="scan-make">${a("scanMake")}</button>\n          <button class="btn btn-ghost" id="scan-close">${a("close")}</button>\n        </div>`),v(),document.getElementById("scan-close").onclick=()=>u(),document.getElementById("scan-add").onclick=()=>w.click(),document.getElementById("scan-make").onclick=async()=>{if(!h.length)return;const e=document.getElementById("scan-make");e.disabled=!0,e.textContent="⏳ "+a("scanWorking");try{const e=new Date,t=e.getFullYear()+String(e.getMonth()+1).padStart(2,"0")+String(e.getDate()).padStart(2,"0")+"-"+String(e.getHours()).padStart(2,"0")+String(e.getMinutes()).padStart(2,"0"),a=await n(h,"مسح-"+t+".pdf");h.length=0,u(),b([a])}catch(t){p(a("scanErr")),e.disabled=!1,e.textContent=a("scanMake")}}},w.onchange=()=>{const e=w.files&&w.files[0];if(w.value="",!e)return;const t=new FileReader;t.onload=async()=>{const e=await(n=t.result,new Promise(e=>{const t=new Image;t.onload=()=>{let n=t.naturalWidth,a=t.naturalHeight;if(Math.max(n,a)>1600){const e=1600/Math.max(n,a);n=Math.round(n*e),a=Math.round(a*e)}const s=document.createElement("canvas");s.width=n,s.height=a,s.getContext("2d").drawImage(t,0,0,n,a),e({url:s.toDataURL("image/jpeg",.85),w:n,h:a})},t.onerror=()=>e(null),t.src=n}));var n;e&&(h.push(e),v())},t.readAsDataURL(e)},document.getElementById("up-go").onclick=async()=>{for(const e of g){if("__new"===e.companyId){if(!e.newCompany)return void p(a("needsCompany"),"err");const t=await c.addCompany(e.newCompany);d.companies.push(t),e.companyId=t.id}if(!e.companyId||!e.section)return void p(a("needsCompany"),"err");if(e.section!==e.aiSection){const t=l.rulePatterns(e.file.name,e.docType&&e.docType.id);t.length&&c.learnClassRule(t[0],e.section).then(()=>c.listClassRules()).then(e=>l.setClassRules(e)).catch(()=>{})}}let t=0;for(let n=0;n<g.length;n++){const a=g[n],s=document.getElementById("prog-"+n);s&&(s.style.display="block",s.firstElementChild.style.width="50%");const o=await e(a.file);o.note&&(a.compressed=o.note);let i=a.sha256;if(o.note)try{i=await l.sha256(o.file)}catch(e){i=null}await c.uploadFile(o.file,{onProgress:e=>{const t=document.getElementById("prog-"+n);t&&(t.firstElementChild.style.width=5+Math.round(90*e)+"%")},companyId:a.companyId,section:a.section,fileName:o.note&&a.newName===a.file.name?o.file.name:a.newName||o.file.name,sha256:i,year:a.extracted&&a.extracted.dates[0]&&+(a.extracted.dates[0].match(/\d{4}/)||[null])[0]||null,contentText:a.contentText||"",meta:{text_head:a.textHead||"",extracted:a.extracted||null,doc_type:a.docType?a.docType.id:null,compressed:o.note?{from:o.note.from,to:o.note.to}:void 0},importance:a.docType&&["return","vat","withhold"].includes(a.docType.id)?"high":"normal"}),s&&(s.firstElementChild.style.width="100%"),t++}await c.logActivity(a("msgUploaded",{n:t}),""),p(a("uploaded")+" ✓","ok");const n=g.filter(e=>e.compressed).length;if(n){const e=g.reduce((e,t)=>e+(t.compressed?t.compressed.from-t.compressed.to:0),0);p("🗜️ "+a("compressNote",{n:n,s:(e/1048576).toFixed(1)+" MB"}),"ok")}try{const e=(await c.storageUsage()).total/10737418240*100;e>=90?p("🚨 "+a("storageWarn90",{p:Math.round(e)}),"warn"):e>=80&&p("⚠️ "+a("storageWarn80",{p:Math.round(e)}),"warn")}catch(e){}const s=g[0];location.hash="#/section/"+s.companyId+"/"+s.section}},extractPdfText:i}}();
+// upload.js — upload pipeline with AI auto-sort (classify, dedupe, rename).
+window.Upload = (function () {
+  // v144: client-side image compression before upload (saves B2 storage; no libraries).
+  async function maybeCompress(file) {
+    try {
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type || '')) return { file, note: null };
+      if (file.size <= 800 * 1024) return { file, note: null };
+      const bmp = await createImageBitmap(file);
+      const MAX = 2048;
+      const scale = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.82));
+      if (!blob || blob.size >= file.size) return { file, note: null };
+      const name = (file.name || 'image').replace(/\.(png|webp|jpg|jpeg)$/i, '') + '.jpg';
+      return { file: new File([blob], name, { type: 'image/jpeg' }), note: { from: file.size, to: blob.size } };
+    } catch (e) { return { file, note: null }; }
+  }
+  let jsPdfP = null;
+  function loadJsPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (!jsPdfP) jsPdfP = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';
+      sc.onload = () => (window.jspdf && window.jspdf.jsPDF) ? res(window.jspdf.jsPDF) : rej(new Error('jspdf missing'));
+      sc.onerror = () => { jsPdfP = null; rej(new Error('jspdf load failed')); };
+      document.head.appendChild(sc);
+    });
+    return jsPdfP;
+  }
+  function fitPage(img) {
+    return new Promise((res) => {
+      const im = new Image();
+      im.onload = () => {
+        const MAX = 1600;
+        let w = im.naturalWidth, h = im.naturalHeight;
+        if (Math.max(w, h) > MAX) { const k = MAX / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(im, 0, 0, w, h);
+        res({ url: cv.toDataURL('image/jpeg', 0.85), w, h });
+      };
+      im.onerror = () => res(null);
+      im.src = img;
+    });
+  }
+  async function buildScanPdf(pages, name) {
+    const JsPDF = await loadJsPdf();
+    const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i];
+      if (i > 0) doc.addPage();
+      const pw = 210, ph = 297, m = 8;
+      const k = Math.min((pw - 2 * m) / pg.w, (ph - 2 * m) / pg.h);
+      const w = pg.w * k, h = pg.h * k;
+      doc.addImage(pg.url, 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
+    }
+    const blob = doc.output('blob');
+    return new File([blob], name, { type: 'application/pdf' });
+  }
+
+  async function view(shell, t, H) {
+    const { S, DB, E, esc, toast, openModal, closeModal } = H;
+    await H.loadCompanies();
+    shell(`
+      <div class="section-title"><span class="st-ico">📥</span> ${t('smartInbox')}</div>
+      <div class="muted" style="margin-bottom:10px">${t('smartInboxSub')}</div>
+      <div class="dropzone" id="dz">
+        <div class="big">📂</div>
+        <div class="t1">${t('uploadTitle')}</div>
+        <div class="t2">${t('uploadSub')}</div>
+        <input type="file" id="dz-in" multiple style="display:none">
+      </div>
+      <div style="margin-top:12px"><button class="btn btn-ghost btn-block" id="scan-btn">📷 ${t('scanBtn')}</button></div>
+      <input type="file" id="scan-in" accept="image/*" capture="environment" style="display:none">
+            <div class="upload-list" id="ul"></div>
+      <div style="margin-top:18px;display:none" id="up-bar-wrap">
+        <button class="btn btn-primary btn-block" id="up-go">${t('uploadAll')}</button>
+      </div>`, 'upload');
+
+    const rows = [];
+    const dz = document.getElementById('dz');
+    const inp = document.getElementById('dz-in');
+    dz.onclick = () => inp.click();
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('over'); };
+    dz.ondragleave = () => dz.classList.remove('over');
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('over'); addFiles(e.dataTransfer.files); };
+    inp.onchange = () => addFiles(inp.files);
+
+    // ---- camera scan to PDF ----
+    const scanPages = [];
+    const scanIn = document.getElementById('scan-in');
+    function scanRender() {
+      const grid = document.getElementById('scan-grid');
+      grid.innerHTML = scanPages.length ? scanPages.map((p, i) => `
+        <div style="position:relative;border:1px solid var(--border,#e5e7eb);border-radius:10px;overflow:hidden">
+          <img src="${p.url}" style="width:100%;height:110px;object-fit:cover;display:block">
+          <div style="position:absolute;inset-inline-start:6px;top:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:1px 8px;font-size:.75rem">${t('scanPage', { n: i + 1 })}</div>
+          <button data-sdel="${i}" style="position:absolute;inset-inline-end:6px;top:6px;background:rgba(220,38,38,.9);color:#fff;border:none;border-radius:8px;padding:1px 8px;cursor:pointer">✕</button>
+        </div>`).join('') : `<div class="empty-state"><div class="big">📷</div><div class="t">${t('scanEmpty')}</div></div>`;
+      document.getElementById('scan-make').disabled = !scanPages.length;
+      grid.querySelectorAll('[data-sdel]').forEach((b) => { b.onclick = () => { scanPages.splice(+b.dataset.sdel, 1); scanRender(); }; });
+    }
+    document.getElementById('scan-btn').onclick = () => {
+      openModal(`<h3>📷 ${t('scanTitle')}</h3>
+        <div id="scan-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0"></div>
+        <div class="modal-actions" style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-ghost" id="scan-add">➕ ${t('scanAdd')}</button>
+          <button class="btn btn-primary" id="scan-make">${t('scanMake')}</button>
+          <button class="btn btn-ghost" id="scan-close">${t('close')}</button>
+        </div>`);
+      scanRender();
+      document.getElementById('scan-close').onclick = () => closeModal();
+      document.getElementById('scan-add').onclick = () => scanIn.click();
+      document.getElementById('scan-make').onclick = async () => {
+        if (!scanPages.length) return;
+        const btn = document.getElementById('scan-make');
+        btn.disabled = true; btn.textContent = '⏳ ' + t('scanWorking');
+        try {
+          const now = new Date();
+          const stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+          const pdf = await buildScanPdf(scanPages, 'مسح-' + stamp + '.pdf');
+          scanPages.length = 0;
+          closeModal();
+          addFiles([pdf]);
+        } catch (e) { toast(t('scanErr')); btn.disabled = false; btn.textContent = t('scanMake'); }
+      };
+    };
+    scanIn.onchange = () => {
+      const f = scanIn.files && scanIn.files[0];
+      scanIn.value = '';
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = async () => {
+        const pg = await fitPage(rd.result);
+        if (pg) { scanPages.push(pg); scanRender(); }
+      };
+      rd.readAsDataURL(f);
+    };
+
+    async function addFiles(list) {
+      const existing = await DB.listFiles({});
+      const hashes = new Set(existing.map((f) => f.sha256).filter(Boolean));
+      for (const file of list) {
+        const row = { file, companyId: null, section: null, docType: null, newName: file.name, dup: false, confident: false };
+        rows.push(row);
+        renderRows();
+        // async analysis
+        const BIG = 8 * 1024 * 1024, OCR_MAX = 5 * 1024 * 1024;
+        try {
+          let text = '';
+          if (file.size <= BIG) {
+            const hash = await E.sha256(file);
+            row.sha256 = hash;
+            row.dup = hashes.has(hash);
+            if ((file.type || '').includes('pdf') || file.name.toLowerCase().endsWith('.pdf')) {
+              text = await extractPdfText(file, 12).catch(() => '');
+            } else if ((file.type || '').startsWith('image/') && file.size <= OCR_MAX) {
+              row.ocr = true; renderRows();
+              text = await ocrImage(file).catch(() => '');
+              row.ocr = false;
+            } else if ((file.type || '').startsWith('text/') || /\.(txt|csv|json|md|xml|log)$/i.test(file.name)) {
+              text = (await file.text()).slice(0, 60000);
+            }
+          }
+          row.textHead = text.slice(0, 1500);
+          row.contentText = (text || '').slice(0, 20000);
+          row.extracted = E.extractData(text);
+          row.docType = E.guessDocType(file.name, text);
+          const gs = E.suggestSection(file.name, text, row.docType && row.docType.id);
+          row.section = gs.section;
+          row.confident = gs.confident;
+          row.learned = gs.learned;
+          row.aiSection = gs.section;
+          const gc = E.guessCompany(file.name, S.companies, text);
+          row.companyId = gc ? gc.id : null;
+          const c = S.companies.find((x) => x.id === row.companyId);
+          if (c) row.newName = E.autoName(file, c.name.replace(/^شركة\s*/, ''), row.docType, (row.extracted.dates[0] || '').split('/').reverse().join('-'));
+        } catch (e) { /* keep defaults */ }
+        renderRows();
+      }
+    }
+
+    function renderRows() {
+      const ul = document.getElementById('ul');
+      ul.innerHTML = rows.map((r, i) => `
+        <div class="upload-row" style="${!r.companyId ? 'border-color:var(--gold)' : ''}">
+          <div class="top">
+            <span class="file-pill">📄 <span>${esc(r.file.name)}</span></span>
+            ${r.dup ? `<span class="badge badge-rejected">${t('duplicateWarn')}</span>` : ''}
+            ${r.ocr ? `<span class="badge badge-pending">⏳ ${t('ocrReading')}</span>` : ''}
+            ${r.learned ? `<span class="suggestion">${t('learnBadge')}</span>` : r.companyId ? `<span class="suggestion">✨ ${t('suggestedByAI')}</span>` : `<span class="badge badge-pending">${t('needsCompany')}</span>`}
+          </div>
+          <div class="pickers">
+            <select class="input" data-row="${i}" data-f="company">
+              <option value="">${t('pickCompany')}</option>
+              ${S.companies.map((c) => `<option value="${c.id}" ${r.companyId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+              <option value="__new" ${r.companyId === '__new' ? 'selected' : ''}>${t('chipNewCompany')}</option>
+            </select>
+            <select class="input" data-row="${i}" data-f="section">
+              <option value="">${t('pickSection')}</option>
+              ${['founding', 'tax', 'audit'].map((s) => `<option value="${s}" ${r.section === s ? 'selected' : ''}>${t(s)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="pickers" style="margin-top:10px;grid-template-columns:1fr">
+            <input class="input" data-row="${i}" data-f="name" value="${esc(r.newName)}" placeholder="${t('newName')}">
+          </div>
+          ${r.companyId === '__new' ? `<div class="pickers" style="margin-top:10px;grid-template-columns:1fr"><input class="input" data-row="${i}" data-f="newc" placeholder="${t('newCompanyPh')}" value="${esc(r.newCompany || '')}"></div>` : ''}
+          <div class="progress" id="prog-${i}" style="display:none"><div style="width:0%"></div></div>
+        </div>`).join('');
+      document.getElementById('up-bar-wrap').style.display = rows.length ? 'block' : 'none';
+      ul.querySelectorAll('select,input').forEach((el) => {
+        el.onchange = el.oninput = () => {
+          const r = rows[+el.dataset.row];
+          const f = el.dataset.f;
+          if (f === 'company') r.companyId = el.value || null;
+          if (f === 'section') r.section = el.value || null;
+          if (f === 'name') r.newName = el.value;
+          if (f === 'newc') r.newCompany = el.value;
+          if (f === 'company') renderRows();
+        };
+      });
+    }
+
+    document.getElementById('up-go').onclick = async () => {
+      for (const r of rows) {
+        if (r.companyId === '__new') {
+          if (!r.newCompany) { toast(t('needsCompany'), 'err'); return; }
+          const c = await DB.addCompany(r.newCompany);
+          S.companies.push(c);
+          r.companyId = c.id;
+        }
+        if (!r.companyId || !r.section) { toast(t('needsCompany'), 'err'); return; }
+        if (r.section !== r.aiSection) {
+          const pats = E.rulePatterns(r.file.name, r.docType && r.docType.id);
+          if (pats.length) DB.learnClassRule(pats[0], r.section).then(() => DB.listClassRules()).then((rs) => E.setClassRules(rs)).catch(() => {});
+        }
+      }
+      let done = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const prog = document.getElementById('prog-' + i);
+        if (prog) { prog.style.display = 'block'; prog.firstElementChild.style.width = '50%'; }
+        const cz = await maybeCompress(r.file);
+        if (cz.note) r.compressed = cz.note;
+        let upSha = r.sha256;
+        if (cz.note) { try { upSha = await E.sha256(cz.file); } catch (e) { upSha = null; } }
+        await DB.uploadFile(cz.file, {
+          onProgress: (p) => { const el = document.getElementById('prog-' + i); if (el) el.firstElementChild.style.width = (5 + Math.round(90 * p)) + '%'; },
+          companyId: r.companyId, section: r.section, fileName: (cz.note && r.newName === r.file.name) ? cz.file.name : (r.newName || cz.file.name),
+          sha256: upSha, year: r.extracted && r.extracted.dates[0] ? +(r.extracted.dates[0].match(/\d{4}/) || [null])[0] || null : null,
+          contentText: r.contentText || '',
+          meta: { text_head: r.textHead || '', extracted: r.extracted || null, doc_type: r.docType ? r.docType.id : null, compressed: cz.note ? { from: cz.note.from, to: cz.note.to } : undefined },
+          importance: r.docType && ['return', 'vat', 'withhold'].includes(r.docType.id) ? 'high' : 'normal'
+        });
+        if (prog) prog.firstElementChild.style.width = '100%';
+        done++;
+      }
+      await DB.logActivity(t('msgUploaded', { n: done }), '');
+      toast(t('uploaded') + ' ✓', 'ok');
+      const nComp = rows.filter((r) => r.compressed).length;
+      if (nComp) {
+        const saved = rows.reduce((a, r) => a + (r.compressed ? r.compressed.from - r.compressed.to : 0), 0);
+        toast('🗜️ ' + t('compressNote', { n: nComp, s: (saved / 1048576).toFixed(1) + ' MB' }), 'ok');
+      }
+      try {
+        const u = await DB.storageUsage();
+        const pct = u.total / (10 * 1024 * 1024 * 1024) * 100;
+        if (pct >= 90) toast('🚨 ' + t('storageWarn90', { p: Math.round(pct) }), 'warn');
+        else if (pct >= 80) toast('⚠️ ' + t('storageWarn80', { p: Math.round(pct) }), 'warn');
+      } catch (e) { /* ignore */ }
+      const first = rows[0];
+      location.hash = '#/section/' + first.companyId + '/' + first.section;
+    };
+  }
+
+  // Lazy pdf.js for in-browser text extraction (free, no server).
+  let pdfReady = null;
+  function ensurePdfJs() {
+    if (pdfReady) return pdfReady;
+    pdfReady = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+      s.integrity = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';
+      s.crossOrigin = 'anonymous';
+      s.onload = () => {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        res();
+      };
+      s.onerror = rej;
+      document.head.appendChild(s);
+    });
+    return pdfReady;
+  }
+  // Lazy Tesseract.js for on-device OCR of photos/scans (free, AR+EN).
+  let tessReady = null;
+  function ensureTesseract() {
+    if (tessReady) return tessReady;
+    tessReady = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+      s.integrity = 'sha384-1zP4ZOtlk2FXAOiUArpMuWf7INJJKe/ROfYFAVSeUa11DEfXdKWGiPI3dVma2Gt0';
+      s.crossOrigin = 'anonymous';
+      s.onload = res;
+      s.onerror = rej;
+      document.head.appendChild(s);
+    });
+    return tessReady;
+  }
+  async function ocrImage(file) {
+    await ensureTesseract();
+    const url = URL.createObjectURL(file);
+    try {
+      const res = await window.Tesseract.recognize(url, 'ara+eng', {
+        workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
+        corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js',
+        langPath: 'https://tessdata.projectnaptha.com/4.0.0'
+      });
+      return (res && res.data && res.data.text) || '';
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function extractPdfText(file, maxPages) {
+    await ensurePdfJs();
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const n = Math.min(pdf.numPages, maxPages || 3);
+    let out = '';
+    for (let p = 1; p <= n; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      out += tc.items.map((i) => i.str).join(' ') + '\n';
+    }
+    return out;
+  }
+
+  return { view, extractPdfText };
+})();

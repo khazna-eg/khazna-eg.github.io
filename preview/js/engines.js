@@ -1,1 +1,422 @@
-window.Engines=function(){function _(_){return String(_||"").replace(/[٠-٩]/g,_=>String(_.charCodeAt(0)-1632)).replace(/[۰-۹]/g,_=>String(_.charCodeAt(0)-1776))}function t(t){return _(t).replace(/[ً-ْٰ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/[^\u0600-\u06FFa-zA-Z0-9\s.\-_\/]/g," ").replace(/\s+/g," ").trim().toLowerCase()}const e={founding:["تاسيس","عقد","سجل","تجاري","ترخيص","رخصه","غرفه","توكيل","محضر","جمعيه","قانوني","تعديل","شهاده تسجيل","contract","license","commercial","incorpor"],tax:["ضريب","اقرار","قيمه مضافه","مضافه","كسب","فاتوره","فواتير","ماموريه","خصم","تحصيل","تسويه","tax","invoice","vat"],audit:["مراجعه","ميزانيه","قوائم","ماليه","فحص","تقرير","ادله","مطابقه","حسابات ختاميه","audit","review","balance","financial statement"]};function n(_,t){let e=0;const n=" "+_+" ";for(const _ of t)n.includes(_)&&e++;return e}function o(_,o){const i=t(_),a=o?t(o).slice(0,4e3):"",c={};for(const _ of Object.keys(e))c[_]=3*n(i,e[_])+n(a,e[_]);let s=null,r=0;for(const _ of Object.keys(c))c[_]>r&&(s=_,r=c[_]);return{section:s,scores:c,confident:r>=3}}function i(_){const t=_.meta&&_.meta.extracted;return t&&t.amounts&&t.amounts.length?Math.max(...t.amounts):null}const a=[{id:"contract",name:"عقد التأسيس",section:"founding",kw:["عقد التاسيس","عقد تاسيس"]},{id:"reg",name:"السجل التجاري",section:"founding",kw:["سجل تجاري","السجل التجاري"]},{id:"taxcard",name:"البطاقة الضريبية",section:"founding",kw:["بطاقه ضريبيه","البطاقه الضريبيه"]},{id:"license",name:"الترخيص",section:"founding",kw:["ترخيص","رخصه"]},{id:"regcert",name:"شهادة التسجيل",section:"founding",kw:["شهاده تسجيل","شهاده"]},{id:"return",name:"إقرار ضريبي",section:"tax",kw:["اقرار"]},{id:"invoice",name:"فاتورة",section:"tax",kw:["فاتوره","فواتير","invoice"]},{id:"receipt",name:"إيصال استلام",section:"tax",kw:["ايصال","سند قبض","receipt"]},{id:"payment",name:"سند صرف",section:"tax",kw:["سند صرف"]},{id:"vat",name:"إقرار القيمة المضافة",section:"tax",kw:["قيمه مضافه","مضافه","vat"]},{id:"withhold",name:"إثبات الخصم والتحصيل",section:"tax",kw:["خصم","تحصيل"]},{id:"balance",name:"الميزانية العمومية",section:"audit",kw:["ميزانيه"]},{id:"fins",name:"القوائم المالية",section:"audit",kw:["قوائم","ماليه"]},{id:"auditrep",name:"تقرير المراجعة",section:"audit",kw:["تقرير المراجعه","تقرير الفحص","تقرير"]},{id:"recon",name:"مطابقة الحسابات",section:"audit",kw:["مطابقه"]}];function c(_,e){const n=t(_),o=e?t(e).slice(0,3e3):"";for(const _ of a)for(const t of _.kw)if(n.includes(t))return _;for(const _ of a)for(const t of _.kw)if(o.includes(t))return _;return null}let s=[];function r(_,e){const n=[];e&&n.push("type:"+e);const o=function(_){return t((_||"").replace(/\.[^.]+$/,"")).split(" ").filter(_=>_.length>2&&!/^\d+$/.test(_)).slice(0,3).join("|")}(_);return o&&n.push("name:"+o),n}function l(_,t){const e=r(_,t);for(const _ of e){const t=s.find(t=>t.pattern===_);if(t)return t.section}return null}const u={founding:["contract","reg","taxcard","license"],tax:["return","invoice","vat"],audit:["balance","fins","auditrep"]};const d=[["بطاقه","بطاقة الرقم القومي"],["رقم قومي","بطاقة الرقم القومي"],["passport","جواز سفر"],["جواز","جواز سفر"],["حساب بنكي","بيانات بنكية"],["بنك","بيانات بنكية"],["iban","بيانات بنكية"],["bank","بيانات بنكية"],["رواتب","رواتب الموظفين"],["مرتبات","رواتب الموظفين"],["payroll","رواتب الموظفين"],["salary","رواتب الموظفين"],["توكيل","توكيل رسمي"],["عقد","عقد"],["contract","عقد"],["توقيع","توقيعات"],["signature","توقيعات"],["تأمينات","بيانات تأمينية"],["insurance","بيانات تأمينية"],["رقم ضريبي","رقم ضريبي"],["بطاقه ضريبيه","البطاقة الضريبية"],["سري","مصنف سري"],["confidential","مصنف سري"]];return{norm:t,normDigits:_,SECTIONS:{founding:{key:"founding",name:"تأسيس",icon:"🏛️",cls:"sec-founding"},tax:{key:"tax",name:"ضرايب",icon:"🧾",cls:"sec-tax"},audit:{key:"audit",name:"مراجعة",icon:"🔍",cls:"sec-audit"}},SECTION_KW:e,DOC_TYPES:a,EXPECTED:u,guessSection:o,guessCompany:function(_,e,n){const o=" "+t(_)+" ",i=n?" "+t(n).slice(0,3e3)+" ":"";let a=null,c=0;for(const _ of e){const e=t(_.name);if(!e)continue;let n=0;o.includes(e)&&(n+=5),i.includes(e)&&(n+=3);const s=e.split(" ").filter(_=>_.length>3&&!["شركه","للتجاره","ش.م.م"].includes(_));for(const _ of s)o.includes(_)&&(n+=1);n>c&&(c=n,a=_)}return c>=2?a:null},setClassRules:function(_){s=_||[]},rulePatterns:r,learnedSection:l,suggestSection:function(_,t,e){const n=l(_,e);if(n)return{section:n,confident:!0,learned:!0};const i=o(_,t);return{section:i.section,confident:i.confident,learned:!1}},extractData:function(t){const e={taxNos:[],dates:[],invoiceNos:[],companyNames:[],amounts:[]};if(!t)return e;const n=_(t),o=n.match(/\d{3}[\s-]?\d{3}[\s-]?\d{3}/g);o&&(e.taxNos=[...new Set(o.map(_=>_.replace(/[\s-]/g,"")))].slice(0,5));const i=n.match(/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b/g);i&&(e.dates=[...new Set(i)].slice(0,10));const a=n.match(/(?:رقم\s*الفاتورة|فاتورة\s*رقم|invoice\s*(?:no|number|#)?)\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-\/]{1,20})/gi);a&&(e.invoiceNos=a.map(_=>_.split(/[:#]/).pop().trim()).slice(0,10));const c=t.match(/شركة\s+([^\n.,،:]{2,50})/g);c&&(e.companyNames=[...new Set(c.map(_=>_.trim()))].slice(0,5));const s=n.match(/(?:الإجمالي|اجمالي|المبلغ|مبلغ|الصافي|صافي|total|amount|egp|ج\.?\s?م\.?|جنيه)\s*[:=]?\s*(\d[\d,]*(?:\.\d{1,2})?)/gi);if(s){const _=s.map(_=>{const t=parseFloat((_.match(/(\d[\d,]*(?:\.\d{1,2})?)\s*$/)||[])[1].replace(/,/g,""));return isNaN(t)?null:t}).filter(_=>null!==_&&_>0);e.amounts=[...new Set(_)].slice(0,10)}return e},guessDocType:c,autoName:function(t,e,n,o){const i=(t.name.includes(".")?t.name.split(".").pop():"").toLowerCase(),a=_(e||"شركة").replace(/\s+/g,"-"),c=o||(new Date).toISOString().slice(0,10);return`${a}_${(n?n.name:"مستند").replace(/\s+/g,"-")}_${c}.${i||"bin"}`},companyCompleteness:function(_,t){const e=t.filter(t=>t.company_id===_&&!t.deleted_at&&!t.archived),n={founding:{have:[],missing:[]},tax:{have:[],missing:[]},audit:{have:[],missing:[]},pct:0};let o=0,i=0;for(const _ of Object.keys(u))for(const t of u[_]){i++;const s=a.find(_=>_.id===t);e.some(_=>{const e=c(_.file_name,_.meta&&_.meta.text_head||"");return e&&e.id===t})?(n[_].have.push(s.name),o++):n[_].missing.push(s.name)}return n.pct=i?Math.round(o/i*100):0,n},sensitivityOf:function(_){const e=t((_.file_name||"")+" "+JSON.stringify(_.meta||{})),n=[];for(const[_,o]of d)e.includes(t(_))&&!n.includes(o)&&n.push(o);return{level:n.length>=2?"high":1===n.length?"med":"low",hits:n}},parseQuery:function(_,o){const i=t(_),a={companyId:null,section:null,year:null,latest:/اخر|احدث|latest/.test(i),missing:/ناقص|مفقود|مش موجود/.test(i),all:/كل الشركات|جميع الشركات|كل شركه/.test(i),docType:null,words:[]};let s=0;for(const _ of o){const e=t(_.name);if(e&&i.includes(e)){a.companyId=_.id,s=e.length;break}const n=e.split(" ").filter(_=>_.length>3);let o=0;for(const _ of n)i.includes(_)&&(o+=_.length);o>s&&(s=o,a.companyId=_.id)}for(const[_,t]of Object.entries(e))if(n(i,t)>0){a.section=_;break}const r=i.match(/\b(19|20)\d{2}\b/);r&&(a.year=parseInt(r[0],10));const l=c(_,"");return l&&(a.docType=l.id),a.words=i.split(" ").filter(_=>_.length>2),a},runQuery:function(_,e,n){let o=e.filter(_=>!_.deleted_at);if(_.companyId&&(o=o.filter(t=>t.company_id===_.companyId)),_.section&&(o=o.filter(t=>t.section===_.section)),_.year&&(o=o.filter(t=>(t.year||1*(t.created_at||"").slice(0,4))===_.year)),_.docType&&(o=o.filter(t=>{const e=c(t.file_name,t.meta&&t.meta.text_head||"");return e&&e.id===_.docType})),!_.section&&!_.docType&&_.words.length){const e=o.map(e=>{const n=t(e.file_name);let o=0;for(const t of _.words)n.includes(t)&&o++;return{f:e,s:o}}).filter(_=>_.s>0);e.length&&(o=e.sort((_,t)=>t.s-_.s).map(_=>_.f))}return o.sort((_,t)=>(t.created_at||"").localeCompare(_.created_at||"")),_.latest&&(o=o.slice(0,1)),o},sha256:async function(_){const t=await _.arrayBuffer(),e=await crypto.subtle.digest("SHA-256",t);return[...new Uint8Array(e)].map(_=>_.toString(16).padStart(2,"0")).join("")},diffLines:function(_,t){const e=String(_||"").split(/\r?\n/).slice(0,400),n=String(t||"").split(/\r?\n/).slice(0,400),o=e.length,i=n.length,a=Array.from({length:o+1},()=>new Uint16Array(i+1));for(let _=o-1;_>=0;_--)for(let t=i-1;t>=0;t--)a[_][t]=e[_]===n[t]?a[_+1][t+1]+1:Math.max(a[_+1][t],a[_][t+1]);const c=[];let s=0,r=0;for(;s<o&&r<i;)e[s]===n[r]?(c.push({t:"same",v:e[s]}),s++,r++):a[s+1][r]>=a[s][r+1]?(c.push({t:"del",v:e[s]}),s++):(c.push({t:"add",v:n[r]}),r++);for(;s<o;)c.push({t:"del",v:e[s++]});for(;r<i;)c.push({t:"add",v:n[r++]});return c},taxReminders:function(_){const t=_.getFullYear(),e=[{icon:"🧾",title:"إقرار ضريبة الدخل السنوي (أفراد/مهن حرة)",date:new Date(t,2,31),note:"31 مارس من كل سنة"},{icon:"🏢",title:"إقرار ضريبة الدخل السنوي (شركات)",date:new Date(t,3,30),note:"خلال 4 شهور من نهاية السنة المالية — 30 أبريل لسنة مالية بتخلص 31 ديسمبر"},{icon:"📊",title:"إقرار القيمة المضافة الشهري",monthly:!0,note:"آخر الشهر اللي بعده كل شهر"},{icon:"💼",title:"إقرار الخصم والتحصيل (ربع سنوي)",quarterly:!0,note:"خلال شهر من نهاية كل ربع سنة"}],n=[];for(const o of e)if(o.monthly){const e=new Date(t,_.getMonth()+1,0);e<_&&e.setMonth(e.getMonth()+1),n.push({...o,next:e})}else if(o.quarterly){let e=[new Date(t,0,31),new Date(t,3,30),new Date(t,6,31),new Date(t,9,31)].find(t=>t>=_)||new Date(t+1,0,31);n.push({...o,next:e})}else{let e=o.date>=_?o.date:new Date(t+1,o.date.getMonth(),o.date.getDate());n.push({...o,next:e})}return n.sort((_,t)=>_.next-t.next),n.map(t=>({...t,days:Math.ceil((t.next-_)/864e5)}))},importanceOf:function(_,t){if("urgent"===_.importance)return"urgent";if("high"===_.importance)return"high";const e=c(_.file_name,_.meta&&_.meta.text_head||"");return e&&["return","vat","withhold"].includes(e.id)?"high":"normal"},fileAmount:i,financialInsights:function(_){const t=_.map(_=>({f:_,amt:i(_),dt:_.meta&&_.meta.doc_type||null})).filter(_=>null!==_.amt),e=_=>_.reduce((_,t)=>_+t.amt,0),n=t.filter(_=>"invoice"===_.dt),o=t.filter(_=>"receipt"===_.dt||"payment"===_.dt),a={};for(const t of _){const _=(t.created_at||"").slice(0,7);if(!_)continue;a[_]=a[_]||{files:0,amount:0},a[_].files+=1;const e=i(t);null!==e&&(a[_].amount+=e)}const c=Object.keys(a).sort().slice(-6).map(_=>({m:_,...a[_]})),s=o.map(_=>_.amt),r=n.filter(_=>s.includes(_.amt)),l=n.filter(_=>!s.includes(_.amt));return{anyAmounts:t.length>0,invTotal:e(n),invCount:n.length,recTotal:e(o),recCount:o.length,monthRows:c,matched:r.length,unmatched:l.map(_=>_.f.file_name).slice(0,6)}},reconstructTimeline:function(_){const t=_.filter(_=>!_.deleted_at).map(_=>({date:_.created_at,label:_.file_name,kind:"confirmed"})),e=new Set(t.map(_=>_.label+"|"+(_.date||"").slice(0,10))),n=[];for(const t of _){if(t.deleted_at)continue;const _=t.meta&&t.meta.extracted;if(_&&_.dates)for(const o of _.dates){const _=o.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(!_)continue;let i=+_[3];i<100&&(i+=2e3);const a=new Date(i,+_[2]-1,+_[1]);if(isNaN(a))continue;const c=a.toISOString();e.has(t.file_name+"|"+c.slice(0,10))||n.push({date:c,label:t.file_name,kind:"probable"})}}return n.sort((_,t)=>t.date.localeCompare(_.date)),{confirmed:t,probable:n.slice(0,20)}},docTemplates:function(){return[{id:"contract",icon:"📜",name:"عقد تأسيس شركة",body:"عقد تأسيس شركة\n\nاسم الشركة: ____________________\nنوع الشركة: ____________________\n\nالأطراف:\nالطرف الأول: ____________________\nالطرف الثاني: ____________________\n\nرأس المال: ____________________ ج.م\nحصص الشركاء: ____________________\n\nغرض الشركة: ____________________\n\nمدة الشركة: ____________________\n\nتحريرًا في: ____ / ____ / ______\n\nتوقيع الطرف الأول: ____________    توقيع الطرف الثاني: ____________"},{id:"invoice",icon:"🧾",name:"فاتورة ضريبية",body:"فاتورة ضريبية\n\nرقم الفاتورة: ____________    التاريخ: ____ / ____ / ______\n\nالبائع: ____________________\nالرقم الضريبي: ____________________\n\nالمشتري: ____________________\nالرقم الضريبي: ____________________\n\nالبيان | الكمية | السعر | الإجمالي\n____________ | ______ | ______ | ______\n____________ | ______ | ______ | ______\n\nالإجمالي قبل الضريبة: ____________ ج.م\nضريبة القيمة المضافة 14%: ____________ ج.م\nالإجمالي: ____________ ج.م\n\nالتوقيع: ____________"},{id:"receipt",icon:"💵",name:"إيصال استلام نقدية",body:"إيصال استلام نقدية\n\nرقم: ____________    التاريخ: ____ / ____ / ______\n\nاستلمنا من السيد/ة: ____________________\nمبلغ وقدره: ____________ ج.م (فقط ____________________ جنيهًا مصريًا لا غير)\n\nوذلك عن: ____________________\n\nالمستلم: ____________    التوقيع: ____________"}]},unusualAccess:function(_){const t=[],e={},n={};for(const o of _){const _=o.actor_name||o.actor||"?",i=new Date(o.created_at);if(isNaN(i))continue;const a=i.getHours();if(a>=0&&a<5){const n=_+"|"+i.toISOString().slice(0,10);e[n]||(e[n]=1,t.push({txt:(o.action||"")+" — "+_,sub:i.toLocaleString("ar-EG")+" ("+a+":00)"}))}const c=_+"|"+Math.floor(i.getTime()/6e5);n[c]=(n[c]||0)+1,12===n[c]&&t.push({txt:_,sub:i.toLocaleString("ar-EG")})}return t.slice(0,5).map((_,t)=>({txt:_.txt,sub:_.sub}))}}}();
+// engines.js — pure, dependency-free helpers: Arabic normalization, file classification,
+// data extraction, duplicate hashing, expected-docs checklist, natural-language queries, text diff.
+window.Engines = (function () {
+
+  // ---------- normalization ----------
+  function normDigits(s) {
+    return String(s || '')
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  }
+  function norm(s) {
+    return normDigits(s)
+      .replace(/[ً-ْٰ]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9\s.\-_\/]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  // ---------- sections ----------
+  const SECTIONS = {
+    founding: { key: 'founding', name: 'تأسيس', icon: '🏛️', cls: 'sec-founding' },
+    tax: { key: 'tax', name: 'ضرايب', icon: '🧾', cls: 'sec-tax' },
+    audit: { key: 'audit', name: 'مراجعة', icon: '🔍', cls: 'sec-audit' }
+  };
+
+  const SECTION_KW = {
+    founding: ['تاسيس', 'عقد', 'سجل', 'تجاري', 'ترخيص', 'رخصه', 'غرفه', 'توكيل', 'محضر', 'جمعيه', 'قانوني', 'تعديل', 'شهاده تسجيل', 'contract', 'license', 'commercial', 'incorpor'],
+    tax: ['ضريب', 'اقرار', 'قيمه مضافه', 'مضافه', 'كسب', 'فاتوره', 'فواتير', 'ماموريه', 'خصم', 'تحصيل', 'تسويه', 'tax', 'invoice', 'vat'],
+    audit: ['مراجعه', 'ميزانيه', 'قوائم', 'ماليه', 'فحص', 'تقرير', 'ادله', 'مطابقه', 'حسابات ختاميه', 'audit', 'review', 'balance', 'financial statement']
+  };
+
+  function keywordHits(text, kws) {
+    let n = 0;
+    const t = ' ' + text + ' ';
+    for (const k of kws) if (t.includes(k)) n++;
+    return n;
+  }
+
+  // Guess section from file name (+ optional extracted text).
+  function guessSection(fileName, text) {
+    const n = norm(fileName);
+    const tx = text ? norm(text).slice(0, 4000) : '';
+    const scores = {};
+    for (const k of Object.keys(SECTION_KW)) {
+      scores[k] = keywordHits(n, SECTION_KW[k]) * 3 + keywordHits(tx, SECTION_KW[k]);
+    }
+    let best = null, bestScore = 0;
+    for (const k of Object.keys(scores)) if (scores[k] > bestScore) { best = k; bestScore = scores[k]; }
+    return { section: best, scores, confident: bestScore >= 3 };
+  }
+
+  // Match a file name against known company names. Returns best company id or null.
+  function guessCompany(fileName, companies, text) {
+    const n = ' ' + norm(fileName) + ' ';
+    const tx = text ? ' ' + norm(text).slice(0, 3000) + ' ' : '';
+    let best = null, bestScore = 0;
+    for (const c of companies) {
+      const cn = norm(c.name);
+      if (!cn) continue;
+      let score = 0;
+      if (n.includes(cn)) score += 5;
+      if (tx.includes(cn)) score += 3;
+      // word-level partial credit (company names like "شركه النور للتجاره")
+      const words = cn.split(' ').filter((w) => w.length > 3 && !['شركه', 'للتجاره', 'ش.م.م'].includes(w));
+      for (const w of words) { if (n.includes(w)) score += 1; }
+      if (score > bestScore) { bestScore = score; best = c; }
+    }
+    return bestScore >= 2 ? best : null;
+  }
+
+  // ---------- data extraction ----------
+  function extractData(text) {
+    const out = { taxNos: [], dates: [], invoiceNos: [], companyNames: [], amounts: [] };
+    if (!text) return out;
+    const t = normDigits(text);
+    const tn = t.match(/\d{3}[\s-]?\d{3}[\s-]?\d{3}/g);
+    if (tn) out.taxNos = [...new Set(tn.map((x) => x.replace(/[\s-]/g, '')))].slice(0, 5);
+    const dm = t.match(/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b/g);
+    if (dm) out.dates = [...new Set(dm)].slice(0, 10);
+    const im = t.match(/(?:رقم\s*الفاتورة|فاتورة\s*رقم|invoice\s*(?:no|number|#)?)\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-\/]{1,20})/gi);
+    if (im) out.invoiceNos = im.map((m) => m.split(/[:#]/).pop().trim()).slice(0, 10);
+    const cn = text.match(/شركة\s+([^\n.,،:]{2,50})/g);
+    if (cn) out.companyNames = [...new Set(cn.map((x) => x.trim()))].slice(0, 5);
+    const am = t.match(/(?:الإجمالي|اجمالي|المبلغ|مبلغ|الصافي|صافي|total|amount|egp|ج\.?\s?م\.?|جنيه)\s*[:=]?\s*(\d[\d,]*(?:\.\d{1,2})?)/gi);
+    if (am) {
+      const nums = am.map((m) => { const n = parseFloat((m.match(/(\d[\d,]*(?:\.\d{1,2})?)\s*$/) || [])[1].replace(/,/g, '')); return isNaN(n) ? null : n; }).filter((n) => n !== null && n > 0);
+      out.amounts = [...new Set(nums)].slice(0, 10);
+    }
+    return out;
+  }
+
+  // ---------- timeline reconstruction (confirmed uploads vs probable in-doc dates) ----------
+  function reconstructTimeline(files) {
+    const confirmed = files.filter((f) => !f.deleted_at).map((f) => ({ date: f.created_at, label: f.file_name, kind: 'confirmed' }));
+    const confirmedDays = new Set(confirmed.map((c) => c.label + '|' + (c.date || '').slice(0, 10)));
+    const probable = [];
+    for (const f of files) {
+      if (f.deleted_at) continue;
+      const ex = f.meta && f.meta.extracted;
+      if (!ex || !ex.dates) continue;
+      for (const ds of ex.dates) {
+        const m = ds.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+        if (!m) continue;
+        let yr = +m[3]; if (yr < 100) yr += 2000;
+        const d = new Date(yr, +m[2] - 1, +m[1]);
+        if (isNaN(d)) continue;
+        const iso = d.toISOString();
+        if (confirmedDays.has(f.file_name + '|' + iso.slice(0, 10))) continue;
+        probable.push({ date: iso, label: f.file_name, kind: 'probable' });
+      }
+    }
+    probable.sort((a, b) => b.date.localeCompare(a.date));
+    return { confirmed, probable: probable.slice(0, 20) };
+  }
+
+  // ---------- document templates ----------
+  function docTemplates() {
+    return [
+      { id: 'contract', icon: '📜', name: 'عقد تأسيس شركة', body: 'عقد تأسيس شركة\n\nاسم الشركة: ____________________\nنوع الشركة: ____________________\n\nالأطراف:\nالطرف الأول: ____________________\nالطرف الثاني: ____________________\n\nرأس المال: ____________________ ج.م\nحصص الشركاء: ____________________\n\nغرض الشركة: ____________________\n\nمدة الشركة: ____________________\n\nتحريرًا في: ____ / ____ / ______\n\nتوقيع الطرف الأول: ____________    توقيع الطرف الثاني: ____________' },
+      { id: 'invoice', icon: '🧾', name: 'فاتورة ضريبية', body: 'فاتورة ضريبية\n\nرقم الفاتورة: ____________    التاريخ: ____ / ____ / ______\n\nالبائع: ____________________\nالرقم الضريبي: ____________________\n\nالمشتري: ____________________\nالرقم الضريبي: ____________________\n\nالبيان | الكمية | السعر | الإجمالي\n____________ | ______ | ______ | ______\n____________ | ______ | ______ | ______\n\nالإجمالي قبل الضريبة: ____________ ج.م\nضريبة القيمة المضافة 14%: ____________ ج.م\nالإجمالي: ____________ ج.م\n\nالتوقيع: ____________' },
+      { id: 'receipt', icon: '💵', name: 'إيصال استلام نقدية', body: 'إيصال استلام نقدية\n\nرقم: ____________    التاريخ: ____ / ____ / ______\n\nاستلمنا من السيد/ة: ____________________\nمبلغ وقدره: ____________ ج.م (فقط ____________________ جنيهًا مصريًا لا غير)\n\nوذلك عن: ____________________\n\nالمستلم: ____________    التوقيع: ____________' }
+    ];
+  }
+
+  // ---------- financial insights (heuristic, from extracted amounts) ----------
+  function fileAmount(f) {
+    const ex = f.meta && f.meta.extracted;
+    if (!ex || !ex.amounts || !ex.amounts.length) return null;
+    return Math.max(...ex.amounts);
+  }
+
+  function financialInsights(files) {
+    const money = files.map((f) => ({ f, amt: fileAmount(f), dt: (f.meta && f.meta.doc_type) || null }))
+      .filter((x) => x.amt !== null);
+    const sum = (arr) => arr.reduce((a, x) => a + x.amt, 0);
+    const invoices = money.filter((x) => x.dt === 'invoice');
+    const receipts = money.filter((x) => x.dt === 'receipt' || x.dt === 'payment');
+    const months = {};
+    for (const f of files) {
+      const m = (f.created_at || '').slice(0, 7);
+      if (!m) continue;
+      months[m] = months[m] || { files: 0, amount: 0 };
+      months[m].files += 1;
+      const a = fileAmount(f);
+      if (a !== null) months[m].amount += a;
+    }
+    const monthRows = Object.keys(months).sort().slice(-6).map((m) => ({ m, ...months[m] }));
+    const receiptAmts = receipts.map((x) => x.amt);
+    const matched = invoices.filter((x) => receiptAmts.includes(x.amt));
+    const unmatched = invoices.filter((x) => !receiptAmts.includes(x.amt));
+    return {
+      anyAmounts: money.length > 0,
+      invTotal: sum(invoices), invCount: invoices.length,
+      recTotal: sum(receipts), recCount: receipts.length,
+      monthRows, matched: matched.length, unmatched: unmatched.map((x) => x.f.file_name).slice(0, 6)
+    };
+  }
+
+  // ---------- doc types ----------
+  const DOC_TYPES = [
+    { id: 'contract', name: 'عقد التأسيس', section: 'founding', kw: ['عقد التاسيس', 'عقد تاسيس'] },
+    { id: 'reg', name: 'السجل التجاري', section: 'founding', kw: ['سجل تجاري', 'السجل التجاري'] },
+    { id: 'taxcard', name: 'البطاقة الضريبية', section: 'founding', kw: ['بطاقه ضريبيه', 'البطاقه الضريبيه'] },
+    { id: 'license', name: 'الترخيص', section: 'founding', kw: ['ترخيص', 'رخصه'] },
+    { id: 'regcert', name: 'شهادة التسجيل', section: 'founding', kw: ['شهاده تسجيل', 'شهاده'] },
+    { id: 'return', name: 'إقرار ضريبي', section: 'tax', kw: ['اقرار'] },
+    { id: 'invoice', name: 'فاتورة', section: 'tax', kw: ['فاتوره', 'فواتير', 'invoice'] },
+    { id: 'receipt', name: 'إيصال استلام', section: 'tax', kw: ['ايصال', 'سند قبض', 'receipt'] },
+    { id: 'payment', name: 'سند صرف', section: 'tax', kw: ['سند صرف'] },
+    { id: 'vat', name: 'إقرار القيمة المضافة', section: 'tax', kw: ['قيمه مضافه', 'مضافه', 'vat'] },
+    { id: 'withhold', name: 'إثبات الخصم والتحصيل', section: 'tax', kw: ['خصم', 'تحصيل'] },
+    { id: 'balance', name: 'الميزانية العمومية', section: 'audit', kw: ['ميزانيه'] },
+    { id: 'fins', name: 'القوائم المالية', section: 'audit', kw: ['قوائم', 'ماليه'] },
+    { id: 'auditrep', name: 'تقرير المراجعة', section: 'audit', kw: ['تقرير المراجعه', 'تقرير الفحص', 'تقرير'] },
+    { id: 'recon', name: 'مطابقة الحسابات', section: 'audit', kw: ['مطابقه'] }
+  ];
+
+  function guessDocType(fileName, text) {
+    const n = norm(fileName);
+    const tx = text ? norm(text).slice(0, 3000) : '';
+    for (const dt of DOC_TYPES) {
+      for (const k of dt.kw) {
+        if (n.includes(k)) return dt;
+      }
+    }
+    for (const dt of DOC_TYPES) {
+      for (const k of dt.kw) {
+        if (tx.includes(k)) return dt;
+      }
+    }
+    return null;
+  }
+
+  // ---------- classification learning: section rules from user corrections ----------
+  let CLASS_RULES = [];
+  function setClassRules(rules) { CLASS_RULES = rules || []; }
+  function nameStem(fileName) {
+    const n = norm((fileName || '').replace(/\.[^.]+$/, ''));
+    const words = n.split(' ').filter((w) => w.length > 2 && !/^\d+$/.test(w));
+    return words.slice(0, 3).join('|');
+  }
+  function rulePatterns(fileName, docTypeId) {
+    const pats = [];
+    if (docTypeId) pats.push('type:' + docTypeId);
+    const stem = nameStem(fileName);
+    if (stem) pats.push('name:' + stem);
+    return pats;
+  }
+  function learnedSection(fileName, docTypeId) {
+    const pats = rulePatterns(fileName, docTypeId);
+    for (const p of pats) {
+      const r = CLASS_RULES.find((x) => x.pattern === p);
+      if (r) return r.section;
+    }
+    return null;
+  }
+  // Suggest a section: learned correction rules win over keyword guessing.
+  function suggestSection(fileName, text, docTypeId) {
+    const ls = learnedSection(fileName, docTypeId);
+    if (ls) return { section: ls, confident: true, learned: true };
+    const gs = guessSection(fileName, text);
+    return { section: gs.section, confident: gs.confident, learned: false };
+  }
+
+  // ---------- auto rename ----------
+  function autoName(file, companyName, docType, dateStr) {
+    const ext = (file.name.includes('.') ? file.name.split('.').pop() : '').toLowerCase();
+    const c = normDigits(companyName || 'شركة').replace(/\s+/g, '-');
+    const d = (dateStr || new Date().toISOString().slice(0, 10));
+    const t = (docType ? docType.name : 'مستند').replace(/\s+/g, '-');
+    return `${c}_${t}_${d}.${ext || 'bin'}`;
+  }
+
+  // ---------- expected docs checklist ----------
+  const EXPECTED = {
+    founding: ['contract', 'reg', 'taxcard', 'license'],
+    tax: ['return', 'invoice', 'vat'],
+    audit: ['balance', 'fins', 'auditrep']
+  };
+
+  function companyCompleteness(companyId, files) {
+    const mine = files.filter((f) => f.company_id === companyId && !f.deleted_at && !f.archived);
+    const result = { founding: { have: [], missing: [] }, tax: { have: [], missing: [] }, audit: { have: [], missing: [] }, pct: 0 };
+    let haveAll = 0, total = 0;
+    for (const sec of Object.keys(EXPECTED)) {
+      for (const dtId of EXPECTED[sec]) {
+        total++;
+        const dt = DOC_TYPES.find((d) => d.id === dtId);
+        const hit = mine.some((f) => {
+          const g = guessDocType(f.file_name, (f.meta && f.meta.text_head) || '');
+          return g && g.id === dtId;
+        });
+        if (hit) { result[sec].have.push(dt.name); haveAll++; }
+        else result[sec].missing.push(dt.name);
+      }
+    }
+    result.pct = total ? Math.round((haveAll / total) * 100) : 0;
+    return result;
+  }
+
+  // ---------- natural-language query ----------
+  function parseQuery(text, companies) {
+    const q = norm(text);
+    const out = { companyId: null, section: null, year: null, latest: /اخر|احدث|latest/.test(q), missing: /ناقص|مفقود|مش موجود/.test(q), all: /كل الشركات|جميع الشركات|كل شركه/.test(q), docType: null, words: [] };
+    let best = 0;
+    for (const c of companies) {
+      const cn = norm(c.name);
+      if (cn && q.includes(cn)) { out.companyId = c.id; best = cn.length; break; }
+      const words = cn.split(' ').filter((w) => w.length > 3);
+      let score = 0;
+      for (const w of words) if (q.includes(w)) score += w.length;
+      if (score > best) { best = score; out.companyId = c.id; }
+    }
+    for (const [sec, kws] of Object.entries(SECTION_KW)) {
+      if (keywordHits(q, kws) > 0) { out.section = sec; break; }
+    }
+    const ym = q.match(/\b(19|20)\d{2}\b/);
+    if (ym) out.year = parseInt(ym[0], 10);
+    const dt = guessDocType(text, '');
+    if (dt) out.docType = dt.id;
+    out.words = q.split(' ').filter((w) => w.length > 2);
+    return out;
+  }
+
+  function runQuery(parsed, files, companies) {
+    let list = files.filter((f) => !f.deleted_at);
+    if (parsed.companyId) list = list.filter((f) => f.company_id === parsed.companyId);
+    if (parsed.section) list = list.filter((f) => f.section === parsed.section);
+    if (parsed.year) list = list.filter((f) => (f.year || (f.created_at || '').slice(0, 4) * 1) === parsed.year);
+    if (parsed.docType) {
+      list = list.filter((f) => {
+        const g = guessDocType(f.file_name, (f.meta && f.meta.text_head) || '');
+        return g && g.id === parsed.docType;
+      });
+    }
+    // word fallback on names
+    if (!parsed.section && !parsed.docType && parsed.words.length) {
+      const scored = list.map((f) => {
+        const n = norm(f.file_name);
+        let s = 0;
+        for (const w of parsed.words) if (n.includes(w)) s++;
+        return { f, s };
+      }).filter((x) => x.s > 0);
+      if (scored.length) list = scored.sort((a, b) => b.s - a.s).map((x) => x.f);
+    }
+    list.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+    if (parsed.latest) list = list.slice(0, 1);
+    return list;
+  }
+
+  // ---------- duplicate hash ----------
+  async function sha256(file) {
+    const buf = await file.arrayBuffer();
+    const h = await crypto.subtle.digest('SHA-256', buf);
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ---------- simple line diff ----------
+  function diffLines(a, b) {
+    const A = String(a || '').split(/\r?\n/).slice(0, 400);
+    const B = String(b || '').split(/\r?\n/).slice(0, 400);
+    const m = A.length, n = B.length;
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) {
+      dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+    const rows = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (A[i] === B[j]) { rows.push({ t: 'same', v: A[i] }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { rows.push({ t: 'del', v: A[i] }); i++; }
+      else { rows.push({ t: 'add', v: B[j] }); j++; }
+    }
+    while (i < m) rows.push({ t: 'del', v: A[i++] });
+    while (j < n) rows.push({ t: 'add', v: B[j++] });
+    return rows;
+  }
+
+  // ---------- Egyptian tax calendar ----------
+  function taxReminders(now) {
+    const y = now.getFullYear();
+    const items = [
+      { icon: '🧾', title: 'إقرار ضريبة الدخل السنوي (أفراد/مهن حرة)', date: new Date(y, 2, 31), note: '31 مارس من كل سنة' },
+      { icon: '🏢', title: 'إقرار ضريبة الدخل السنوي (شركات)', date: new Date(y, 3, 30), note: 'خلال 4 شهور من نهاية السنة المالية — 30 أبريل لسنة مالية بتخلص 31 ديسمبر' },
+      { icon: '📊', title: 'إقرار القيمة المضافة الشهري', monthly: true, note: 'آخر الشهر اللي بعده كل شهر' },
+      { icon: '💼', title: 'إقرار الخصم والتحصيل (ربع سنوي)', quarterly: true, note: 'خلال شهر من نهاية كل ربع سنة' }
+    ];
+    const out = [];
+    for (const it of items) {
+      if (it.monthly) {
+        const next = new Date(y, now.getMonth() + 1, 0); // last day of this month
+        if (next < now) next.setMonth(next.getMonth() + 1);
+        out.push({ ...it, next });
+      } else if (it.quarterly) {
+        const qs = [new Date(y, 0, 31), new Date(y, 3, 30), new Date(y, 6, 31), new Date(y, 9, 31)];
+        let next = qs.find((d) => d >= now) || new Date(y + 1, 0, 31);
+        out.push({ ...it, next });
+      } else {
+        let next = it.date >= now ? it.date : new Date(y + 1, it.date.getMonth(), it.date.getDate());
+        out.push({ ...it, next });
+      }
+    }
+    out.sort((a, b) => a.next - b.next);
+    return out.map((it) => ({ ...it, days: Math.ceil((it.next - now) / 86400000) }));
+  }
+
+  // ---------- importance ----------
+  function importanceOf(file, reminders) {
+    if (file.importance === 'urgent') return 'urgent';
+    if (file.importance === 'high') return 'high';
+    const dt = guessDocType(file.file_name, (file.meta && file.meta.text_head) || '');
+    if (dt && ['return', 'vat', 'withhold'].includes(dt.id)) return 'high';
+    return 'normal';
+  }
+
+  // ---------- confidentiality detection (heuristic) ----------
+  const SENSITIVE_KW = [
+    ['بطاقه', 'بطاقة الرقم القومي'], ['رقم قومي', 'بطاقة الرقم القومي'], ['passport', 'جواز سفر'], ['جواز', 'جواز سفر'],
+    ['حساب بنكي', 'بيانات بنكية'], ['بنك', 'بيانات بنكية'], ['iban', 'بيانات بنكية'], ['bank', 'بيانات بنكية'],
+    ['رواتب', 'رواتب الموظفين'], ['مرتبات', 'رواتب الموظفين'], ['payroll', 'رواتب الموظفين'], ['salary', 'رواتب الموظفين'],
+    ['توكيل', 'توكيل رسمي'], ['عقد', 'عقد'], ['contract', 'عقد'],
+    ['توقيع', 'توقيعات'], ['signature', 'توقيعات'],
+    ['تأمينات', 'بيانات تأمينية'], ['insurance', 'بيانات تأمينية'],
+    ['رقم ضريبي', 'رقم ضريبي'], ['بطاقه ضريبيه', 'البطاقة الضريبية'], ['سري', 'مصنف سري'], ['confidential', 'مصنف سري']
+  ];
+  function sensitivityOf(f) {
+    const text = norm((f.file_name || '') + ' ' + JSON.stringify(f.meta || {}));
+    const hits = [];
+    for (const [kw, label] of SENSITIVE_KW) { if (text.includes(norm(kw)) && !hits.includes(label)) hits.push(label); }
+    const level = hits.length >= 2 ? 'high' : hits.length === 1 ? 'med' : 'low';
+    return { level, hits };
+  }
+
+  // ---------- unusual access detection (31) ----------
+  function unusualAccess(acts) {
+    const out = [];
+    const night = {};
+    const bursts = {};
+    for (const a of acts) {
+      const who = a.actor_name || a.actor || '?';
+      const ts = new Date(a.created_at);
+      if (isNaN(ts)) continue;
+      const h = ts.getHours();
+      if (h >= 0 && h < 5) {
+        const k = who + '|' + ts.toISOString().slice(0, 10);
+        if (!night[k]) { night[k] = 1; out.push({ txt: (a.action || '') + ' — ' + who, sub: ts.toLocaleString('ar-EG') + ' (' + h + ':00)' }); }
+      }
+      const bk = who + '|' + Math.floor(ts.getTime() / 600000);
+      bursts[bk] = (bursts[bk] || 0) + 1;
+      if (bursts[bk] === 12) out.push({ txt: who, sub: ts.toLocaleString('ar-EG') });
+    }
+    return out.slice(0, 5).map((u, i) => ({ txt: u.txt, sub: u.sub }));
+  }
+
+  return { norm, normDigits, SECTIONS, SECTION_KW, DOC_TYPES, EXPECTED, guessSection, guessCompany, setClassRules, rulePatterns, learnedSection, suggestSection, extractData, guessDocType, autoName, companyCompleteness, sensitivityOf, parseQuery, runQuery, sha256, diffLines, taxReminders, importanceOf, fileAmount, financialInsights, reconstructTimeline, docTemplates, unusualAccess };
+})();

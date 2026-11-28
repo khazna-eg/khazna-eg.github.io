@@ -1,4 +1,4 @@
-const CACHE = 'khazna-v174-preview';
+const CACHE = 'khazna-v175-preview';
 self.addEventListener('install', (e) => {
   // no precache: first visit downloads each file once; the cache-first fetch handler fills the cache as files are used
   e.waitUntil(self.skipWaiting());

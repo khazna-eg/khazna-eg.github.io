@@ -1,1 +1,3843 @@
-window.Views=function(){async function t(t){const e=(t.mime_type||"").toLowerCase(),n=(t.file_name||"").toLowerCase(),a=window.__KHAZNA_DB,i=await a.fetchFileBlob(t);if(e.startsWith("text/")||/\.(txt|md|csv|json)$/.test(n))return await i.text();if(e.startsWith("image/")||/\.(png|jpe?g|webp|bmp)$/.test(n)){await async function(){window.Tesseract||await new Promise((t,e)=>{const n=document.createElement("script");n.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js",n.integrity="sha384-1zP4ZOtlk2FXAOiUArpMuWf7INJJKe/ROfYFAVSeUa11DEfXdKWGiPI3dVma2Gt0",n.crossOrigin="anonymous",n.onload=t,n.onerror=e,document.head.appendChild(n)})}();const t=await window.Tesseract.recognize(i,"ara+eng");return t&&t.data&&t.data.text||""}return null}function e(t,e){if(!t)return"";const n=Date.parse(t);if(!n)return"";if(Date.now()-n<12e4)return e("online");const a=(t||"").slice(0,10),i=(new Date).toISOString().slice(0,10),s=new Date(Date.now()-864e5).toISOString().slice(0,10),o=new Date(n).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});return a===i?e("lastSeen")+" "+o:a===s?e("lastSeen")+" "+e("yesterday")+" "+o:e("lastSeen")+" "+new Date(n).toLocaleDateString("ar-EG",{day:"numeric",month:"short"})}let n=null;function a(){return window.PDFLib?Promise.resolve(window.PDFLib):(n||(n=new Promise((t,e)=>{const a=document.createElement("script");a.src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",a.onload=()=>window.PDFLib?t(window.PDFLib):e(new Error("pdflib missing")),a.onerror=()=>{n=null,e(new Error("pdflib load failed"))},document.head.appendChild(a)})),n)}async function i(t,e){const n=await t.getFileUrl(e),a=await fetch(n);if(!a.ok)throw new Error("fetch failed");return await a.arrayBuffer()}function s(t,e){const n=t.getContext("2d"),a=t.width,i=t.height;n.clearRect(0,0,a,i),n.strokeStyle="#1d4ed8",n.fillStyle="#1d4ed8",n.lineWidth=7,n.beginPath(),n.arc(a/2,i/2,a/2-10,0,7),n.stroke(),n.lineWidth=2.5,n.beginPath(),n.arc(a/2,i/2,a/2-22,0,7),n.stroke();const s=a-70;let o=30;n.textAlign="center",n.textBaseline="middle";do{n.font="bold "+o+"px sans-serif",o-=2}while(n.measureText(e).width>s&&o>10);n.fillText(e,a/2,i/2)}async function o(t,e,n,s,o,c,l,d){const{DB:r,t:m,toast:p}=l,u=await a(),v=await u.PDFDocument.load(await i(r,t),{ignoreEncryption:!0}),g=await v.embedPng(e),h=v.getPageCount(),y="all"===s?v.getPageIndices():["first"===s?0:h-1];for(const t of y){const e=v.getPage(t),a=e.getSize().width,i=e.getSize().height,s=o.w,c=o.h,l=34,d="br"===n||"tr"===n?a-s-l:l,r="br"===n||"bl"===n?l:i-c-l;e.drawImage(g,{x:d,y:r,width:s,height:c})}const b=await v.save();let $=t.file_name.replace(/\.pdf$/i,"")+c;/\.pdf$/i.test($)||($+=".pdf"),await r.uploadFile(new File([b],$,{type:"application/pdf"}),{companyId:t.company_id,section:t.section,fileName:$});try{r.logActivity(m("stampBtn"),t.file_name)}catch(t){}p(m("stampDone")),document.getElementById("modal-root").innerHTML="",d()}const c=[{k:"important",c:"#dc2626"},{k:"urgent",c:"#ea580c"},{k:"review",c:"#2563eb"},{k:"secret",c:"#7c3aed"},{k:"follow",c:"#059669"}];function l(t){const e=c.find(e=>e.k===t);return e?e.c:"#6b7280"}function d(t,e){return c.some(e=>e.k===t)?e("tag_"+t):t}function r(t,e){return`border:1.5px solid ${t};color:${e?"#fff":t};background:${e?t:"transparent"};border-radius:999px;padding:4px 14px;font-size:.8rem;cursor:pointer`}return{company:async function t(e,n,a){const{DB:i,E:s,t:o,esc:c,fmtDate:l,toast:d,openModal:r,closeModal:m,confirmModal:p,promptModal:u,bindGo:v}=a,g=(await a.loadCompanies()).find(t=>t.id===e);if(!g)return void(location.hash="#/home");const[h,y]=await Promise.all([i.listFiles({companyId:e}),i.getNotes(e)]),b=s.companyCompleteness(e,h);try{i.logActivity(o("viewedCompany",{name:g.name}),"")}catch(t){}const $=t=>{const n=s.SECTIONS[t],a=h.filter(e=>e.section===t).length,i=s.EXPECTED[t].length,c=b[t].have.length,l=Math.round(c/i*100);return`<div class="section-card" data-go="#/section/${e}/${t}">\n        <div class="sec-ico ${n.cls}">${n.icon}</div>\n        <div class="sec-name">${o(t)}</div>\n        <div class="sec-count">${o("filesCount",{n:a})} · ${o("completeness")} ${l}%</div>\n        <div class="progress" style="margin-top:10px"><div style="width:${l}%"></div></div>\n      </div>`},f=h.slice().sort((t,e)=>(e.created_at||"").localeCompare(t.created_at||"")).slice(0,8),w=s.reconstructTimeline(h).probable.slice(0,6);n(`\n      <div class="breadcrumb"><a href="#/home">${o("navHome")}</a> ‹ <b>${c(g.name)}</b></div>\n      <div class="company-head">\n        <div class="folder-ico">🗂️</div>\n        <h1>${c(g.name)}</h1>\n        <div class="actions">\n          <button class="icon-btn icon-cap" id="c-excel" title="${o("exportExcel")}">⬇<span class="cap">${o("capExcel")}</span></button>\n          <button class="icon-btn icon-cap" id="c-pdf" title="${o("exportPdf")}">🖨<span class="cap">${o("capPdf")}</span></button>\n          <button class="icon-btn icon-cap" id="c-report" title="${o("report")}">📊<span class="cap">${o("capReport")}</span></button>\n          <button class="icon-btn icon-cap" id="c-monthly" title="${o("monthlyReport")}">🗓️<span class="cap">${o("capMonthly")}</span></button>\n          <button class="icon-btn icon-cap" id="c-zip" title="${o("zipExport")}">🗜️<span class="cap">${o("capZip")}</span></button>\n          <button class="icon-btn icon-cap" id="c-check" title="${o("checklistTitle")}">✅<span class="cap">${o("capCheck")}</span></button>\n          <button class="icon-btn icon-cap" id="c-missing" title="${o("missingTitle")}">🔎<span class="cap">${o("capMissing")}</span></button>\n          <button class="icon-btn icon-cap" id="c-intel" title="${o("inTitle")}">🧭<span class="cap">${o("capIntel")}</span></button>\n          <button class="icon-btn icon-cap" id="c-history" title="${o("hiTitle")}">🕰️<span class="cap">${o("capHistory")}</span></button>\n          <button class="icon-btn icon-cap" id="c-handover" title="${o("handoverTitle")}">📦<span class="cap">${o("capHandover")}</span></button>\n          <button class="icon-btn icon-cap" id="c-custody" title="${o("custodyTitle")}">📋<span class="cap">${o("capCustody")}</span></button>\n          <button class="icon-btn icon-cap" id="c-meet" title="${o("meetBtn")}">📹<span class="cap">${o("capMeet")}</span></button>\n          <button class="icon-btn icon-cap" id="c-minutes" title="${o("minTitle")}">📝<span class="cap">${o("capMinutes")}</span></button>\n          <button class="icon-btn icon-cap" id="c-bank" title="${o("bmTitle")}">🏦<span class="cap">${o("capBank")}</span></button>\n          ${!a.S.user||"admin"!==a.S.user.role&&-1===(a.S.user.permissions||[]).indexOf("share_links")?"":`<button class="icon-btn icon-cap" id="c-share" title="${o("shareLinkTitle")}">🔗<span class="cap">${o("capShare")}</span></button>`}\n          <button class="icon-btn icon-cap" id="c-access" title="${o("accessTitle")}">🔑<span class="cap">${o("capAccess")}</span></button>\n          <button class="icon-btn icon-cap" id="c-ren" title="${o("rename")}">✏️<span class="cap">${o("capRen")}</span></button>\n          <button class="icon-btn icon-cap danger" id="c-del" title="${o("deleteCompany")}">🗑<span class="cap">${o("capDel")}</span></button>\n        </div>\n      </div>\n      <div class="grid sections-grid">${$("founding")}${$("tax")}${$("audit")}</div>\n      <div id="missing-out"></div>\n      <div class="notes-box">\n        <h3>📝 ${o("notes")}</h3>\n        <textarea class="input" id="c-notes" placeholder="${o("notesPh")}">${c(y)}</textarea>\n        <div style="margin-top:10px;text-align:end"><button class="btn btn-sm btn-primary" id="c-save">${o("save")}</button></div>\n      </div>\n      <div class="section-title"><span class="st-ico">🕒</span> ${o("timeline")}</div>\n      <div class="notes-box">${f.length?f.map(t=>`\n        <div class="activity-row"><span class="ac-ico">${a.fileIcon(t.mime_type,t.file_name).i}</span>\n        <span>${c(t.file_name)} <span class="file-meta">· ${o(t.section)}</span></span>\n        <span class="ac-time">${l(t.created_at)}</span></div>`).join(""):`<div class="empty-state"><div class="t">${o("noFiles")}</div></div>`}\n      </div>\n      ${w.length?`<div class="section-title"><span class="st-ico">🕰️</span> ${o("probTimeline")}</div>\n      <div class="notes-box">${w.map(t=>`\n        <div class="activity-row"><span class="ac-ico">📄</span>\n        <span>${c(t.label)} <span class="file-meta">· ${o("probEvent")}</span></span>\n        <span class="ac-time">${l(t.date)}</span></div>`).join("")}</div>`:""}`,"home"),v(),document.getElementById("c-check").onclick=()=>{location.hash="#/checklist/"+e},document.getElementById("c-custody").onclick=()=>{location.hash="#/custody/"+e},document.getElementById("c-meet").onclick=()=>{location.hash="#/meet/"+e},document.getElementById("c-minutes").onclick=()=>{location.hash="#/minutes/"+e},document.getElementById("c-bank").onclick=()=>{location.hash="#/bankmatch/"+e},document.getElementById("c-handover").onclick=async()=>{r(`<h3>📦 ${o("handoverTitle")} — ${c(g.name)}</h3><p style="color:var(--muted)">${o("handoverLoading")}</p>\n        <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${o("close")}</button></div>`);const t=await i.listTasks().catch(()=>[]),n=await i.listAppointments().catch(()=>[]),a=(t||[]).filter(t=>t.company_id===e&&"open"===t.status),s=(n||[]).filter(t=>t.company_id===e),l=["الشركة: "+g.name,"عدد الملفات: "+h.filter(t=>!t.deleted_at).length,"نسب اكتمال الأقسام: تأسيس "+(b.founding.total?Math.round(b.founding.have.length/b.founding.total*100):0)+"%، ضرايب "+(b.tax.total?Math.round(b.tax.have.length/b.tax.total*100):0)+"%، مراجعة "+(b.audit.total?Math.round(b.audit.have.length/b.audit.total*100):0)+"%","مستندات ناقصة: "+[...b.founding.missing,...b.tax.missing,...b.audit.missing].join("، "),"مهام مفتوحة: "+(a.map(t=>t.title).join("، ")||"لا يوجد"),"مواعيد قادمة: "+(s.map(t=>t.title+" ("+t.appt_date+")").join("، ")||"لا يوجد")].join("\n");let m="";try{m=await window.Groq.chat(i,[{role:"system",content:"اكتبي خطاب تسليم شغل واضح ومختصر لمحاسبة هتستلم الشركة دي. نظميه بنقاط: حالة الملفات، الناقص والمطلوب، المهام المفتوحة، المواعيد القريبة، ونصيحة أولويات الأسبوع الجاي. بالعامية المصرية المحترمة."},{role:"user",content:l}],{maxTokens:800})}catch(t){m=""}m||(m=l),r(`<h3>📦 ${o("handoverTitle")} — ${c(g.name)}</h3>\n        <div style="white-space:pre-wrap;font-size:.92rem;line-height:1.8;max-height:55vh;overflow:auto">${c(m)}</div>\n        <div class="modal-actions">\n          <button class="btn btn-primary" id="hv-copy">${o("copyBtn")}</button>\n          <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${o("close")}</button>\n        </div>`),document.getElementById("hv-copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(m).then(()=>d("📋 ✓","ok")).catch(()=>{})}};const k=document.getElementById("c-share");k&&(k.onclick=async()=>{const t=async()=>{const n=(await i.listShareLinks().catch(()=>[])).filter(t=>t.company_id===e&&!t.revoked_at&&new Date(t.expires_at)>new Date),s=document.getElementById("shl-list");s&&(s.innerHTML=`<div style="font-weight:700;margin:10px 0 6px">${o("shareActive")}</div>`+(n.length?n.map(t=>`\n          <div class="reminder-row">\n            <div class="rem-ico">🔗</div>\n            <div><div class="rem-title" style="font-size:.8rem;word-break:break-all">...${c(t.token.slice(-8))}</div>\n            <div class="rem-date">${o("shareEnds")} ${new Date(t.expires_at).toLocaleDateString("ar"===a.T.lang?"ar-EG":"en-GB",{day:"numeric",month:"long"})}</div></div>\n            <button class="icon-btn" data-shl-copy="${t.token}" title="${o("shareCopy")}">📋</button>\n            <button class="icon-btn danger" data-shl-rev="${t.id}" title="${o("shareRevoke")}">🗑</button>\n          </div>`).join(""):`<div class="empty-state"><div class="t">${o("shareNone")}</div></div>`),s.querySelectorAll("[data-shl-rev]").forEach(e=>e.onclick=async()=>{await i.revokeShareLink(e.dataset.shlRev).catch(()=>{}),i.logActivity("share_revoke",g.name).catch(()=>{}),t()}),s.querySelectorAll("[data-shl-copy]").forEach(t=>t.onclick=()=>{const e=location.origin+location.pathname+"#/share/"+t.dataset.shlCopy;navigator.clipboard&&navigator.clipboard.writeText(e).then(()=>d(o("shareCopied"),"ok")).catch(()=>{})}))};r(`<h3>🔗 ${o("shareLinkTitle")} — ${c(g.name)}</h3>\n        <p style="font-size:.82rem;color:var(--muted)">${o("shareLinkSub")}</p>\n        <div class="field"><label>${o("shareDur")}</label><select id="shl-dur" class="input">\n          <option value="1">${o("dur24")}</option><option value="3">${o("dur72")}</option>\n          <option value="7" selected>${o("dur168")}</option><option value="30">30 ${"ar"===a.T.lang?"يوم":"days"}</option>\n        </select></div>\n        <div class="modal-actions"><button class="btn btn-primary" id="shl-create">${o("shareCreate")}</button>\n        <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${o("close")}</button></div>\n        <div id="shl-out"></div><div id="shl-list"></div>`),t(),document.getElementById("shl-create").onclick=async()=>{const n=+document.getElementById("shl-dur").value;try{const a=await i.createShareLink(e,n);i.logActivity("share_create",g.name).catch(()=>{});const s=location.origin+location.pathname+"#/share/"+a;document.getElementById("shl-out").innerHTML=`\n            <div class="secure-note" style="margin-top:10px;word-break:break-all;direction:ltr;text-align:left">${c(s)}</div>\n            <div class="modal-actions"><button class="btn btn-primary" id="shl-copy2">${o("shareCopy")}</button></div>`,document.getElementById("shl-copy2").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(s).then(()=>d(o("shareCopied"),"ok")).catch(()=>{})},t()}catch(t){d(t.message||String(t),"warn")}}}),document.getElementById("c-access").onclick=async()=>{const t=a.S.user&&a.S.user.role||"user",e={admin:["accessL1","accessL2","accessL3"],assistant:["accessA1","accessA2"],user:["accessU1","accessU2"]}[t]||[];r(`<h3>🔑 ${o("accessTitle")}</h3>\n        <div style="font-size:.92rem;line-height:1.9">\n          <div style="margin-bottom:8px"><b>${o("accessYourRole")}:</b> ${c(o("admin"===t?"adminRole":"assistant"===t?"assistantRole":"auditor"===t?"auditorRole":"userRole"))}</div>\n          <ul style="margin:0 18px">${e.map(t=>`<li>${c(o(t,{company:g.name}))}</li>`).join("")}</ul>\n        </div>\n        ${"user"===t?`<div class="modal-actions"><button class="btn btn-primary" id="ac-req">${o("accessReq")}</button>\n          <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${o("close")}</button></div>`:`<div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${o("close")}</button></div>`}`);const n=document.getElementById("ac-req");n&&(n.onclick=async()=>{try{await i.notifyAdmins(o("accessReqTitle"),o("accessReqBody",{name:a.S.user&&(a.S.user.name||a.S.user.email)||"",company:g.name})),m(),d("📨 ✓","ok")}catch(t){try{await i.logActivity(o("accessReqBody",{name:a.S.user&&(a.S.user.name||a.S.user.email)||"",company:g.name}),""),m(),d("📨 ✓","ok")}catch(t){d(t.message||String(t),"warn")}}})},document.getElementById("c-intel").onclick=()=>{location.hash="#/intel/"+e},document.getElementById("c-history").onclick=()=>{location.hash="#/history/"+e},document.getElementById("c-missing").onclick=async()=>{const t=document.getElementById("missing-out");t.innerHTML=`<div class="notes-box" style="margin-top:12px"><div class="empty-state"><div class="big">⏳</div><div class="t">${o("missingLoading")}</div></div></div>`;const e=h.map(t=>{const e=s.extractData(t.file_name||""),n=[];return e&&e.taxNos&&e.taxNos.length&&n.push("رقم ضريبي: "+e.taxNos[0]),e&&e.dates&&e.dates.length&&n.push("تواريخ: "+e.dates.slice(0,2).join("، ")),"- "+t.file_name+(n.length?" ("+n.join("، ")+")":"")}).join("\n");let n=null;try{const t="أنتِ محاسبة مصرية خبيرة. هديكي قائمة ملفات شركة. المطلوب: حددي أهم المعلومات الناقصة (أرقام ضريبية، تواريخ، مستندات أساسية) ولكل معلومة اكتبي في أي مستند من الموجود أو المفروض يتوفر ممكن تتلاقى. اكتبي كل سطر بالشكل: المعلومة الناقصة | المصدر المحتمل. من 3 ل 6 أسطر، بدون مقدمات.";n=(await window.Groq.chat(i,[{role:"system",content:t},{role:"user",content:"الشركة: "+g.name+"\nالملفات:\n"+(e||"(لا ملفات)")}],{maxTokens:500})).split("\n").map(t=>t.trim()).filter(t=>t.includes("|")).map(t=>{const e=t.indexOf("|");return[t.slice(0,e).trim(),t.slice(e+1).trim()]})}catch(t){n=null}if(!n||!n.length){n=[];for(const t of Object.keys(s.EXPECTED))for(const e of b[t].missing)n.push([e,o(t)])}t.innerHTML=`<div class="notes-box" style="margin-top:12px">\n        <h3>🔎 ${o("missingTitle")}</h3>\n        ${n.length?n.map(([t,e])=>`<div class="chk-row"><span>❗</span><span>${c(t)}</span><span class="chk-src">${o("missingSrc")}: ${c(e)}</span></div>`).join(""):`<div class="empty-state"><div class="t">${o("missingEmpty")}</div></div>`}\n      </div>`},document.getElementById("c-save").onclick=async()=>{await i.saveNotes(e,document.getElementById("c-notes").value),d(o("saved"),"ok")},document.getElementById("c-ren").onclick=async()=>{const s=await u(o("rename"),g.name);s&&(await i.renameCompany(e,s),d(o("saved"),"ok"),t(e,n,a))},document.getElementById("c-del").onclick=async()=>{const t=await u(o("deleteCompanySure"),g.name);null!==t&&(s.norm(t)===s.norm(g.name)?(await i.deleteCompany(e),location.hash="#/home"):d("✗","err"))},document.getElementById("c-zip").onclick=async()=>{const t=h.filter(t=>!t.deleted_at);if(t.length){r(`<h3>🗜️ ${o("zipExport")} — ${c(g.name)}</h3><p style="color:var(--muted)" id="zip-prog">${o("zipPrep")}</p>`);try{const e=new(await a.loadJsZip()),n={};let s=0,l=0;for(const a of t){const c=document.getElementById("zip-prog");c&&(c.textContent=o("zipProg",{n:s+1,total:t.length}));try{const t=await i.fetchFileBlob(a),s=o(a.section);let c=a.file_name||a.id;const l=s+"/"+c.toLowerCase();if(n[l]){const t=c.lastIndexOf(".");c=t>0?c.slice(0,t)+" ("+n[l]+")"+c.slice(t):c+" ("+n[l]+")",n[l]++}else n[l]=2;e.file(s+"/"+c,t)}catch(t){l++}s++}const d=await e.generateAsync({type:"blob",compression:"DEFLATE"}),m=document.createElement("a");m.href=URL.createObjectURL(d),m.download=g.name+".zip",document.body.appendChild(m),m.click(),m.remove(),setTimeout(()=>URL.revokeObjectURL(m.href),3e4);try{i.logActivity(o("zipExport"),g.name+" ("+s+")")}catch(t){}r(`<h3>🗜️ ${o("zipExport")} — ${c(g.name)}</h3><p>${o("zipDone",{n:s-l,total:t.length})}${l?" ("+o("zipFailed",{n:l})+")":""}</p>\n          <div class="modal-actions"><button class="btn btn-primary" onclick="document.getElementById('modal-root').innerHTML=''">${o("close")}</button></div>`)}catch(t){r(`<h3>🗜️ ${o("zipExport")}</h3><p>${c(t.message||String(t))}</p>\n          <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${o("close")}</button></div>`)}}else d(o("zipEmpty"),"err")},document.getElementById("c-excel").onclick=()=>{const t=t=>'"'+String(null==t?"":t).replace(/"/g,'""')+'"',e=[[o("colName"),o("colSection"),o("colYear"),o("colSizeKB"),o("exDates"),o("exTax"),o("exInv")].map(t).join(",")];for(const n of h.filter(t=>!t.deleted_at)){const a=n.meta&&n.meta.extracted||{};e.push([n.file_name,o(n.section),n.year||"",Math.round((n.size_bytes||0)/1024),(a.dates||[]).join(" | "),(a.taxNos||[]).join(" | "),(a.invoiceNos||[]).join(" | ")].map(t).join(","))}const n=new Blob(["\ufeff"+e.join("\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(n),a.download=g.name+".csv",a.click(),URL.revokeObjectURL(a.href),d("⬇ ✓","ok")},document.getElementById("c-pdf").onclick=()=>{const t=t=>String(null==t?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;"),e=h.filter(t=>!t.deleted_at).map(e=>{const n=e.meta&&e.meta.extracted||{};return`<tr><td>${t(e.file_name)}</td><td>${t(o(e.section))}</td><td>${t(e.year||"")}</td><td>${Math.round((e.size_bytes||0)/1024)}</td><td>${t((n.dates||[]).join(" | "))}</td><td>${t((n.taxNos||[]).join(" | "))}</td><td>${t((n.invoiceNos||[]).join(" | "))}</td></tr>`}).join(""),n=window.open("","_blank");if(n){n.document.write(`<!doctype html><html dir="${document.documentElement.dir||"rtl"}"><head><meta charset="utf-8"><title>${t(g.name)}</title><style>body{font-family:sans-serif;padding:24px}h1{font-size:1.3rem}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #999;padding:6px 8px;text-align:start}th{background:#eee}</style></head><body><h1>${t(g.name)} — ${t(window.APP_CONFIG&&window.APP_CONFIG.BRAND||"Khazna")}</h1><table><thead><tr><th>${t(o("colName"))}</th><th>${t(o("colSection"))}</th><th>${t(o("colYear"))}</th><th>${t(o("colSizeKB"))}</th><th>${t(o("exDates"))}</th><th>${t(o("exTax"))}</th><th>${t(o("exInv"))}</th></tr></thead><tbody>${e}</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>`),n.document.close();try{i.logActivity(o("exportPdf"),g.name)}catch(t){}}else d("✗","err")},document.getElementById("c-report").onclick=async()=>{const t=t=>{const e=s.SECTIONS[t],n=b[t].have.map(t=>`✅ ${c(t)}`).join(" · ")||"—",a=b[t].missing.map(t=>`❌ ${c(t)}`).join(" · ")||"—";return`<div style="margin-bottom:14px"><b>${e.icon} ${o(t)}</b> (${b[t].have.length}/${s.EXPECTED[t].length})\n          <div style="font-size:.85rem;margin-top:4px"><b>${o("have")}:</b> ${n}</div>\n          <div style="font-size:.85rem"><b>${o("missing")}:</b> ${a}</div></div>`},e=s.financialInsights(h),n=t=>t.toLocaleString("en-EG",{maximumFractionDigits:2})+" "+o("egp"),a=e.anyAmounts?`\n        <div class="section-title" style="margin-top:18px"><span class="st-ico">💰</span> ${o("finInsights")}</div>\n        <div class="fin-cards">\n          <div class="fin-card"><div class="fin-num">${n(e.invTotal)}</div><div class="fin-lbl">${o("totalInvoices",{n:e.invCount})}</div></div>\n          <div class="fin-card"><div class="fin-num">${n(e.recTotal)}</div><div class="fin-lbl">${o("totalReceipts",{n:e.recCount})}</div></div>\n        </div>\n        <div class="section-title" style="margin-top:18px"><span class="st-ico">📈</span> ${o("monthlyCompare")}</div>\n        <table class="mini-table"><tr><th>${o("monthCol")}</th><th>${o("filesCol")}</th><th>${o("amountCol")}</th><th>${o("changeCol")}</th></tr>\n        ${e.monthRows.map((t,a)=>{const i=a>0?e.monthRows[a-1].amount:null,s=null===i?"—":0===i?t.amount>0?"▲":"—":(t.amount>=i?"▲ +":"▼ ")+(0===i?"":Math.round((t.amount-i)/i*100)+"%");return`<tr><td>${t.m}</td><td>${t.files}</td><td>${t.amount?n(t.amount):"—"}</td><td>${s}</td></tr>`}).join("")}</table>\n        <div class="section-title" style="margin-top:18px"><span class="st-ico">🔗</span> ${o("matchedTitle")}</div>\n        <div style="font-size:.9rem">✅ ${o("matchedPairs",{n:e.matched})}\n        ${e.unmatched.length?`<br>⚠️ ${o("unmatchedInv")}: ${e.unmatched.map(t=>c(t)).join(" · ")}`:""}</div>`:`\n        <div class="section-title" style="margin-top:18px"><span class="st-ico">💰</span> ${o("finInsights")}</div>\n        <p style="color:var(--muted);font-size:.9rem">${o("noAmounts")}</p>`;let l=[];try{l=await i.listActivity(400)}catch(t){l=[]}const d={};for(const t of h){const e=(l||[]).filter(e=>((e.action||"")+" "+(e.detail||"")).includes(t.file_name)).length;e>0&&(d[t.file_name]=e)}const p=Object.entries(d).sort((t,e)=>e[1]-t[1]).slice(0,5),u=p.length?`\n        <div class="section-title" style="margin-top:18px"><span class="st-ico">👁️</span> ${o("accessTitle")}</div>\n        ${p.map(([t,e])=>`<div class="activity-row"><span class="ac-ico">📄</span><span>${c(t)}</span><span class="ac-time">${o("accessTimes",{n:e})}</span></div>`).join("")}`:"";r(`<h3>📊 ${o("report")} — ${c(g.name)}</h3>\n        <div style="font-size:2rem;font-weight:800;color:var(--primary-deep)">${b.pct}% <span style="font-size:.9rem;color:var(--muted)">${o("completeness")}</span></div>\n        <div class="progress" style="margin:10px 0 18px"><div style="width:${b.pct}%"></div></div>\n        ${t("founding")}${t("tax")}${t("audit")}\n        ${a}\n        ${u}\n        <div class="modal-actions"><button class="btn btn-ghost" id="rep-close">${o("close")}</button></div>`),document.getElementById("rep-close").onclick=m},document.getElementById("c-monthly").onclick=()=>{const t=(new Date).toISOString().slice(0,7);r(`<h3>🗓️ ${o("monthlyReport")} — ${c(g.name)}</h3>\n        <div class="field"><label>${o("pickMonth")}</label><input type="month" class="input" id="mr-month" value="${t}" dir="ltr"></div>\n        <div class="modal-actions"><button class="btn btn-primary" id="mr-go">${o("showReport")}</button>\n        <button class="btn btn-ghost" id="mr-close">${o("close")}</button></div>\n        <div id="mr-out"></div>`),document.getElementById("mr-close").onclick=m,document.getElementById("mr-go").onclick=async()=>{const t=document.getElementById("mr-month").value;if(!t)return;const e=document.getElementById("mr-out");e.innerHTML='<div class="empty-state"><div class="big">⏳</div></div>';const n=h.filter(e=>!e.deleted_at&&(e.created_at||"").slice(0,7)===t),l=n.reduce((t,e)=>t+(e.size_bytes||0),0),r=t.split("-"),m=new Date(+r[0],+r[1]-1,1).toLocaleDateString("ar"===a.T.lang?"ar-EG":"en-GB",{month:"long",year:"numeric"}),p=h.map(t=>t.file_name);let u=[];try{u=(await i.listActivity(400)).filter(e=>{if((e.created_at||"").slice(0,7)!==t)return!1;const n=(e.action||"")+" "+(e.detail||"");return n.includes(g.name)||p.some(t=>t&&n.includes(t))})}catch(t){u=[]}const v=["founding","tax","audit"].map(t=>`${s.SECTIONS[t].icon} ${o(t)}: ${n.filter(e=>e.section===t).length}`).join(" · ");e.innerHTML=`\n          <div class="section-title" style="margin-top:14px"><span class="st-ico">📦</span> ${o("mrFiles")} — ${c(m)}</div>\n          <div class="file-meta" style="margin-bottom:8px">${o("filesCount",{n:n.length})} · ${o("mrSize")}: ${a.fmtSize(l)}<br>${v}</div>\n          ${n.length?`<div class="notes-box" style="margin-bottom:12px">${n.map(t=>`<div class="activity-row"><span class="ac-ico">${a.fileIcon(t.mime_type,t.file_name).i}</span><span>${c(t.file_name)} <span class="file-meta">· ${o(t.section)}</span></span><span class="ac-time">${a.fmtSize(t.size_bytes)} · ${a.fmtDate(t.created_at)}</span></div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${o("mrNoFiles")}</div></div>`}\n          <div class="section-title"><span class="st-ico">🕒</span> ${o("mrActivity")}</div>\n          ${u.length?`<div class="notes-box">${u.slice(0,30).map(t=>`<div class="activity-row"><span class="ac-ico">•</span><span><b>${c(t.actor_name||"")}</b> ${c(t.action)} — ${c(t.detail||"")}</span><span class="ac-time">${a.fmtDate(t.created_at)}</span></div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${o("noActivity")}</div></div>`}\n          <div class="modal-actions" style="margin-top:14px"><button class="btn btn-primary" id="mr-print">🖨 ${o("mrPrint")}</button></div>`,document.getElementById("mr-print").onclick=()=>{const e=t=>String(null==t?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;"),s=n.map(t=>`<tr><td>${e(t.file_name)}</td><td>${e(o(t.section))}</td><td>${Math.round((t.size_bytes||0)/1024)}</td><td>${e((t.created_at||"").slice(0,10))}</td></tr>`).join(""),c=u.map(t=>`<tr><td>${e(t.actor_name||"")}</td><td>${e(t.action)}</td><td>${e(t.detail||"")}</td><td>${e((t.created_at||"").slice(0,10))}</td></tr>`).join(""),r=window.open("","_blank");if(r){r.document.write(`<!doctype html><html dir="${document.documentElement.dir||"rtl"}"><head><meta charset="utf-8"><title>${e(g.name)} — ${e(m)}</title><style>body{font-family:sans-serif;padding:24px}h1{font-size:1.3rem}h2{font-size:1rem;margin-top:22px}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #999;padding:6px 8px;text-align:start}th{background:#eee}.meta{color:#555;font-size:.85rem}</style></head><body><h1>${e(o("monthlyReport"))} — ${e(g.name)} — ${e(m)}</h1><p class="meta">${e(window.APP_CONFIG&&window.APP_CONFIG.BRAND&&window.APP_CONFIG.BRAND[a.T.lang]||"خزنة")} · ${e(o("filesCount",{n:n.length}))} · ${e(o("mrSize"))}: ${e(a.fmtSize(l))}</p><h2>${e(o("mrFiles"))}</h2><table><thead><tr><th>${e(o("colName"))}</th><th>${e(o("colSection"))}</th><th>${e(o("colSizeKB"))}</th><th>${e(o("colDate")||"التاريخ")}</th></tr></thead><tbody>${s}</tbody></table><h2>${e(o("mrActivity"))}</h2><table><thead><tr><th>${e(o("colUser")||"المستخدم")}</th><th>${e(o("colAction")||"الإجراء")}</th><th>${e(o("colDetail")||"التفاصيل")}</th><th>${e(o("colDate")||"التاريخ")}</th></tr></thead><tbody>${c}</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>`),r.document.close();try{i.logActivity(o("monthlyReport"),g.name+" "+t)}catch(t){}}else d("✗","err")}}}},section:async function e(n,m,p,u){const{DB:v,E:h,t:y,T:b,esc:$,fmtSize:f,fmtDate:w,toast:k,openModal:x,closeModal:E,confirmModal:_,promptModal:S,fileIcon:I,bindGo:B}=u,T=(await u.loadCompanies()).find(t=>t.id===n);if(!T)return void(location.hash="#/home");const M=h.SECTIONS[m],A=await v.listFilesAll({companyId:n,section:m}),C=[],D=[],L=[];for(const t of A)t.deleted_at?t.archived_at||D.push(t):t.archived_at?L.push(t):C.push(t);const j={};for(const t of C){const e=t.root_id||t.id;(!j[e]||(t.version||1)>(j[e].version||1))&&(j[e]=t)}const q=C.filter(t=>j[t.root_id||t.id]===t),P={};for(const t of q){const e=t.year||(t.created_at||"").slice(0,4)||"0";(P[e]=P[e]||[]).push(t)}const O=Object.keys(P).sort((t,e)=>e.localeCompare(t)),R={};try{(await v.latestApprovals(q.map(t=>t.id))).forEach(t=>{R[t.file_id]=t})}catch(t){}const z={};for(const t of q)try{const e=h.guessSection(t.file_name,t.meta&&t.meta.text_head||"");e&&e.confident&&e.section&&e.section!==m&&(z[t.id]=e.section)}catch(t){}const H=()=>{const t=(new Date).toISOString().slice(0,16).replace("T"," "),e=u.S.user&&(u.S.user.full_name||u.S.user.email)||"",n=`${window.APP_CONFIG.BRAND&&window.APP_CONFIG.BRAND[b.lang]||"خزنة"} · ${e} · ${t}`;let a="";for(let t=0;t<8;t++)a+=`<div class="wm-line">${$(n)} &nbsp;·&nbsp; ${$(n)} &nbsp;·&nbsp; ${$(n)}</div>`;return`<div class="wm-layer">${a}</div>`},N=(t,e,n)=>{const a=I(t.mime_type,t.file_name),i=h.importanceOf(t),s=h.sensitivityOf(t),o="high"===s.level?` <span class="badge badge-sensitive" title="${$(s.hits.join("، "))}">🔒 ${y("sensitiveHigh")}</span>`:"",c=t.view_only?` <span class="badge badge-pending">👁 ${y("viewOnly")}</span>`:"";return`<div class="file-row" data-tags="${$((t.tags||[]).join("|"))}">\n        <div class="file-ico ${a.c}">${a.i}</div>\n        <div style="min-width:0">\n          <div class="file-name">${"high"===i?"⭐ ":"urgent"===i?"🔥 ":""}${$(t.file_name)} ${t.version>1?`<span class="badge badge-pending">v${t.version}</span>`:""}${(t=>{const e=R[t.id];if(!e)return"";const n={pending:["badge-pending",y("approvalPending")],approved:["badge-approved",y("approvalApproved")],rejected:["badge-rejected",y("approvalRejected")]},[a,i]=n[e.status]||n.pending;return` <span class="badge ${a}">${i}</span>`})(t)}${o}${c}${(t=>z[t.id]?` <span class="badge badge-suggest" title="${y("moveSection")}">↪ ${y(z[t.id])}</span>`:"")(t)}</div>\n          <div class="file-meta">${f(t.size_bytes)} · ${w(t.created_at)}</div>\n          ${(t.tags||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${t.tags.map(t=>function(t,e,n){const a=l(t);return`<span style="background:${a}14;color:${a};border:1px solid ${a}55;border-radius:999px;padding:0 8px;font-size:.72rem;white-space:nowrap">${n(d(t,e))}</span>`}(t,y,$)).join("")}</div>`:""}\n          ${e&&t.deleted_at?`<div class="file-meta" style="color:#d97706">⏳ ${y("trashDaysLeft",{n:Math.max(0,30-Math.floor((Date.now()-new Date(t.deleted_at).getTime())/864e5))})}</div>`:""}\n        </div>\n        <div class="file-actions">\n          ${e?`\n            <button class="icon-btn" data-act="restore" data-id="${t.id}" title="${y("restore")}">♻️</button>\n            <button class="icon-btn danger" data-act="del" data-id="${t.id}" title="${y("deleteForever")}">🗑</button>`:n?`\n            <button class="icon-btn" data-act="preview" data-id="${t.id}" title="${y("preview")}">👁</button>\n            <button class="icon-btn" data-act="unarchive" data-id="${t.id}" title="${y("unarchive")}">📤</button>`:`\n            <button class="icon-btn" data-act="preview" data-id="${t.id}" title="${y("preview")}">👁</button>\n            ${!t.view_only&&-1===(u.S.user.permissions||[]).indexOf("no_download")||"admin"===u.S.user.role?`<button class="icon-btn" data-act="download" data-id="${t.id}" title="${y("download")}">⬇</button>`:""}\n            <button class="icon-btn" data-act="more" data-id="${t.id}" title="${y("showMore")}">⋯</button>`}\n        </div>\n      </div>`},F=[...new Set([].concat(...q.map(t=>t.tags||[])))];if(p(`\n      <div class="breadcrumb"><a href="#/home">${y("navHome")}</a> ‹ <a href="#/company/${n}">${$(T.name)}</a> ‹ <b>${M.icon} ${y(m)}</b></div>\n      <div class="company-head">\n        <div class="sec-ico ${M.cls}" style="width:52px;height:52px;margin:0">${M.icon}</div>\n        <h1>${y(m)}</h1>\n        <div class="actions"><a class="btn btn-primary btn-sm" href="#/upload">⬆ ${y("uploadHere")}</a></div>\n      </div>\n      ${window.__KHAZNA_PREVIEW&&q.length?'<div class="fv-toggle"><button class="fv-btn" id="fv-list" title="list">☰</button><button class="fv-btn" id="fv-grid" title="grid">▦</button></div>':""}\n      ${F.length?`<div id="tagf" style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px">${["__all"].concat(F).map(t=>`<button data-tf="${$(t)}" style="${r("__all"===t?"#0f766e":l(t),"__all"===t)}">${"__all"===t?y("tagAll"):$(d(t,y))}</button>`).join("")}</div>`:""}\n      ${0===q.length?`<div class="empty-state"><div class="big">${M.icon}</div><div class="t">${y("noFiles")}</div><a class="btn btn-primary" href="#/upload" style="margin-top:12px">${y("uploadHere")}</a></div>`:""}\n      ${O.map(t=>`\n        <div class="section-title"><span class="st-ico">📅</span> ${"0"===t?y("noYear"):y("yearGroup",{y:t})}</div>\n        <div class="file-list" id="fl-${t}">${P[t].slice(0,30).map(t=>N(t,!1)).join("")}</div>\n        ${P[t].length>30?`<button class="btn btn-ghost btn-sm" id="more-${t}" style="margin:4px 0 14px">${y("showMore")} (${P[t].length-30})</button>`:""}`).join("")}\n      ${D.length?`<details class="trash-zone"><summary>${y("trash")} (${D.length})</summary>\n        <div class="file-meta" style="padding:8px 6px 0">♻️ ${y("trashAutoNote")}</div>\n        <div class="file-list">${D.map(t=>N(t,!0)).join("")}</div></details>`:""}\n      ${L.length?`<details class="trash-zone"><summary>${y("archive")} (${L.length})</summary>\n        <div class="file-list">${L.map(t=>N(t,!1,!0)).join("")}</div></details>`:""}`,"home"),B(),window.__KHAZNA_PREVIEW){const t=t=>{document.querySelectorAll(".file-list").forEach(e=>e.classList.toggle("files-grid","grid"===t));const e=document.getElementById("fv-grid"),n=document.getElementById("fv-list");e&&n&&(e.classList.toggle("active","grid"===t),n.classList.toggle("active","grid"!==t));try{localStorage.setItem("khazna_fv",t)}catch(t){}},e=document.getElementById("fv-list"),n=document.getElementById("fv-grid");if(e&&n){e.onclick=()=>t("list"),n.onclick=()=>t("grid");let a="list";try{a=localStorage.getItem("khazna_fv")||"list"}catch(t){}t(a)}}const G={};[...q,...D,...L].forEach(t=>{G[t.id]=t});const U=()=>{document.querySelectorAll("[data-act]").forEach(t=>{t.dataset.bound||(t.dataset.bound="1",t.onclick=()=>{const e=G[t.dataset.id];e&&Y(t.dataset.act,e,t)})})};let W="__all";const K=()=>{document.querySelectorAll(".file-row[data-tags]").forEach(t=>{t.style.display="__all"===W||-1!==(t.dataset.tags||"").split("|").indexOf(W)?"":"none"}),document.querySelectorAll(".file-list").forEach(t=>{const e=[...t.querySelectorAll(".file-row")].some(t=>"none"!==t.style.display);t.style.display=e?"":"none";const n=t.previousElementSibling;n&&n.classList.contains("section-title")&&(n.style.display=e?"":"none")})};document.querySelectorAll("[data-tf]").forEach(t=>{t.onclick=()=>{W=t.dataset.tf,document.querySelectorAll("[data-tf]").forEach(t=>{const e=t.dataset.tf;t.setAttribute("style",r("__all"===e?"#0f766e":l(e),e===W))}),K()}}),O.forEach(t=>{const e=document.getElementById("more-"+t);if(!e)return;let n=30;e.onclick=()=>{const a=document.getElementById("fl-"+t),i=P[t].slice(n,n+30);a&&a.insertAdjacentHTML("beforeend",i.map(t=>N(t,!1)).join("")),n+=i.length,U(),K();const s=P[t].length-n;s>0?e.textContent=`${y("showMore")} (${s})`:e.remove()}});const Y=async(d,I,B)=>{try{if("more"===d){const t=document.getElementById("msg-menu");t&&t.remove();const e=document.createElement("div");e.id="msg-menu",e.className="msg-menu",e.innerHTML=[I.version>1?`<button data-mact="versions">🕓 ${y("versions")}</button>`:"",`<button data-mact="data">📋 ${y("dataBtn")}</button>`,`<button data-mact="comments">💬 ${y("commentsBtn")}</button>`,`<button data-mact="summarize">🤖 ${y("summarizeBtn")}</button>`,`<button data-mact="translate">🌐 ${y("translateBtn")}</button>`,`<button data-mact="approval">✅ ${y("approvalReq")}</button>`,"admin"===u.S.user.role?`<button data-mact="viewonly">${I.view_only?"🔓":"🔏"} ${y(I.view_only?"viewOnlyOff":"viewOnlyOn")}</button>`:"",z[I.id]?`<button data-mact="movesec">↪ ${y("moveSection")}</button>`:"",`<button data-mact="qr">🔳 ${y("qrBtn")}</button>`,`<button data-mact="label">🏷️ ${y("labelBtn")}</button>`,(I.mime_type||"").includes("pdf")||(I.file_name||"").toLowerCase().endsWith(".pdf")?`<button data-mact="pdftool">🧩 ${y("pdfToolBtn")}</button>`:"",(I.mime_type||"").includes("pdf")||(I.file_name||"").toLowerCase().endsWith(".pdf")?`<button data-mact="stamp">🖊️ ${y("stampBtn")}</button>`:"",`<button data-mact="tags">🏷 ${y("tagsBtn")}</button>`,`<button data-mact="rename">✏️ ${y("rename")}</button>`,`<button data-mact="archive">🗄 ${y("archiveBtn")}</button>`,`<button data-mact="trash" class="danger">🗑 ${y("trash")}</button>`].join("");const n=B?B.getBoundingClientRect():{left:40,bottom:120};e.style.left=Math.max(8,Math.min(n.left,innerWidth-200))+"px",e.style.top=Math.max(8,Math.min(n.bottom+4,innerHeight-340))+"px",document.body.appendChild(e);const a=()=>{const t=document.getElementById("msg-menu");t&&t.remove()};return e.querySelectorAll("button").forEach(t=>t.onclick=e=>{e.stopPropagation(),a(),Y(t.dataset.mact,I)}),void setTimeout(()=>document.addEventListener("click",a,{once:!0}),10)}if("preview"===d||"download"===d){try{v.logActivity(y("download"===d?"downloadedFile":"viewedFile",{name:I.file_name}),"")}catch(t){}const t=await v.getFileUrl(I);if("download"===d){const e=h.sensitivityOf(I);if("high"===e.level){if(!await new Promise(t=>{x(`<h3>🔒 ${y("shareWarnTitle")}</h3><p style="margin:8px 0">${y("shareWarnBody")}</p><ul style="margin:0 18px 8px;font-size:.9rem">${e.hits.map(t=>`<li>${$(t)}</li>`).join("")}</ul><div class="modal-actions"><button class="btn btn-primary" id="sw-yes">${y("shareWarnGo")}</button><button class="btn btn-ghost" id="sw-no">${y("cancel")}</button></div>`),document.getElementById("sw-yes").onclick=()=>{E(),t(!0)},document.getElementById("sw-no").onclick=()=>{E(),t(!1)}}))return}return void window.open(t,"_blank")}const e=(I.mime_type||"").startsWith("image/"),n=(I.mime_type||"").includes("pdf")||I.file_name.toLowerCase().endsWith(".pdf");e?x(`<h3>${$(I.file_name)}</h3><div class="wm-wrap"><img class="preview-img" src="${t}">${H()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`,!0):n?x(`<h3>${$(I.file_name)}</h3><div class="wm-wrap"><iframe class="preview-frame" src="${t}"></iframe>${H()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`,!0):!I.view_only&&-1===(u.S.user.permissions||[]).indexOf("no_download")||"admin"===u.S.user.role?window.open(t,"_blank"):k(y("viewOnlyNoPreview"),"warn")}else if("comments"===d){x(`<h3>💬 ${y("commentsTitle")} — ${$(I.file_name)}</h3>\n              <div id="cm-list" style="max-height:45vh;overflow:auto"><div class="empty-state"><div class="t">⏳</div></div></div>\n              <div style="display:flex;gap:8px;margin-top:12px"><input class="input" id="cm-in" placeholder="${y("commentPh")}" maxlength="500"><button class="btn btn-primary btn-sm" id="cm-send">${y("commentSend")}</button></div>\n              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`);const t=async()=>{const e=document.getElementById("cm-list");if(!e)return;let n=[];try{n=await v.listComments(I.id)}catch(t){return void(e.innerHTML=`<p style="color:var(--muted)">${$(t.message||String(t))}</p>`)}e.innerHTML=n.length?n.map(t=>`\n                <div class="notes-box" style="margin-bottom:8px;padding:10px">\n                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">\n                    <span class="file-meta"><b>${$(t.user_name||"—")}</b> · ${u.fmtDate(t.created_at)}</span>\n                    ${t.user_id===u.S.user.id||"admin"===u.S.user.role?`<button class="btn btn-sm btn-ghost" data-cmdel="${t.id}">🗑</button>`:""}\n                  </div>\n                  <div style="margin-top:4px;font-size:.95rem;line-height:1.6">${$(t.body)}</div>\n                </div>`).join(""):`<div class="empty-state"><div class="big">💬</div><div class="t">${y("commentsNone")}</div></div>`,e.querySelectorAll("[data-cmdel]").forEach(e=>{e.onclick=async()=>{try{await v.deleteComment(e.dataset.cmdel),t()}catch(t){k(t.message||String(t),"err")}}})};await t();const e=async()=>{const e=document.getElementById("cm-in"),n=(e.value||"").trim();if(n){e.disabled=!0;try{await v.addComment(I.id,n),e.value="",await t()}catch(t){k(t.message||String(t),"err")}e.disabled=!1,e.focus()}};document.getElementById("cm-send").onclick=e,document.getElementById("cm-in").onkeydown=t=>{"Enter"===t.key&&e()}}else if("versions"===d){const e=I.root_id||I.id,n=await v.listVersions(e);x(`<h3>🕓 ${y("versions")} — ${$(I.file_name)}</h3>\n              <div class="file-list">${n.map(t=>`\n                <div class="user-row">\n                  <div class="info"><div class="nm"><b>v${t.version||1}</b> ${t.id===I.id?`<span class="badge badge-approved">${y("currentVersion")}</span>`:""}</div>\n                  <div class="em">${f(t.size_bytes)} · ${w(t.created_at)}</div></div>\n                  <div class="actions"><label class="mini"><input type="checkbox" class="cmp-pick" value="${t.id}"> ${y("compareBtn")}</label></div>\n                </div>`).join("")}</div>\n              <div class="modal-actions">\n                <button class="btn btn-primary" id="cmp-go">${y("compareSelected")}</button>\n                <button class="btn btn-ghost" id="cmp-cancel">${y("cancel")}</button>\n              </div>\n              <div id="cmp-out" style="margin-top:12px"></div>`),document.getElementById("cmp-cancel").onclick=E,document.getElementById("cmp-go").onclick=async()=>{const e=[...document.querySelectorAll(".cmp-pick:checked")].map(t=>t.value);if(2!==e.length)return void k(y("selectTwo"),"warn");const a=n.find(t=>t.id===e[0]),i=n.find(t=>t.id===e[1]),s=document.getElementById("cmp-out");s.innerHTML='<div class="empty-state"><div class="t">⏳</div></div>';try{const[e,n]=await Promise.all([t(a),t(i)]);if(null==e||null==n)return void(s.innerHTML=`<p style="color:var(--muted)">${y("unsupportedCompare")}</p>`);const o=function(t,e){const n=t.split(/\r?\n/),a=e.split(/\r?\n/),i=n.length,s=a.length,o=Array.from({length:i+1},()=>new Uint16Array(s+1));for(let t=i-1;t>=0;t--)for(let e=s-1;e>=0;e--)o[t][e]=n[t]===a[e]?o[t+1][e+1]+1:Math.max(o[t+1][e],o[t][e+1]);let c="",l=0,d=0,r=0,m=0;const p=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");for(;r<i&&m<s;)n[r]===a[m]?(c+=`<div class="cmp-same">${p(n[r])||"&nbsp;"}</div>`,r++,m++):o[r+1][m]>=o[r][m+1]?(c+=`<div class="cmp-del">− ${p(n[r])}</div>`,d++,r++):(c+=`<div class="cmp-add">+ ${p(a[m])}</div>`,l++,m++);for(;r<i;)c+=`<div class="cmp-del">− ${p(n[r])}</div>`,d++,r++;for(;m<s;)c+=`<div class="cmp-add">+ ${p(a[m])}</div>`,l++,m++;return{html:c,added:l,removed:d}}(e,n);s.innerHTML=`<div class="cmp-summary"><span class="cmp-add">+ ${o.added} ${y("addedLines")}</span> · <span class="cmp-del">− ${o.removed} ${y("removedLines")}</span></div>\n                  <div class="cmp-box" dir="auto">${o.html}</div>`}catch(t){s.innerHTML=`<p style="color:var(--muted)">${$(t.message||String(t))}</p>`}}}else if("data"===d){const t=I.meta&&I.meta.extracted||null,e=(t,e)=>e&&e.length?`<div style="margin-bottom:10px"><b>${t}:</b><br>${e.map(t=>`<span class="mini" style="margin:2px;display:inline-block">${$(t)}</span>`).join("")}</div>`:"";x(`<h3>📋 ${y("extractedTitle")}</h3>\n              ${t?e(y("exTax"),t.taxNos)+e(y("exDates"),t.dates)+e(y("exInv"),t.invoiceNos)+e(y("exCompany"),t.companyNames):""}\n              ${t&&(t.taxNos.length||t.dates.length||t.invoiceNos.length||t.companyNames.length)?"":`<p style="color:var(--muted)">${y("exNone")}</p>`}\n              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`)}else if("summarize"===d){const t=I.meta&&I.meta.text_head||"";x(`<h3>🤖 ${y("summarizeTitle")}</h3><p style="color:var(--muted)">${y("summarizing")}</p>\n              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`);try{if(!t.trim())return void x(`<h3>🤖 ${y("summarizeTitle")}</h3><p style="color:var(--muted)">${y("noText")}</p>\n                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`);const e=await window.Groq.summarize(v,I.file_name,t,b.lang);await v.setFileMeta(I.id,{meta:{...I.meta||{},summary:e}}).catch(()=>{}),x(`<h3>🤖 ${y("summarizeTitle")} — ${$(I.file_name)}</h3>\n                <div style="white-space:pre-wrap;font-size:.95rem;line-height:1.7">${$(e)}</div>\n                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`)}catch(t){x(`<h3>🤖 ${y("summarizeTitle")}</h3><p style="color:var(--muted)">${t&&"NO_KEY"===t.code?y("aiKeyMissing"):y("aiError")}</p>\n                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`)}}else if("translate"===d){const t=I.meta&&I.meta.text_head||"";x(`<h3>🌐 ${y("translateTitle")}</h3><p style="color:var(--muted)">${y("translating")}</p>\n              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`);try{if(!t.trim())return void x(`<h3>🌐 ${y("translateTitle")}</h3><p style="color:var(--muted)">${y("noText")}</p>\n                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`);const e="أنتِ مترجمة محترفة. لو النص عربي ترجميه للإنجليزي، ولو إنجليزي ترجميه للعربي. اكتبي الترجمة فقط بدون أي تعليق.",n=await window.Groq.chat(v,[{role:"system",content:e},{role:"user",content:t.slice(0,4e3)}],{maxTokens:1400});x(`<h3>🌐 ${y("translateTitle")} — ${$(I.file_name)}</h3>\n                <div class="tr-grid">\n                  <div class="tr-col"><div class="tr-head">${y("trOriginal")}</div><div class="tr-body">${$(t.slice(0,4e3))}</div></div>\n                  <div class="tr-col"><div class="tr-head">${y("trTranslated")}</div><div class="tr-body">${$(n)}</div></div>\n                </div>\n                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`,!0)}catch(t){x(`<h3>🌐 ${y("translateTitle")}</h3><p style="color:var(--muted)">${t&&"NO_KEY"===t.code?y("aiKeyMissing"):y("aiError")}</p>\n                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`)}}else if("movesec"===d){const t=z[I.id];if(!t)return;await v.setFileMeta(I.id,{section:t});{const e=h.guessDocType(I.file_name,I.meta&&I.meta.text_head||""),n=h.rulePatterns(I.file_name,e&&e.id);n.length&&v.learnClassRule(n[0],t).then(()=>v.listClassRules()).then(t=>h.setClassRules(t)).catch(()=>{})}await v.logActivity(y("msgMoved",{name:I.file_name}),y(g.section)),k("↪ ✓","ok"),e(n,m,p,u)}else if("approval"===d){const t=await S(y("approvalReq"),"");if(null==t)return;await v.requestApproval(I.id,t||""),await v.logActivity(y("msgApprovalReq",{name:I.file_name}),""),k("✓","ok"),e(n,m,p,u)}else if("viewonly"===d)await v.setFileMeta(I.id,{view_only:!I.view_only}),await v.logActivity(y(I.view_only?"viewOnlyOff":"viewOnlyOn"),I.file_name).catch(()=>{}),k(y(I.view_only?"viewOnlyUnset":"viewOnlySet"),"ok"),e(n,m,p,u);else if("qr"===d){const t=location.origin+location.pathname+"#/doc/"+I.id,e=qrcode(0,"M");e.addData(t),e.make(),x(`<h3>🔳 ${y("qrTitle")}</h3><p style="margin:6px 0;font-size:.9rem">${$(I.file_name)}</p><div style="text-align:center;margin:10px 0"><img src="${e.createDataURL(6,4)}" style="width:220px;max-width:70vw;border-radius:12px;background:#fff;padding:8px"></div><p style="font-size:.85rem;opacity:.85">${y("qrNote")}</p>`);try{v.logActivity(y("qrBtn"),I.file_name)}catch(t){}}else if("label"===d){const t=I.archive_no?"KHZ-"+String(I.archive_no).padStart(6,"0"):"—",e=location.origin+location.pathname+"#/search/"+t,n=qrcode(0,"M");n.addData(e),n.make();const a=n.createDataURL(6,4);x(`<h3>🏷️ ${y("labelTitle")}</h3>\n              <div id="lbl-card" style="text-align:center;border:2px dashed #999;border-radius:12px;padding:14px;margin:8px 0">\n                <div style="font-size:1.4rem;font-weight:700;letter-spacing:1px" dir="ltr">${t}</div>\n                <div style="font-size:.9rem;margin-top:4px">${$(T.name)} · ${$(y(I.section))}</div>\n                <div style="font-size:.85rem;color:var(--muted)">${$(I.file_name)}</div>\n                <img src="${a}" style="width:170px;margin-top:8px;background:#fff;padding:6px;border-radius:8px">\n                <div style="font-size:.75rem;color:var(--muted);margin-top:4px">${y("labelScan")}</div>\n              </div>\n              <div class="modal-actions"><button class="btn btn-primary" id="lbl-print">🖨 ${y("mrPrint")}</button>\n              <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${y("close")}</button></div>`),document.getElementById("lbl-print").onclick=()=>{const e=document.getElementById("lbl-card"),n=window.open("","_blank");n&&e&&(n.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${t}</title><style>body{font-family:sans-serif;text-align:center;padding:30px}</style></head><body>${e.outerHTML}<script>window.onload=function(){window.print();}<\/script></body></html>`),n.document.close())}}else if("pdftool"===d)!async function(t,e,n,s){const{DB:o,t:c,esc:l,toast:d,openModal:r}=n,m=t=>(t.mime_type||"").includes("pdf")||(t.file_name||"").toLowerCase().endsWith(".pdf"),p=await o.listFiles({companyId:t.company_id}).catch(()=>[]),u=(p||[]).filter(e=>e.id!==t.id&&!e.deleted_at&&m(e));r(`<h3>🧩 ${c("pdfToolTitle")} — ${l(t.file_name)}</h3>\n      <div class="notes-box" style="margin-top:10px">\n        <h3>✂️ ${c("pdfSplit")}</h3>\n        <div class="muted" id="pt-count">${c("pdfLoading")}</div>\n        <input class="input" id="pt-range" placeholder="${c("pdfRangePh")}" style="margin-top:8px" dir="auto">\n        <input class="input" id="pt-name" style="margin-top:8px" placeholder="${c("pdfNamePh")}">\n        <div style="text-align:end;margin-top:8px"><button class="btn btn-primary btn-sm" id="pt-split">✂️ ${c("pdfSplitGo")}</button></div>\n      </div>\n      <div class="notes-box">\n        <h3>🔗 ${c("pdfMerge")}</h3>\n        ${u.length?`<div style="max-height:170px;overflow:auto;display:grid;gap:6px;margin:8px 0">${u.map(t=>`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-mpdf="${t.id}"><span>${l(t.file_name)} <span class="file-meta">· ${c(t.section)}</span></span></label>`).join("")}</div>\n        <input class="input" id="pt-mname" style="margin-bottom:8px" placeholder="${c("pdfNamePh")}">\n        <div style="text-align:end"><button class="btn btn-primary btn-sm" id="pt-merge">🔗 ${c("pdfMergeGo")}</button></div>`:`<div class="muted">${c("pdfNoOthers")}</div>`}\n      </div>\n      <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${c("close")}</button></div>`);let v=null;const g=async e=>(v||(v=await e.PDFDocument.load(await i(o,t),{ignoreEncryption:!0})),v);a().then(async t=>{const e=await g(t),n=document.getElementById("pt-count");n&&(n.textContent=c("pdfPages",{n:e.getPageCount()}))}).catch(()=>{const t=document.getElementById("pt-count");t&&(t.textContent=c("pdfLoadErr"))}),document.getElementById("pt-split").onclick=async()=>{const e=document.getElementById("pt-split");e.disabled=!0,e.textContent="⏳";try{const n=await a(),i=await g(n),l=function(t,e){const n=new Set;return(t||"").split(/[\u060C,]/).forEach(t=>{const a=t.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(!a)return;let i=parseInt(a[1],10),s=a[2]?parseInt(a[2],10):i;if(i>s){const t=i;i=s,s=t}for(let t=i;t<=s;t++)t>=1&&t<=e&&n.add(t-1)}),[...n].sort((t,e)=>t-e)}(document.getElementById("pt-range").value,i.getPageCount());if(!l.length)return d(c("pdfRangeErr")),e.disabled=!1,void(e.textContent="✂️ "+c("pdfSplitGo"));const r=await n.PDFDocument.create();(await r.copyPages(i,l)).forEach(t=>r.addPage(t));const m=await r.save();let p=document.getElementById("pt-name").value.trim()||t.file_name.replace(/\.pdf$/i,"")+"-صفحات-"+document.getElementById("pt-range").value.trim();/\.pdf$/i.test(p)||(p+=".pdf"),await o.uploadFile(new File([m],p,{type:"application/pdf"}),{companyId:t.company_id,section:t.section,fileName:p});try{o.logActivity(c("pdfSplit"),t.file_name)}catch(t){}d(c("pdfDone")),document.getElementById("modal-root").innerHTML="",s()}catch(t){d(c("pdfErr")),e.disabled=!1,e.textContent="✂️ "+c("pdfSplitGo")}};const h=document.getElementById("pt-merge");h&&(h.onclick=async()=>{h.disabled=!0,h.textContent="⏳";try{const e=[...document.querySelectorAll("[data-mpdf]:checked")].map(t=>t.dataset.mpdf);if(!e.length)return d(c("pdfPickErr")),h.disabled=!1,void(h.textContent="🔗 "+c("pdfMergeGo"));const n=await a(),l=await n.PDFDocument.create(),r=await g(n);(await l.copyPages(r,r.getPageIndices())).forEach(t=>l.addPage(t));for(const t of e){const e=u.find(e=>e.id===t),a=await n.PDFDocument.load(await i(o,e),{ignoreEncryption:!0});(await l.copyPages(a,a.getPageIndices())).forEach(t=>l.addPage(t))}const m=await l.save();let p=document.getElementById("pt-mname").value.trim()||"مدموج-"+(new Date).toISOString().slice(0,10);/\.pdf$/i.test(p)||(p+=".pdf"),await o.uploadFile(new File([m],p,{type:"application/pdf"}),{companyId:t.company_id,section:t.section,fileName:p});try{o.logActivity(c("pdfMerge"),t.file_name)}catch(t){}d(c("pdfDone")),document.getElementById("modal-root").innerHTML="",s()}catch(t){d(c("pdfErr")),h.disabled=!1,h.textContent="🔗 "+c("pdfMergeGo")}})}(I,0,u,()=>e(n,m,p,u));else if("stamp"===d)!function(t,e,n,a){const{t:i,esc:c,toast:l,openModal:d}=n,r=["br","bl","tr","tl"].map(t=>`<option value="${t}">${i("pos_"+t)}</option>`).join("");d(`<h3>🖊️ ${i("stampTitle")} — ${c(t.file_name)}</h3>\n      <div class="notes-box" style="margin-top:10px">\n        <h3>🏵️ ${i("stampText")}</h3>\n        <input class="input" id="st-text" value="${c(e.name)}" placeholder="${i("stampTextPh")}">\n        <div style="display:flex;gap:10px;margin-top:8px">\n          <select class="input" id="st-pos" style="flex:1">${r}</select>\n          <select class="input" id="st-pages" style="flex:1"><option value="all">${i("stampAllPages")}</option><option value="last">${i("stampLastPage")}</option><option value="first">${i("stampFirstPage")}</option></select>\n        </div>\n        <div style="text-align:center;margin:10px 0"><canvas id="st-cv" width="190" height="190"></canvas></div>\n        <div style="text-align:end"><button class="btn btn-primary btn-sm" id="st-go">🏵️ ${i("stampGo")}</button></div>\n      </div>\n      <div class="notes-box">\n        <h3>✍️ ${i("sigTitle")}</h3>\n        <canvas id="sg-cv" width="340" height="130" style="border:1.5px dashed #999;border-radius:10px;background:#fff;touch-action:none;width:100%"></canvas>\n        <div style="display:flex;gap:10px;margin-top:8px;align-items:center">\n          <select class="input" id="sg-pos" style="flex:1">${r}</select>\n          <select class="input" id="sg-page" style="flex:1"><option value="last">${i("stampLastPage")}</option><option value="first">${i("stampFirstPage")}</option><option value="all">${i("stampAllPages")}</option></select>\n          <button class="btn btn-ghost btn-sm" id="sg-clear">${i("sigClear")}</button>\n        </div>\n        <div style="text-align:end;margin-top:8px"><button class="btn btn-primary btn-sm" id="sg-go">✍️ ${i("sigGo")}</button></div>\n      </div>\n      <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${i("close")}</button></div>`);const m=document.getElementById("st-cv"),p=document.getElementById("st-text");s(m,p.value.trim()||"خزنة"),p.oninput=()=>s(m,p.value.trim()||"خزنة"),document.getElementById("st-go").onclick=async()=>{const e=document.getElementById("st-go");e.disabled=!0,e.textContent="⏳";try{await o(t,m.toDataURL("image/png"),document.getElementById("st-pos").value,document.getElementById("st-pages").value,{w:92,h:92},"-مختوم",n,a)}catch(t){l(i("stampErr")),e.disabled=!1,e.textContent="🏵️ "+i("stampGo")}};const u=document.getElementById("sg-cv"),v=u.getContext("2d");v.strokeStyle="#111827",v.lineWidth=2.6,v.lineCap="round",v.lineJoin="round";let g=!1,h=!1;const y=t=>{const e=u.getBoundingClientRect();return{x:(t.clientX-e.left)*(u.width/e.width),y:(t.clientY-e.top)*(u.height/e.height)}};u.onpointerdown=t=>{g=!0,h=!0,u.setPointerCapture(t.pointerId);const e=y(t);v.beginPath(),v.moveTo(e.x,e.y)},u.onpointermove=t=>{if(!g)return;const e=y(t);v.lineTo(e.x,e.y),v.stroke()},u.onpointerup=()=>{g=!1},document.getElementById("sg-clear").onclick=()=>{v.clearRect(0,0,u.width,u.height),h=!1},document.getElementById("sg-go").onclick=async()=>{const e=document.getElementById("sg-go");if(h){e.disabled=!0,e.textContent="⏳";try{await o(t,u.toDataURL("image/png"),document.getElementById("sg-pos").value,document.getElementById("sg-page").value,{w:130,h:50},"-موقّع",n,a)}catch(t){l(i("stampErr")),e.disabled=!1,e.textContent="✍️ "+i("sigGo")}}else l(i("sigEmptyErr"))}}(I,T,u,()=>e(n,m,p,u));else if("tags"===d)!function(t,e,n){const{DB:a,t:i,esc:s,toast:o,openModal:d}=e;let m=(t.tags||[]).slice();const p=()=>{document.querySelectorAll("[data-tpk]").forEach(t=>{const e=-1!==m.indexOf(t.dataset.tpk);t.setAttribute("style",r(l(t.dataset.tpk),e))});const t=m.filter(t=>!c.some(e=>e.k===t));document.getElementById("tg-custom").innerHTML=t.map(t=>`<span style="${r("#6b7280",!1)};display:inline-flex;gap:6px;align-items:center">${s(t)} <b data-tdel="${s(t)}" style="cursor:pointer">✕</b></span>`).join(""),document.querySelectorAll("[data-tdel]").forEach(t=>{t.onclick=()=>{m=m.filter(e=>e!==t.dataset.tdel),p()}})};d(`<h3>🏷 ${i("tagsTitle")} — ${s(t.file_name)}</h3>\n      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">\n        ${c.map(t=>`<button data-tpk="${t.k}">${i("tag_"+t.k)}</button>`).join("")}\n      </div>\n      <div id="tg-custom" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>\n      <div style="display:flex;gap:8px"><input class="input" id="tg-in" placeholder="${i("tagCustomPh")}" style="flex:1"><button class="btn btn-ghost btn-sm" id="tg-add">➕</button></div>\n      <div class="modal-actions"><button class="btn btn-primary" id="tg-save">${i("save")}</button>\n      <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${i("close")}</button></div>`),document.querySelectorAll("[data-tpk]").forEach(t=>{t.onclick=()=>{const e=t.dataset.tpk;m=-1!==m.indexOf(e)?m.filter(t=>t!==e):m.concat(e),p()}});const u=()=>{const t=document.getElementById("tg-in").value.trim().replace(/\|/g,"").slice(0,30);t&&-1===m.indexOf(t)&&(m=m.concat(t)),document.getElementById("tg-in").value="",p()};document.getElementById("tg-add").onclick=u,document.getElementById("tg-in").onkeydown=t=>{"Enter"===t.key&&u()},p(),document.getElementById("tg-save").onclick=async()=>{const e=document.getElementById("tg-save");e.disabled=!0;try{await a.setFileMeta(t.id,{tags:m});try{a.logActivity(i("tagsBtn"),t.file_name)}catch(t){}o(i("saved")),document.getElementById("modal-root").innerHTML="",n()}catch(t){o(i("tagErr")),e.disabled=!1}}}(I,u,()=>e(n,m,p,u));else if("rename"===d){const t=await S(y("rename"),I.file_name);if(!t)return;await v.setFileMeta(I.id,{file_name:t}),k(y("saved"),"ok"),e(n,m,p,u)}else if("trash"===d)await v.trashFile(I.id),await v.logActivity(y("trash"),I.file_name),k("🗑","ok"),e(n,m,p,u);else if("archive"===d)await v.archiveFile(I.id),await v.logActivity(y("archiveBtn"),I.file_name),k("🗄 ✓","ok"),e(n,m,p,u);else if("unarchive"===d)await v.unarchiveFile(I.id),await v.logActivity(y("unarchive"),I.file_name),k("📤 ✓","ok"),e(n,m,p,u);else if("restore"===d)await v.restoreFile(I.id),k(y("restore")+" ✓","ok"),e(n,m,p,u);else if("del"===d){if(!await _(y("deleteForever")+"؟"))return;await v.deleteFile(I),k(y("del")+" ✓","ok"),e(n,m,p,u)}}catch(t){k(t.message||"Error","err")}};if(U(),window.__khaznaOpenFile){const t=window.__khaznaOpenFile;window.__khaznaOpenFile=null;const e=document.querySelector('[data-act="preview"][data-id="'+t+'"]');e&&e.click()}},custody:async function t(e,n,a){const{DB:i,t:s,esc:o,fmtDate:c,toast:l,bindGo:d}=a,r=(await a.loadCompanies()).find(t=>t.id===e);if(!r)return void(location.hash="#/home");const[m,p]=await Promise.all([i.listFiles({companyId:e}),i.custodyList(e).catch(()=>[])]),u=(m||[]).filter(t=>!t.deleted_at),v=window.APP_CONFIG&&window.APP_CONFIG.BRAND&&window.APP_CONFIG.BRAND[a.T.lang]||"خزنة";n(`\n      <div class="breadcrumb"><a href="#/home">${s("navHome")}</a> ‹ <a href="#/company/${e}">${o(r.name)}</a> ‹ <b>${s("custodyTitle")}</b></div>\n      <div class="company-head"><div class="folder-ico">📋</div><h1>${s("custodyTitle")} — ${o(r.name)}</h1></div>\n      <div class="notes-box">\n        <h3>➕ ${s("custodyAdd")}</h3>\n        <div style="display:grid;gap:10px;margin-top:8px">\n          <select class="input" id="cu-file"><option value="">${s("custodyPick")}</option>${u.map(t=>`<option value="${t.id}" data-n="${o(t.file_name)}">${o(t.file_name)}${t.archive_no?" (KHZ-"+String(t.archive_no).padStart(6,"0")+")":""}</option>`).join("")}</select>\n          <input class="input" id="cu-holder" placeholder="${s("custodyHolderPh")}">\n          <select class="input" id="cu-action"><option value="out">${s("custodyOutOpt")}</option><option value="in">${s("custodyInOpt")}</option></select>\n          <input class="input" id="cu-note" placeholder="${s("custodyNotePh")}">\n          <div style="text-align:end"><button class="btn btn-primary" id="cu-add">${s("custodySave")}</button></div>\n        </div>\n      </div>\n      <div class="notes-box" id="cu-list">${p.length?p.map(t=>`<div class="activity-row">\n      <span class="ac-ico">${"out"===t.action?"📤":"📥"}</span>\n      <span><b>${o(t.file_name)}</b> — ${"out"===t.action?s("custodyOut"):s("custodyIn")}: <b>${o(t.holder)}</b>\n        <span class="file-meta">${t.created_by_name?o(t.created_by_name)+" · ":""}${c(t.created_at)}${t.note?" · "+o(t.note):""}</span></span>\n      <button class="icon-btn" data-cpr="${t.id}" title="${s("custodyReceipt")}">🖨</button>\n    </div>`).join(""):`<div class="empty-state"><div class="t">${s("custodyEmpty")}</div></div>`}</div>\n    `,"home"),d(),document.querySelectorAll("[data-cpr]").forEach(t=>{t.onclick=()=>{const e=p.find(e=>e.id===t.dataset.cpr);e&&(t=>{const e=t.archive_no||t.file_id&&(u.find(e=>e.id===t.file_id)||{}).archive_no,n=window.open("","_blank");n&&(n.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${s("custodyReceipt")}</title><style>body{font-family:sans-serif;padding:30px;max-width:640px;margin:auto}h1{font-size:1.25rem;text-align:center}.box{border:2px dashed #333;border-radius:12px;padding:20px;margin-top:16px;line-height:2.1}.sigs{display:flex;justify-content:space-between;margin-top:70px}.sig{text-align:center}.line{border-top:1px solid #333;width:190px;margin-top:44px;padding-top:6px}</style></head><body>\n        <h1>${s("custodyReceipt")} — ${o(v)}</h1>\n        <div class="box">\n          <div><b>${s("custodyCompany")}:</b> ${o(r.name)}</div>\n          <div><b>${s("custodyFile")}:</b> ${o(t.file_name)}${e?" (KHZ-"+String(e).padStart(6,"0")+")":""}</div>\n          <div><b>${s("custodyAction")}:</b> ${"out"===t.action?s("custodyOut"):s("custodyIn")} — ${o(t.holder)}</div>\n          <div><b>${s("custodyDate")}:</b> ${c(t.created_at)}</div>\n          ${t.note?`<div><b>${s("custodyNote")}:</b> ${o(t.note)}</div>`:""}\n        </div>\n        <div class="sigs"><div class="sig"><div class="line">${s("custodySig1")}</div></div><div class="sig"><div class="line">${s("custodySig2")}</div></div></div>\n        <script>window.onload=function(){window.print();}<\/script></body></html>`),n.document.close())})(e)}}),document.getElementById("cu-add").onclick=async()=>{const o=document.getElementById("cu-file"),c=document.getElementById("cu-holder").value.trim();if(!o.value)return void l(s("custodyErrFile"));if(!c)return void l(s("custodyErrHolder"));const d=o.options[o.selectedIndex];try{await i.custodyAdd({companyId:e,fileId:o.value,fileName:d.dataset.n||d.textContent,holder:c,action:document.getElementById("cu-action").value,note:document.getElementById("cu-note").value.trim()}),l(s("custodyDone")),t(e,n,a)}catch(t){l(s("err")||"Error")}}},meet:async function(t,e,n){const{t:a,esc:i}=n,s=(await n.loadCompanies()).find(e=>e.id===t);if(!s)return void(location.hash="#/home");const o=n.S.user||{},c=o.name||o.email||"";e(`\n      <div class="breadcrumb"><a href="#/home">${a("navHome")}</a> &lsaquo; <a href="#/company/${t}">${i(s.name)}</a> &lsaquo; <b>${a("meetBtn")}</b></div>\n      <div class="company-head"><div class="folder-ico">📹</div><h1>${a("meetBtn")} — ${i(s.name)}</h1></div>\n      <div class="notes-box" style="text-align:center" id="meet-intro">\n        <div class="muted" style="margin-bottom:12px">${a("meetHint")}</div>\n        <button class="btn btn-primary" id="meet-join">🎥 ${a("meetJoin")}</button>\n      </div>\n      <div id="meet-live" style="display:none;position:fixed;inset:0;z-index:1200;background:#0b1220;direction:rtl">\n        <style>\n          .meet-tiles{display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center;height:100%;padding:54px 8px 88px;box-sizing:border-box;overflow:auto}\n          .meet-tile{position:relative;background:#111c30;border-radius:14px;overflow:hidden;flex:1 1 240px;max-width:520px;min-width:130px;aspect-ratio:4/3}\n          .meet-tile video{width:100%;height:100%;object-fit:cover;display:block;background:#000}\n          .meet-tile.me video{transform:scaleX(-1)}\n          .meet-nm{position:absolute;bottom:6px;inset-inline-start:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.75rem;padding:2px 10px;border-radius:999px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n          .meet-top{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;color:#cbd5e1;font-size:.85rem;background:linear-gradient(rgba(11,18,32,.9),transparent);z-index:2}\n          .meet-bar{position:absolute;bottom:0;left:0;right:0;padding:14px;display:flex;justify-content:center;gap:14px;background:linear-gradient(transparent,rgba(11,18,32,.95));z-index:2}\n          .meet-bar button{width:52px;height:52px;border-radius:50%;border:none;font-size:1.25rem;cursor:pointer;background:#1e293b;color:#fff;position:relative}\n          .meet-bar button.off{background:#7f1d1d}\n          .meet-bar button.meet-leave{background:#dc2626;transform:rotate(135deg)}\n          .meet-badge{position:absolute;top:-2px;inset-inline-end:-2px;background:#ef4444;color:#fff;border-radius:999px;font-size:.65rem;min-width:18px;height:18px;line-height:18px;display:none}\n          .meet-chat{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(340px,100%);background:#0f172a;display:flex;flex-direction:column;z-index:3;border-inline-start:1px solid #1e293b}\n          .meet-chat-head{padding:12px;color:#e2e8f0;font-weight:700;display:flex;justify-content:space-between;align-items:center}\n          .meet-chat-head button{background:none;border:none;color:#94a3b8;font-size:1rem;cursor:pointer}\n          .meet-chat-note{padding:0 12px 8px;color:#64748b;font-size:.72rem}\n          .meet-chat-list{flex:1;overflow:auto;padding:0 12px;display:flex;flex-direction:column;gap:8px}\n          .meet-msg{background:#1e293b;color:#e2e8f0;border-radius:12px;padding:6px 10px;font-size:.85rem;max-width:88%;align-self:flex-start;word-break:break-word}\n          .meet-msg.mine{background:#0d9488;align-self:flex-end}\n          .meet-msg b{display:block;font-size:.7rem;color:#94a3b8;margin-bottom:2px}\n          .meet-msg.mine b{color:#ccfbf1}\n          .meet-msg span.mtime{opacity:.6;font-size:.68rem}\n          .meet-chat-in{display:flex;gap:8px;padding:10px;border-top:1px solid #1e293b}\n          .meet-chat-in input{flex:1;background:#1e293b;border:none;border-radius:999px;padding:9px 14px;color:#fff;font-family:inherit}\n          .meet-chat-in button{background:#0d9488;color:#fff;border:none;border-radius:999px;padding:0 18px;cursor:pointer;font-family:inherit}\n        </style>\n        <div class="meet-top"><span>📹 ${i(s.name)}</span><span id="meet-count"></span></div>\n        <div class="meet-tiles" id="meet-tiles"></div>\n        <div class="meet-bar">\n          <button id="meet-mute" title="${a("callMute")}">🎙️</button>\n          <button id="meet-cam" title="${a("meetCamOff")}">📷</button>\n          <button id="meet-chatbtn" title="${a("meetChatTitle")}">💬<span class="meet-badge" id="meet-badge"></span></button>\n          <button id="meet-leave" class="meet-leave" title="${a("meetLeave")}">📞</button>\n        </div>\n        <div class="meet-chat" id="meet-chat" style="display:none">\n          <div class="meet-chat-head"><span>💬 ${a("meetChatTitle")}</span><button id="meet-chat-x">✕</button></div>\n          <div class="meet-chat-note">${a("meetChatNote")}</div>\n          <div class="meet-chat-list" id="meet-chat-list"></div>\n          <div class="meet-chat-in"><input id="meet-chat-txt" maxlength="500" placeholder="${a("chatPh")}"><button id="meet-chat-send">${a("send")}</button></div>\n        </div>\n      </div>\n    `,"home");let l=null,d=!1,r=0,m=!1,p=!1,u=!1;const v=document.getElementById("meet-live"),g=document.getElementById("meet-tiles"),h=document.getElementById("meet-chat-list");function y(t,e,n){let a=document.getElementById("tile-"+t);return a||(a=document.createElement("div"),a.className="meet-tile"+(n?" me":""),a.id="tile-"+t,a.innerHTML=`<video autoplay playsinline ${n?"muted":""}></video><span class="meet-nm">${i(e)}</span>`,g.appendChild(a)),a.querySelector("video")}function b(t,e){const n=document.createElement("div");n.className="meet-msg"+(e?" mine":"");const a=new Date(t.at||Date.now()).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});if(n.innerHTML=`${e?"":`<b>${i(t.name||"")}</b>`}${i(t.text||"")} <span class="mtime">${a}</span>`,h.appendChild(n),h.scrollTop=h.scrollHeight,!d&&!e){r++;const t=document.getElementById("meet-badge");t.style.display="block",t.textContent=r}}function $(t){d=t,r=0,document.getElementById("meet-badge").style.display="none",document.getElementById("meet-chat").style.display=t?"flex":"none",t&&(h.scrollTop=h.scrollHeight)}async function f(t){if(u=!1,l){const t=l;l=null;try{await t.leave()}catch(t){}}v.style.display="none",g.innerHTML="",h.innerHTML="",document.getElementById("meet-intro").style.display="block";const e=document.getElementById("meet-join");e&&(e.disabled=!1,e.textContent="🎥 "+a("meetJoin")),t&&n.toast(a("meetEnded"),"ok")}const w=()=>{0!==location.hash.indexOf("#/meet/")&&u&&(f(!1),window.removeEventListener("hashchange",w))};window.addEventListener("hashchange",w),document.getElementById("meet-join").onclick=async()=>{const e=document.getElementById("meet-join");e.disabled=!0,e.textContent="⏳ "+a("meetLoading");try{l=new window.KhaznaRTC.Room(window.__KHAZNA_SB,t,{id:o.id||"",name:c},{onStream:(t,e,n)=>{const a=y(t,n,!1);a.srcObject=e;try{const t=a.play();t&&t.catch(()=>{})}catch(t){}},onPeerLeave:t=>function(t){const e=document.getElementById("tile-"+t);e&&e.remove()}(t),onChat:t=>b(t,!1),onCount:t=>{const e=document.getElementById("meet-count");e&&(e.textContent=a("meetPeople",{n:t}))}}),await l.join(),window.__meetRoom=l,u=!0,document.getElementById("meet-intro").style.display="none",v.style.display="block";y("local",a("you"),!0).srcObject=l.local,$(!1)}catch(t){if(l){try{await l.leave()}catch(t){}l=null}e.disabled=!1,e.textContent="🎥 "+a("meetJoin"),n.toast(!t||"NotAllowedError"!==t.name&&"NotFoundError"!==t.name?a("meetErr"):a("meetErrPerm"),"warn")}},document.getElementById("meet-mute").onclick=()=>{if(!l)return;m=!m,l.toggleMute(m);const t=document.getElementById("meet-mute");t.textContent=m?"🔇":"🎙️",t.classList.toggle("off",m),t.title=a(m?"callUnmute":"callMute")},document.getElementById("meet-cam").onclick=()=>{if(!l)return;p=!p,l.toggleCam(p);const t=document.getElementById("meet-cam");t.textContent=p?"🚫":"📷",t.classList.toggle("off",p),t.title=a(p?"meetCamOn":"meetCamOff")},document.getElementById("meet-chatbtn").onclick=()=>$(!d),document.getElementById("meet-chat-x").onclick=()=>$(!1),document.getElementById("meet-leave").onclick=()=>f(!0);const k=()=>{if(!l)return;const t=document.getElementById("meet-chat-txt"),e=(t.value||"").trim();e&&(t.value="",b(l.sendChat(e),!0))};document.getElementById("meet-chat-send").onclick=k,document.getElementById("meet-chat-txt").onkeydown=t=>{"Enter"===t.key&&k()}},checklist:async function t(e,n,a){const{DB:i,E:s,t:o,esc:c,toast:l}=a,[d,r,m]=await Promise.all([a.loadCompanies(),i.listFiles({}),i.listChecklist(e).catch(()=>[])]),p=d.find(t=>t.id===e);if(!p)return void(location.hash="#/home");const u=s.companyCompleteness(e,r),v=t=>{const e=s.SECTIONS[t],n=[];for(const e of u[t].have)n.push(`<div class="chk-row chk-done"><span>✅</span><span>${c(e)}</span><span class="chk-src">${o("chkAuto")}</span></div>`);for(const e of u[t].missing)n.push(`<div class="chk-row"><span>⬜</span><span>${c(e)}</span><span class="chk-src">${o("chkAuto")}</span></div>`);return`<div class="section-title"><span class="st-ico">${e.icon}</span> ${o(t)}</div>${n.join("")}`},g=m.length?m.map(t=>`\n      <div class="chk-row ${t.done?"chk-done":""}">\n        <button class="chk-toggle" onclick="window.__chkT('${t.id}', ${t.done?"false":"true"})">${t.done?"✅":"⬜"}</button>\n        <span>${c(t.label)}</span>\n        <button class="chk-del" onclick="window.__chkD('${t.id}')">🗑</button>\n      </div>`).join(""):`<p style="color:var(--muted);font-size:.9rem">${o("chkNoCustom")}</p>`;n(`\n      <div class="breadcrumb"><a href="#/home">${o("navHome")}</a> ‹ <a href="#/company/${p.id}">${c(p.name)}</a> ‹ <b>${o("checklistTitle")}</b></div>\n      <div class="company-head"><div class="folder-ico">✅</div><h1>${o("checklistTitle")}</h1></div>\n      <div class="notes-box">\n        <div class="section-title"><span class="st-ico">🛡️</span> ${o("chkAutoTitle")}</div>\n        ${v("founding")}${v("tax")}${v("audit")}\n        <div class="section-title" style="margin-top:18px"><span class="st-ico">✍️</span> ${o("chkCustomTitle")}</div>\n        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">\n          <input class="input" id="chk-new" placeholder="${o("chkAddPh")}" style="flex:1;min-width:180px">\n          <select class="input" id="chk-sec" style="width:auto">\n            <option value="founding">${o("founding")}</option><option value="tax">${o("tax")}</option><option value="audit">${o("audit")}</option>\n          </select>\n          <button class="btn btn-primary btn-sm" onclick="window.__chkAdd()">${o("chkAddBtn")}</button>\n        </div>\n        ${g}\n      </div>`,"home"),window.__chkAdd=async()=>{const s=document.getElementById("chk-new").value.trim();s&&(await i.addChecklistItem({company_id:e,label:s,section:document.getElementById("chk-sec").value,created_by:a.S.user.id}),l(o("saved"),"ok"),t(e,n,a))},window.__chkT=async(s,o)=>{await i.toggleChecklistItem(s,o),t(e,n,a)},window.__chkD=async s=>{await i.deleteChecklistItem(s),t(e,n,a)}},templates:async function(t,e){const{t:n,esc:a}=e,i=window.APP_CONFIG&&window.APP_CONFIG.BRAND&&window.APP_CONFIG.BRAND.ar||"خزنة",s=Object.entries(window.DocGen.DOCS).map(([t,e])=>({id:t,icon:"contract"===t?"📜":"invoice"===t?"🧾":"💵",name:e.name}));t(`\n      <div class="breadcrumb"><a href="#/home">${n("navHome")}</a> ‹ <b>${n("templatesTitle")}</b></div>\n      <div class="company-head"><div class="folder-ico">📝</div><h1>${n("templatesTitle")}</h1></div>\n      <p style="color:var(--muted);margin-bottom:14px">${n("templatesSub2")}</p>\n      <div class="grid feat-grid">\n        ${s.map(t=>`<div class="feat-card" style="cursor:default"><div class="feat-ico">${t.icon}</div><div class="feat-name">${a(t.name)}</div>\n          <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">\n            <button class="btn btn-sm btn-primary" onclick="window.__tplOpen('${t.id}')">🖨️ ${n("tplPrint")}</button>\n            <button class="btn btn-sm btn-ghost" onclick="window.__tplWord('${t.id}')">⬇ ${n("tplWord")}</button>\n          </div></div>`).join("")}\n      </div>`,"sections"),window.__tplOpen=t=>window.DocGen.openDoc(t,i),window.__tplWord=t=>window.DocGen.downloadWord(t,i)},dates:async function t(e,n){const{DB:a,t:i,esc:s}=n,o=await a.listAppointments();let c=[],l=[];try{c=await a.listGovDeadlines()}catch(t){c=[]}try{l=await n.loadCompanies()}catch(t){l=[]}const d=t=>{const e=l.find(e=>e.id===t);return e?e.name:""},r=c.map(t=>{const e=(t=>{const e=new Date(t.due_date+"T00:00:00"),n=new Date((new Date).toDateString());if("monthly"===t.recur){const t=new Date(n.getFullYear(),n.getMonth(),e.getDate());return t<n&&t.setMonth(t.getMonth()+1),t}if("yearly"===t.recur){const t=new Date(n.getFullYear(),e.getMonth(),e.getDate());return t<n&&t.setFullYear(t.getFullYear()+1),t}return e})(t);return{r:t,d:e,days:Math.ceil((e-new Date((new Date).toDateString()))/864e5)}}).filter(t=>t.days>=0).sort((t,e)=>t.days-e.days),m=await a.listFiles({}),p=new Date,u=[];for(const t of m){const e=t.meta&&t.meta.extracted;if(e&&e.dates)for(const n of e.dates){const e=n.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(!e)continue;let a=+e[3];a<100&&(a+=2e3);const i=new Date(a,+e[2]-1,+e[1]),s=Math.ceil((i-p)/864e5);s>=0&&s<=120&&u.push({f:t,dt:i,days:s})}}u.sort((t,e)=>t.days-e.days);const v=t=>`<span class="rem-days ${t<=14?"urgent":t<=45?"soon":"later"}">${0===t?i("today"):t<0?i("overdue",{n:-t}):i("daysLeft",{n:t})}</span>`,g={};for(const t of o){const e=t.appt_date;g[e]=(g[e]||0)+1}for(const t of u){const e=t.dt.toISOString().slice(0,10);g[e]=(g[e]||0)+1}const h=Object.entries(g).filter(([t,e])=>e>=3&&t>=p.toISOString().slice(0,10)).sort((t,e)=>t[0].localeCompare(e[0]));e(`\n      ${h.length?`<div class="conflict-banner">⚠️ ${i("conflictWarn",{n:h.length})}: ${h.slice(0,5).map(([t,e])=>`${new Date(t+"T00:00:00").toLocaleDateString("ar"===n.T.lang?"ar-EG":"en-GB")} (${e})`).join(" · ")}</div>`:""}\n      <div class="section-title"><span class="st-ico">🗓️</span> ${i("myAppts")}\n        <button class="btn btn-sm btn-primary" id="ap-add">${i("addAppt")}</button></div>\n      ${o.length?`<div class="file-list">\n        ${o.map(t=>{return`<div class="reminder-row">\n          <div class="rem-ico">📌</div>\n          <div><div class="rem-title">${s(t.title)}</div><div class="rem-date">${t.note?s(t.note)+" · ":""}${new Date(t.appt_date+"T00:00:00").toLocaleDateString("ar"===n.T.lang?"ar-EG":"en-GB")}</div></div>\n          ${v((e=t.appt_date,Math.ceil((new Date(e+"T00:00:00")-new Date((new Date).toDateString()))/864e5)))}\n          <div class="actions">\n            <button class="icon-btn" data-ap-edit="${t.id}" title="${i("rename")}">✏️</button>\n            <button class="icon-btn danger" data-ap-del="${t.id}" title="${i("del")}">🗑</button>\n          </div>\n        </div>`;var e}).join("")}\n      </div>`:`<div class="empty-state"><div class="t">${i("noAppts")}</div></div>`}\n      <div class="section-title"><span class="st-ico">🏛️</span> ${i("govTitle")}\n        <span><button class="btn btn-sm btn-ghost" id="gv-seed">${i("govSeed")}</button>\n        <button class="btn btn-sm btn-primary" id="gv-add">${i("govAdd")}</button></span></div>\n      <div style="font-size:.78rem;color:var(--muted);margin:-4px 0 8px">${i("govNote")}</div>\n      ${r.length?`<div class="file-list">\n        ${r.slice(0,30).map(t=>`<div class="reminder-row">\n          <div class="rem-ico">🏛️</div>\n          <div><div class="rem-title">${s(t.r.title)}${d(t.r.company_id)?` <span style="color:var(--muted);font-weight:400">· ${s(d(t.r.company_id))}</span>`:""}</div><div class="rem-date">${t.d.toLocaleDateString("ar"===n.T.lang?"ar-EG":"en-GB")}${t.days<=7?` · <b style="color:#dc2626">${i("govWeek")}</b>`:""}</div></div>\n          ${v(t.days)}\n          <div class="actions"><button class="icon-btn danger" data-gv-del="${t.r.id}" title="${i("del")}">🗑</button></div>\n        </div>`).join("")}\n      </div>`:`<div class="empty-state"><div class="t">${i("noAppts")}</div></div>`}\n      <div class="section-title"><span class="st-ico">⏰</span> ${i("expiringDocs")}</div>\n      ${u.length?`<div class="file-list">${u.slice(0,20).map(t=>`\n        <div class="reminder-row">\n          <div class="rem-ico">📄</div>\n          <div><div class="rem-title">${s(t.f.file_name)}</div><div class="rem-date">${t.dt.toLocaleDateString("ar"===n.T.lang?"ar-EG":"en-GB")}</div></div>\n          ${v(t.days)}\n        </div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${i("noExpiring")}</div></div>`}`,"dates");const y=o=>{n.openModal(`<h3>${i("addAppt")}</h3>\n        <div class="field"><label>${i("apptTitle")}</label><input id="ap-title" class="input" type="text" value="${o?s(o.title):""}"></div>\n        <div class="field"><label>${i("apptDate")}</label><input id="ap-date" class="input" type="date" value="${o?o.appt_date:""}"></div>\n        <div class="field"><label>${i("apptNote")}</label><input id="ap-note" class="input" type="text" value="${o?s(o.note||""):""}"></div>\n        <div class="modal-actions"><button class="btn btn-primary" id="ap-save">${i("save")}</button>\n        <button class="btn btn-ghost" id="ap-cancel">${i("cancel")}</button></div>`),document.getElementById("ap-cancel").onclick=n.closeModal,document.getElementById("ap-save").onclick=async()=>{const s=document.getElementById("ap-title").value.trim(),c=document.getElementById("ap-date").value,l=document.getElementById("ap-note").value.trim();s&&c?(o?await a.updateAppointment(o.id,{title:s,appt_date:c,note:l}):await a.addAppointment(s,c,l),await a.logActivity(i("msgApptAdded"),s),n.closeModal(),n.toast(i("saved"),"ok"),t(e,n)):n.toast(i("fillAll"),"warn")}},b=document.getElementById("gv-add");b&&(b.onclick=()=>{l.length?(n.openModal(`<h3>🏛️ ${i("govAdd")}</h3>\n        <div class="field"><label>${i("pickCompany")}</label><select id="gv-comp" class="input">${l.map(t=>`<option value="${t.id}">${s(t.name)}</option>`).join("")}</select></div>\n        <div class="field"><label>${i("apptTitle")}</label><input id="gv-title" class="input" type="text"></div>\n        <div class="field"><label>${i("apptDate")}</label><input id="gv-date" class="input" type="date" dir="ltr"></div>\n        <div class="modal-actions"><button class="btn btn-primary" id="gv-save">${i("save")}</button>\n        <button class="btn btn-ghost" id="gv-cancel">${i("cancel")}</button></div>`),document.getElementById("gv-cancel").onclick=n.closeModal,document.getElementById("gv-save").onclick=async()=>{const s=document.getElementById("gv-comp").value,o=document.getElementById("gv-title").value.trim(),c=document.getElementById("gv-date").value;if(s&&o&&c)try{await a.addGovDeadline({company_id:s,kind:"custom",title:o,due_date:c,recur:"none"}),n.closeModal(),n.toast("✓","ok"),t(e,n)}catch(t){n.toast(t.message||String(t),"warn")}else n.toast(i("fillAll"),"warn")}):n.toast(i("fillAll"),"warn")});const $=document.getElementById("gv-seed");$&&($.onclick=async()=>{l.length?(n.openModal(`<h3>✨ ${i("govSeed")}</h3>\n        <div class="field"><label>${i("pickCompany")}</label><select id="gv-comp2" class="input">${l.map(t=>`<option value="${t.id}">${s(t.name)}</option>`).join("")}</select></div>\n        <div class="modal-actions"><button class="btn btn-primary" id="gv-seed-go">${i("ok")}</button>\n        <button class="btn btn-ghost" id="gv-cancel2">${i("cancel")}</button></div>`),document.getElementById("gv-cancel2").onclick=n.closeModal,document.getElementById("gv-seed-go").onclick=async()=>{const s=document.getElementById("gv-comp2").value,o=[["tax_annual","الإقرار الضريبي السنوي للشركة","-04-30","yearly"],["vat_monthly","إقرار ضريبة القيمة المضافة الشهري","-15","monthly"],["ins_monthly","سداد التأمينات الاجتماعية الشهري","-15","monthly"],["payroll_monthly","إقرار ضريبة المرتبات الشهري","-15","monthly"]];try{const l=c.filter(t=>t.company_id===s).map(t=>t.kind);let d=0;for(const[t,e,n,i]of o){if(-1!==l.indexOf(t))continue;const o=(new Date).getFullYear(),c="yearly"===i?o+n:o+"-01"+n;await a.addGovDeadline({company_id:s,kind:t,title:e,due_date:c,recur:i}),d++}n.closeModal(),n.toast(i(d?"govSeeded":"govAlready"),"ok"),t(e,n)}catch(t){n.toast(t.message||String(t),"warn")}}):n.toast(i("fillAll"),"warn")}),document.querySelectorAll("[data-gv-del]").forEach(i=>i.onclick=async()=>{try{await a.deleteGovDeadline(i.dataset.gvDel),n.toast("✓","ok"),t(e,n)}catch(t){n.toast(t.message||String(t),"warn")}}),document.getElementById("ap-add").onclick=()=>y(null),document.querySelectorAll("[data-ap-edit]").forEach(t=>t.onclick=()=>y(o.find(e=>e.id===t.dataset.apEdit))),document.querySelectorAll("[data-ap-del]").forEach(s=>s.onclick=async()=>{await n.confirmModal(i("del")+": "+(o.find(t=>t.id===s.dataset.apDel)||{}).title+"؟")&&(await a.deleteAppointment(s.dataset.apDel),n.toast(i("saved"),"ok"),t(e,n))})},board:async function(t,e){const{DB:n,E:a,t:i,esc:s,bindGo:o}=e,c=await e.loadCompanies(),l=await n.listFiles({}),d=new Date((new Date).toDateString()),r=(await n.listAppointments()).map(t=>({icon:"📌",title:t.title,days:Math.ceil((new Date(t.appt_date+"T00:00:00")-d)/864e5)})).filter(t=>t.days>=0).slice(0,3),m=c.map(t=>{const e=a.companyCompleteness(t.id,l),n=t=>{const n=a.EXPECTED[t].length,s=Math.round(e[t].have.length/n*100);return`<div style="flex:1"><div style="font-size:.72rem;font-weight:700;color:var(--muted)">${a.SECTIONS[t].icon} ${i(t)} ${s}%</div>\n          <div class="progress"><div style="width:${s}%"></div></div></div>`},o=[...e.founding.missing,...e.tax.missing,...e.audit.missing];return`<div class="notes-box" style="cursor:pointer" data-go="#/company/${t.id}">\n        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">\n          <b style="font-size:1.02rem">🗂️ ${s(t.name)}</b>\n          <span class="mini" style="margin-inline-start:auto">${i("healthScore")}: <b>${e.pct}%</b></span>\n        </div>\n        <div style="display:flex;gap:10px">${n("founding")}${n("tax")}${n("audit")}</div>\n        ${o.length?`<div style="margin-top:8px;font-size:.78rem;color:var(--danger);font-weight:700">${i("missing")}: ${o.slice(0,4).map(s).join("، ")}${o.length>4?"…":""}</div>`:'<div style="margin-top:8px;font-size:.78rem;color:var(--primary-deep);font-weight:700">✅</div>'}\n      </div>`}).join(""),p=l.filter(t=>"normal"!==a.importanceOf(t)).slice(0,6);t(`\n      <div class="section-title"><span class="st-ico">📊</span> ${i("boardTitle")}</div>\n      ${m||`<div class="empty-state"><div class="t">${i("emptyCompanies")}</div></div>`}\n      <div class="section-title"><span class="st-ico">⭐</span> ${i("urgentFiles")}</div>\n      <div class="notes-box">${p.length?p.map(t=>`\n        <div class="activity-row"><span class="ac-ico">${"urgent"===a.importanceOf(t)?"🔥":"⭐"}</span><span>${s(t.file_name)}</span><span class="ac-time">${i(t.section)}</span></div>`).join(""):'<div class="empty-state"><div class="t">—</div></div>'}</div>\n      <div class="section-title"><span class="st-ico">🗓️</span> ${i("upcoming")}</div>\n      <div class="notes-box">${r.length?r.map(t=>`\n        <div class="activity-row"><span class="ac-ico">${t.icon}</span><span>${s(t.title)}</span><span class="ac-time">${0===t.days?i("today"):i("daysLeft",{n:t.days})}</span></div>`).join(""):`<div class="empty-state"><div class="t">${i("noAppts")}</div></div>`}</div>`,"board"),o()},admin:async function t(e,n){const{DB:a,t:i,esc:s,toast:o}=n;let c=[];try{c=await a.listPendingApprovals()}catch(t){}let l=[];try{l=await a.listActivity(60)}catch(t){}const d=await a.listUsers(),r=await n.loadCompanies(),m=d.filter(t=>"pending"===t.status),p=d.filter(t=>"pending"!==t.status),u="admin"===n.S.user.role;let v=[];if(u)try{v=await a.listSignupData()}catch(t){v=[]}const g=t=>{if(!t)return"";const e=v.find(e=>e.user_id===t.id);return t.full_name||e&&e.full_name||e&&e.email||t.id},h=await a.getSetting("groq_key").catch(()=>null);e(`\n      <details class="notes-box" style="padding:12px 16px">\n        <summary style="cursor:pointer;font-weight:700;color:var(--navy)">⚙️ ${i("advSettings")}</summary>\n        <div style="margin-top:10px">\n          <div class="section-title" style="margin-top:4px"><span class="st-ico">🤖</span> ${i("aiSettings")}</div>\n          <div style="font-size:.9rem;color:var(--muted);margin-bottom:8px">${i(h?"aiKeySet":"aiKeyMissing")}</div>\n          <div style="display:flex;gap:8px;flex-wrap:wrap">\n            <input class="input" type="password" id="groq-key" placeholder="${i("aiKeyPh")}" autocomplete="off" style="flex:1;min-width:200px">\n            <button class="btn btn-primary btn-sm" onclick="window.__groqSave()">${i("save")}</button>\n          </div>\n        </div>\n      </details>\n      <div class="section-title"><span class="st-ico">📋</span> ${i("auditTitle")} <button class="btn btn-sm btn-primary" id="audit-btn">${i("auditBtn")}</button></div>\n      <div class="section-title"><span class="st-ico">🕵️</span> ${i("actLogTitle")}</div>\n      <p class="call-note">${i("actLogSub")}</p>\n      <div class="notes-box">${l.length?l.map(t=>{return`\n        <div class="activity-row"><span class="ac-ico">👤</span>\n        <span><b>${s(t.actor_name||"—")}</b> · ${s(t.action)}</span>\n        <span class="ac-time">${e=t.created_at,new Date(e).toLocaleString("ar"===n.T.lang?"ar-EG":"en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>`;var e}).join(""):`<div class="empty-state"><div class="t">${i("actLogEmpty")}</div></div>`}\n      </div>\n      <div class="section-title"><span class="st-ico">✅</span> ${i("approvalsAdmin")} (${c.length})</div>\n      <div class="file-list">${c.length?c.map(t=>`\n        <div class="user-row">\n          <div class="info"><div class="nm">${s(t.files&&t.files.file_name||"-")}</div>\n          <div class="em">${s(t.requested_by_name||"")}${t.note?" · "+s(t.note):""}</div></div>\n          <div class="actions">\n            <button class="btn btn-sm btn-primary" data-aa="${t.id}">${i("approve")}</button>\n            <button class="btn btn-sm btn-danger" data-ar="${t.id}">${i("reject")}</button>\n          </div>\n        </div>`).join(""):`<div class="empty-state"><div class="t">${i("noApprovals")}</div></div>`}</div>\n      <div class="section-title"><span class="st-ico">🛡️</span> ${i("adminPending")} (${m.length})</div>\n      <div class="file-list">${m.length?m.map(t=>`\n        <div class="user-row">\n          <div class="info"><div class="nm">${s(t.full_name||"-")}</div><div class="em">${s(t.email)}</div></div>\n          <div class="actions">\n            <button class="btn btn-sm btn-primary" data-ap="${t.id}">${i("approve")}</button>\n            <button class="btn btn-sm btn-danger" data-rj="${t.id}">${i("reject")}</button>\n            ${u?`<button class="btn btn-sm btn-ghost" data-rmuser="${t.id}" data-nm="${s(g(t))}">🗑 ${i("removeUser")}</button>`:""}\n          </div>\n        </div>`).join(""):'<div class="empty-state"><div class="t">✓</div></div>'}</div>\n      <div class="section-title"><span class="st-ico">👥</span> ${i("adminUsers")}</div>\n      <div class="file-list">${p.map(t=>`\n        <div class="user-row">\n          <div class="info"><div class="nm">${s(t.full_name||"-")} ${(t=>"admin"===t.role?`<span class="badge badge-admin">${i("adminRole")}</span>`:"approved"===t.status?`<span class="badge badge-approved">${i("approve")} ✓</span>`:`<span class="badge badge-rejected">${i("reject")}</span>`)(t)}</div><div class="em">${s(t.email)}</div></div>\n          <div class="actions">\n            ${"admin"!==t.role?`<button class="btn btn-sm btn-ghost" data-access="${t.id}">${i("access")}</button>`:""}\n            ${u&&"approved"===t.status&&!(t=>!!t.protected||t.id===n.S.user.id)(t)?"admin"===t.role?`<button class="btn btn-sm btn-ghost" data-rmowner="${t.id}" data-nm="${s(g(t))}">👑 ${i("removeCoOwner")}</button>`:`<button class="btn btn-sm btn-ghost" data-mkowner="${t.id}" data-nm="${s(g(t))}">👑 ${i("makeCoOwner")}</button>`:""}\n          </div>\n        </div>`).join("")}</div>`,"admin"),document.querySelectorAll("[data-aa]").forEach(s=>s.onclick=async()=>{try{await a.decideApproval(s.dataset.aa,"approved","");const l=c.find(t=>t.id===s.dataset.aa);await a.logActivity(i("msgApprovalDone",{name:l&&l.files&&l.files.file_name||""}),""),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-ar]").forEach(i=>i.onclick=async()=>{try{await a.decideApproval(i.dataset.ar,"rejected",""),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-mkowner]").forEach(c=>c.onclick=()=>{n.openModal(`<h3>👑 ${i("coOwnerTitle")}</h3>\n        <p style="line-height:1.9">${i("coOwnerWarn",{name:s(c.dataset.nm||"")})}</p>\n        <div class="modal-actions"><button class="btn btn-primary" id="co-go">${i("coOwnerGo")}</button>\n        <button class="btn btn-ghost" id="co-cancel">${i("cancel")}</button></div>`),document.getElementById("co-cancel").onclick=n.closeModal,document.getElementById("co-go").onclick=async()=>{try{await a.setUserRole(c.dataset.mkowner,"admin",[]),await a.logActivity(i("coOwnerDone",{name:c.dataset.nm||""}),"").catch(()=>{}),n.closeModal(),o(i("coOwnerDone",{name:c.dataset.nm||""}),"ok"),t(e,n)}catch(t){n.closeModal(),o(t.message||String(t),"warn")}}}),document.querySelectorAll("[data-rmowner]").forEach(c=>c.onclick=()=>{n.openModal(`<h3>👑 ${i("removeCoOwner")}</h3>\n        <p style="line-height:1.9">${i("removeCoOwnerWarn",{name:s(c.dataset.nm||"")})}</p>\n        <div class="modal-actions"><button class="btn btn-danger" id="rco-go">${i("removeCoOwner")}</button>\n        <button class="btn btn-ghost" id="rco-cancel">${i("cancel")}</button></div>`),document.getElementById("rco-cancel").onclick=n.closeModal,document.getElementById("rco-go").onclick=async()=>{try{await a.setUserRole(c.dataset.rmowner,"user",[]),await a.logActivity(i("removeCoOwnerDone",{name:c.dataset.nm||""}),"").catch(()=>{}),n.closeModal(),o(i("removeCoOwnerDone",{name:c.dataset.nm||""}),"ok"),t(e,n)}catch(t){n.closeModal(),o(t.message||String(t),"warn")}}});const y=document.getElementById("audit-btn");y&&(y.onclick=async()=>{try{let t=[],e=[],o=[];try{t=await a.listGrants()}catch(t){}try{e=await a.listIdViewLogs()}catch(t){}try{o=await a.listSignupData()}catch(t){}const c=t=>{if(!t)return"-";const e=o.find(e=>e.user_id===t.id);return t.full_name||e&&e.full_name||e&&e.email||t.id},l=t.filter(t=>!t.revoked_at&&new Date(t.expires_at)>new Date),r=d.find(t=>"admin"===t.role),m=d.filter(t=>"assistant"===t.role),p=d.filter(t=>"pending"===t.status),u=[];u.push("📋 "+i("auditTitle")+" — "+(new Date).toLocaleString("en-GB")),u.push(""),u.push(i("auditUsers")+": "+d.length+" ("+i("adminPending")+": "+p.length+")"),u.push(i("ownerRole")+": "+c(r)),u.push(i("assistantRole")+": "+(m.length?m.map(t=>c(t)+" ["+((t.permissions||[]).join(", ")||"-")+"]").join(" | "):"-")),u.push(i("activeGrants")+": "+(l.length?l.map(t=>{const e=d.find(e=>e.id===t.grantee);return(e?c(e):t.grantee)+" → "+t.permission+" "+i("grantUntil")+" "+n.fmtDate(t.expires_at)}).join(" | "):"-")),u.push(i("idViewsLog")+": "+e.length+(e.length?" — "+e.slice(0,10).map(t=>(t.viewer_name||"-")+" "+n.fmtDate(t.viewed_at)).join(" | "):""));const v=u.join("\n");n.openModal(`<h3>📋 ${i("auditTitle")}</h3><pre style="white-space:pre-wrap;font-size:.85rem;background:#f8fafc;padding:12px;border-radius:10px;max-height:50vh;overflow:auto">${s(v)}</pre>\n          <div class="modal-actions"><button class="btn btn-primary" id="audit-copy">${i("copyBtn")}</button>\n          <button class="btn btn-ghost" id="audit-close">${i("close")}</button></div>`),document.getElementById("audit-close").onclick=n.closeModal,document.getElementById("audit-copy").onclick=async()=>{try{await navigator.clipboard.writeText(v),n.toast("✓","ok")}catch(t){const e=document.createElement("textarea");e.value=v,document.body.appendChild(e),e.select(),document.execCommand("copy"),e.remove(),n.toast("✓","ok")}}}catch(t){n.toast(t.message||String(t),"warn")}}),window.__groqSave=async()=>{const s=document.getElementById("groq-key").value.trim();s&&(await a.setSetting("groq_key",s),o(i("saved"),"ok"),t(e,n))},document.querySelectorAll("[data-ap]").forEach(s=>s.onclick=async()=>{await a.setUserStatus(s.dataset.ap,"approved");const c=d.find(t=>t.id===s.dataset.ap);await a.logActivity(i("msgApproved",{name:c&&c.full_name||""}),""),o("✓","ok"),t(e,n)}),document.querySelectorAll("[data-rj]").forEach(i=>i.onclick=async()=>{await a.setUserStatus(i.dataset.rj,"rejected"),o("✓","ok"),t(e,n)}),document.querySelectorAll("[data-access]").forEach(t=>t.onclick=async()=>{const e=t.dataset.access,c=await a.getUserAccess(e),l=0===c.length;n.openModal(`<h3>${i("access")}</h3>\n        <div class="field"><label><input type="checkbox" id="ac-all" ${l?"checked":""}> ${i("accessAll")}</label></div>\n        <div id="ac-list" style="${l?"opacity:.4;pointer-events:none":""}">\n          ${r.map(t=>`<div class="field"><label><input type="checkbox" class="ac-c" value="${t.id}" ${c.includes(t.id)?"checked":""}> ${s(t.name)}</label></div>`).join("")}\n        </div>\n        <div class="modal-actions"><button class="btn btn-primary" id="ac-save">${i("save")}</button>\n        <button class="btn btn-ghost" id="ac-cancel">${i("cancel")}</button></div>`),document.getElementById("ac-all").onchange=t=>{document.getElementById("ac-list").style.opacity=t.target.checked?".4":"1",document.getElementById("ac-list").style.pointerEvents=t.target.checked?"none":"auto"},document.getElementById("ac-save").onclick=async()=>{const t=document.getElementById("ac-all").checked?[]:[...document.querySelectorAll(".ac-c:checked")].map(t=>t.value);await a.setUserAccess(e,t),n.closeModal(),o(i("saved"),"ok")},document.getElementById("ac-cancel").onclick=n.closeModal})},employees:async function t(e,n){const{DB:a,t:i,esc:s,toast:o}=n,c="admin"===n.S.user.role,l=t=>!!t.protected||t.id===n.S.user.id,d=await a.listUsers();let r=[],m=[];if(c){try{r=await a.listGrants()}catch(t){r=[]}try{m=await a.listSignupData()}catch(t){m=[]}}const p=t=>{if(!t)return"";const e=m.find(e=>e.user_id===t.id);return t.full_name||e&&e.full_name||e&&e.email||t.id},u=r.filter(t=>!t.revoked_at&&new Date(t.expires_at)>new Date),v=d.filter(t=>"admin"===t.role),g=d.filter(t=>"admin"!==t.role),h=g.filter(t=>"pending"===t.status),y=g.filter(t=>"pending"!==t.status);e(`\n      ${v.map(t=>`<div class="user-row owner-row">\n        <div class="info"><div class="nm">${s(p(t)||"-")} <span class="badge badge-admin">👑 ${"male"===t.gender?i("ownerRoleM"):i("ownerRole")}</span></div><div class="em">${s(t.email||"")}</div></div>\n        ${c&&!l(t)?`<div class="actions"><button class="btn btn-sm btn-ghost" data-rmowner="${t.id}" data-nm="${s(p(t))}">👑 ${i("removeCoOwner")}</button></div>`:""}\n      </div>`).join("")}\n      ${c?`<div class="section-title"><span class="st-ico">➕</span> ${i("addEmployee")}\n        <button class="btn btn-sm btn-primary" id="emp-add">${i("addEmployee")}</button></div>`:""}\n      <div class="section-title"><span class="st-ico">⏳</span> ${i("adminPending")} (${h.length})</div>\n      <div class="file-list">${h.length?h.map(t=>`\n        <div class="user-row">\n          <div class="info"><div class="nm">${s(t.full_name||"-")} <span class="badge badge-pending">⏳</span></div><div class="em">${s(t.email)}</div></div>\n          <div class="actions">\n            <button class="btn btn-sm btn-primary" data-ap="${t.id}">${i("approve")}</button>\n            <button class="btn btn-sm btn-danger" data-rj="${t.id}">${i("reject")}</button>\n          </div>\n        </div>`).join(""):'<div class="empty-state"><div class="t">✓</div></div>'}</div>\n      <div class="section-title"><span class="st-ico">👥</span> ${i("navEmployees")} (${y.length})</div>\n      <div class="file-list">${y.length?y.map(t=>`\n        <div class="user-row">\n          <div class="info"><div class="nm">${s(t.full_name||"-")} ${(t=>"assistant"===t.role?`<span class="badge badge-admin">🤝 ${i("assistantRole")}</span>`:"auditor"===t.role?`<span class="badge badge-pending">🔍 ${i("auditorRole")}</span>`:"approved"===t.status?`<span class="badge badge-approved">${i("approve")} ✓</span>`:`<span class="badge badge-rejected">${i("reject")}</span>`)(t)}</div><div class="em">${s(t.email)}</div></div>\n          <div class="actions">\n            ${c&&"approved"===t.status&&!l(t)?"admin"===t.role?`<button class="btn btn-sm btn-ghost" data-rmowner="${t.id}" data-nm="${s(p(t))}">👑 ${i("removeCoOwner")}</button>`:"assistant"===t.role?`<button class="btn btn-sm btn-ghost" data-perms="${t.id}">${i("permsBtn")}</button>\n                 <button class="btn btn-sm btn-ghost" data-tg-temp="${t.id}">⏳ ${i("tempGrant")}</button>\n                 <button class="btn btn-sm btn-ghost" data-rmassist="${t.id}">${i("removeAssistant")}</button>\n                 <button class="btn btn-sm btn-ghost" data-mkowner="${t.id}" data-nm="${s(p(t))}">👑 ${i("makeCoOwner")}</button>`:"auditor"===t.role?`<button class="btn btn-sm btn-ghost" data-rmauditor="${t.id}">${i("removeAuditor")}</button>\n                 <button class="btn btn-sm btn-ghost" data-mkowner="${t.id}" data-nm="${s(p(t))}">👑 ${i("makeCoOwner")}</button>`:`<button class="btn btn-sm btn-ghost" data-perms="${t.id}">${i("permsBtn")}</button>\n                 <button class="btn btn-sm btn-ghost" data-mkassist="${t.id}">${i("makeAssistant")}</button>\n                 <button class="btn btn-sm btn-ghost" data-mkauditor="${t.id}">🔍 ${i("makeAuditor")}</button>\n                 <button class="btn btn-sm btn-ghost" data-mkowner="${t.id}" data-nm="${s(p(t))}">👑 ${i("makeCoOwner")}</button>`:""}\n            ${c&&!l(t)?`<button class="btn btn-sm btn-ghost" data-act-log="${t.id}">${i("empActivity")}</button>\n            <button class="btn btn-sm btn-ghost" data-rmuser="${t.id}" data-nm="${s(p(t))}">🗑 ${i("removeUser")}</button>`:""}\n          </div>\n        </div>\n        ${c?`<div id="emp-log-${t.id}" class="notes-box" style="display:none"></div>`:""}`).join(""):`<div class="empty-state"><div class="t">${i("noEmployees")}</div></div>`}</div>\n      ${c?`<div class="section-title"><span class="st-ico">⏳</span> ${i("activeGrants")} (${u.length})</div>\n      <div class="file-list">${u.length?u.map(t=>{const e=d.find(e=>e.id===t.grantee);return`\n        <div class="user-row">\n          <div class="info"><div class="nm">${s(e?p(e):t.grantee)} <span class="badge badge-pending">🪪</span></div><div class="em">${i("grantUntil")} ${n.fmtDate(t.expires_at)}</div></div>\n          <div class="actions"><button class="btn btn-sm btn-danger" data-rg="${t.id}">${i("grantRevoke")}</button></div>\n        </div>`}).join(""):`<div class="empty-state"><div class="t">${i("noGrants")}</div></div>`}</div>`:""}`,"employees"),c&&(document.getElementById("emp-add").onclick=()=>{n.openModal(`<h3>${i("addEmployee")}</h3>\n          <div class="field"><label>${i("fullName")}</label><input id="em-name" class="input" type="text"></div>\n          <div class="field"><label>${i("email")}</label><input id="em-email" class="input" type="email" dir="ltr"></div>\n          <div class="field"><label>${i("password")}</label><input id="em-pass" class="input" type="password" dir="ltr"></div>\n          <div class="modal-actions"><button class="btn btn-primary" id="em-save">${i("save")}</button>\n          <button class="btn btn-ghost" id="em-cancel">${i("cancel")}</button></div>`),document.getElementById("em-cancel").onclick=n.closeModal,document.getElementById("em-save").onclick=async()=>{const s=document.getElementById("em-name").value.trim(),c=document.getElementById("em-email").value.trim(),l=document.getElementById("em-pass").value;if(!s||!c||l.length<6)o(i("fillAll"),"warn");else try{await a.addEmployee(c,l,s),n.closeModal(),o(i("msgEmployeeAdded"),"ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}},document.querySelectorAll("[data-mkassist]").forEach(s=>s.onclick=async()=>{try{await a.setUserRole(s.dataset.mkassist,"assistant",["approve_users"]);const c=d.find(t=>t.id===s.dataset.mkassist);await a.logActivity(i("msgAssistantSet",{name:c&&c.full_name||""}),""),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-mkauditor]").forEach(s=>s.onclick=async()=>{try{await a.setUserRole(s.dataset.mkauditor,"auditor",[]);const c=d.find(t=>t.id===s.dataset.mkauditor);await a.logActivity(i("msgAuditorSet",{name:c&&c.full_name||""}),""),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-rmauditor]").forEach(i=>i.onclick=async()=>{try{await a.setUserRole(i.dataset.rmauditor,"user",[]),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-perms]").forEach(c=>c.onclick=()=>{const l=d.find(t=>t.id===c.dataset.perms);if(!l)return;const r=l.permissions||[],m=[["view_ids",i("permViewIds")],["share_links",i("permShareLinks")],["no_download",i("permNoDownload")]];n.openModal(`<h3>${i("permsTitle",{name:s(p(l))})}</h3>\n          <div class="tx-list">${m.map(([t,e])=>`<label class="chk-row"><input type="checkbox" class="pm-cb" value="${t}" ${-1!==r.indexOf(t)?"checked":""}> <span>${e}</span></label>`).join("")}</div>\n          <div class="modal-actions"><button class="btn btn-primary" id="pm-save">${i("save")}</button>\n          <button class="btn btn-ghost" id="pm-cancel">${i("cancel")}</button></div>`),document.getElementById("pm-cancel").onclick=n.closeModal,document.getElementById("pm-save").onclick=async()=>{const s=[...document.querySelectorAll(".pm-cb:checked")].map(t=>t.value),c="assistant"===l.role&&-1===s.indexOf("approve_users")&&-1!==(l.permissions||[]).indexOf("approve_users")?["approve_users",...s]:s;try{await a.setUserRole(l.id,l.role,c),await a.logActivity(i("permsTitle",{name:p(l)}),c.join(", ")||"-").catch(()=>{}),n.closeModal(),o(i("permsSaved"),"ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}}),document.querySelectorAll("[data-rmuser]").forEach(c=>c.onclick=()=>{const l=c.dataset.nm||"";n.openModal(`<h3>🗑 ${i("removeUserTitle")}</h3>\n          <div class="secure-note" style="margin-bottom:12px">⚠️ ${i("removeUserWarn",{name:s(l)})}</div>\n          <div class="modal-actions"><button class="btn btn-danger" id="rm-go">${i("removeUserGo")}</button>\n          <button class="btn btn-ghost" id="rm-cancel">${i("cancel")}</button></div>`),document.getElementById("rm-cancel").onclick=n.closeModal,document.getElementById("rm-go").onclick=async()=>{try{await a.deleteUser(c.dataset.rmuser),await a.logActivity(i("removeUserDone",{name:l}),""),n.closeModal(),o(i("removeUserDone",{name:l}),"ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}}),document.querySelectorAll("[data-tg-temp]").forEach(c=>c.onclick=()=>{const l=d.find(t=>t.id===c.dataset.tgTemp);n.openModal(`<h3>⏳ ${i("tempGrantTitle")}</h3>\n          <div style="margin-bottom:10px;color:var(--muted)">${i("tempGrantFor",{name:s(l?p(l):"")})}</div>\n          <div class="modal-actions" style="flex-direction:column;gap:8px">\n            <button class="btn btn-primary" data-dur="24">${i("dur24")}</button>\n            <button class="btn btn-primary" data-dur="72">${i("dur72")}</button>\n            <button class="btn btn-primary" data-dur="168">${i("dur168")}</button>\n            <button class="btn btn-ghost" id="tg-cancel">${i("cancel")}</button>\n          </div>`),document.getElementById("tg-cancel").onclick=n.closeModal,document.querySelectorAll("[data-dur]").forEach(s=>s.onclick=async()=>{try{await a.grantTemp(c.dataset.tgTemp,"view_ids",Number(s.dataset.dur)),await a.logActivity(i("tempGrantTitle")+": "+(l?p(l):"")+" ("+s.dataset.dur+"h)",""),n.closeModal(),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}})}),document.querySelectorAll("[data-rg]").forEach(i=>i.onclick=async()=>{try{await a.revokeGrant(i.dataset.rg),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-mkowner]").forEach(c=>c.onclick=()=>{n.openModal(`<h3>👑 ${i("coOwnerTitle")}</h3>\n          <p style="line-height:1.9">${i("coOwnerWarn",{name:s(c.dataset.nm||"")})}</p>\n          <div class="modal-actions"><button class="btn btn-primary" id="co-go">${i("coOwnerGo")}</button>\n          <button class="btn btn-ghost" id="co-cancel">${i("cancel")}</button></div>`),document.getElementById("co-cancel").onclick=n.closeModal,document.getElementById("co-go").onclick=async()=>{try{await a.setUserRole(c.dataset.mkowner,"admin",[]),await a.logActivity(i("coOwnerDone",{name:c.dataset.nm||""}),"").catch(()=>{}),n.closeModal(),o(i("coOwnerDone",{name:c.dataset.nm||""}),"ok"),t(e,n)}catch(t){n.closeModal(),o(t.message||String(t),"warn")}}}),document.querySelectorAll("[data-rmowner]").forEach(c=>c.onclick=()=>{n.openModal(`<h3>👑 ${i("removeCoOwner")}</h3>\n          <p style="line-height:1.9">${i("removeCoOwnerWarn",{name:s(c.dataset.nm||"")})}</p>\n          <div class="modal-actions"><button class="btn btn-danger" id="rco-go">${i("removeCoOwner")}</button>\n          <button class="btn btn-ghost" id="rco-cancel">${i("cancel")}</button></div>`),document.getElementById("rco-cancel").onclick=n.closeModal,document.getElementById("rco-go").onclick=async()=>{try{await a.setUserRole(c.dataset.rmowner,"user",[]),await a.logActivity(i("removeCoOwnerDone",{name:c.dataset.nm||""}),"").catch(()=>{}),n.closeModal(),o(i("removeCoOwnerDone",{name:c.dataset.nm||""}),"ok"),t(e,n)}catch(t){n.closeModal(),o(t.message||String(t),"warn")}}}),document.querySelectorAll("[data-rmassist]").forEach(s=>s.onclick=async()=>{try{await a.setUserRole(s.dataset.rmassist,"user",[]);const c=d.find(t=>t.id===s.dataset.rmassist);await a.logActivity(i("msgAssistantRemoved",{name:c&&c.full_name||""}),""),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-act-log]").forEach(t=>t.onclick=async()=>{const e=document.getElementById("emp-log-"+t.dataset.actLog);if("none"===e.style.display){e.style.display="",e.innerHTML='<div class="empty-state"><div class="t">…</div></div>';const o=await a.activityFor(t.dataset.actLog,50);e.innerHTML=o.length?o.map(t=>`\n            <div class="activity-row"><span class="ac-ico">•</span><span>${s(t.action)}${t.detail?" — "+s(t.detail):""}</span><span class="ac-time">${n.fmtDate(t.created_at)}</span></div>`).join(""):`<div class="empty-state"><div class="t">${i("noActivity")}</div></div>`}else e.style.display="none"})),document.querySelectorAll("[data-ap]").forEach(s=>s.onclick=async()=>{try{await a.setUserStatus(s.dataset.ap,"approved");const c=g.find(t=>t.id===s.dataset.ap);await a.logActivity(i("msgApproved",{name:c&&c.full_name||""}),""),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}}),document.querySelectorAll("[data-rj]").forEach(i=>i.onclick=async()=>{try{await a.setUserStatus(i.dataset.rj,"rejected"),o("✓","ok"),t(e,n)}catch(t){o(t.message||String(t),"warn")}})},chat:async function(t,n,a,i){const{DB:s,t:o,esc:c,toast:l,openModal:d,closeModal:r,confirmModal:m}=n,p=n.S.user.id;let u=!0,v=null;if(a)try{v=await s.listThreads()}catch(t){}if(a&&!i&&v){const t=v.find(t=>t.id===a);t&&(i=t.otherName)}const g=window.__chatRt=(window.__chatRt||0)+1,h=t=>JSON.stringify(t.reactions||{}),y=t=>{const e=t.reactions||{},n=Object.keys(e).filter(t=>(e[t]||[]).length).map(n=>{const a=e[n].length;return`<button class="rx-chip${e[n].includes(p)?" mine":""}" data-rx="${t.id}" data-e="${c(n)}">${c(n)}${a>1?" "+a:""}</button>`}).join("");return`<div class="rx-row" data-rxrow="${t.id}">${n}<button class="rx-add" data-rxadd="${t.id}">😊</button></div>`},b=async t=>{const e=t.sender===p;let i="",l=!1;if("voice"===t.kind&&t.audio_path){i=`<audio controls preload="none" src="${await s.getFileUrl({storage_path:t.audio_path})}" style="max-width:220px"></audio>`}else if("image"===t.kind&&t.audio_path){i=`<img class="chat-img" src="${await s.getFileUrl({storage_path:t.audio_path})}" loading="lazy" alt="">`}else if("sticker"===t.kind)if(l=!0,t.audio_path){i=`<img class="chat-sticker" src="${await s.getFileUrl({storage_path:t.audio_path})}" loading="lazy" alt="">`}else i=`<div class="chat-sticker-emoji">${c(t.body)}</div>`;else i=function(t,e){const n=/(https?:\/\/[^\s<>"']+)/g;let a,i="",s=0;for(;null!==(a=n.exec(t));){i+=e(t.slice(s,a.index));const n=a[1];i+=`<a class="wa-link" href="${e(n)}" target="_blank" rel="noopener">${e(n.length>42?n.slice(0,40)+"…":n)}</a>`,s=a.index+n.length}return i+=e(t.slice(s)),i}(t.body||"",c);const d=Date.parse(t.created_at)||0,r=(t.created_at||"").slice(0,10);if(t.deleted||"deleted"===t.kind)return`<div class="chat-row ${e?"mine":""}" data-mid="${t.id}" data-ts="${d}" data-day="${r}">\n          <div class="wa-bubble wa-deleted">🚫 ${o("deletedMsg")}</div>\n        </div>`;const m=e&&a&&$&&$>=d,u=e?`<span class="wa-ticks${m?" read":""}">${m||!a?"✓✓":"✓"}</span>`:"",v=t.edited_at?` <span class="wa-edited">${o("edited")}</span>`:"",g=B.has(t.id)?'<span class="wa-star">⭐</span>':"",h=`<span class="wa-meta">${n.fmtTime(t.created_at)}${v}${g}${u}</span>`,b=t.forwarded?`<div class="wa-fwd">↪︎ ${o("forwarded")}</div>`:"",f=e||a?"":`<div class="chat-sender" onclick="event.stopPropagation();window.__profile('${c(t.sender)}')">${c(t.sender_name||"")}</div>`,w=e||a?"":`<span class="wa-msg-ava" onclick="event.stopPropagation();window.__profile('${c(t.sender)}')" style="cursor:pointer">${S[t.sender]?`<img src="${c(S[t.sender])}" alt="">`:"👤"}</span>`;let x="";if(t.reply_to&&k[t.reply_to]){const e=k[t.reply_to],n="text"===e.kind?e.body:"image"===e.kind?"📷":"voice"===e.kind?"🎙️":"sticker"===e.kind?"🌟":e.body||"";x=`<div class="wa-quote" data-qto="${e.id}"><div class="wa-quote-name">${c(e.sender_name||"")}</div><div class="wa-quote-body">${c(String(n).slice(0,80))}</div></div>`}return l?`<div class="chat-row ${e?"mine":""}" data-mid="${t.id}" data-ts="${d}" data-day="${r}">\n          <div class="wa-msgline">${w}<div class="chat-sticker-wrap">${b}${f}${x}${i}\n          <div class="wa-meta wa-meta-bare">${n.fmtTime(t.created_at)}${v}${g}</div>${y(t)}</div></div>\n        </div>`:`<div class="chat-row ${e?"mine":""}" data-mid="${t.id}" data-ts="${d}" data-day="${r}">\n        <div class="wa-msgline">${w}<div class="wa-bubble">${b}${f}${x}${i}${h}</div></div>${y(t)}\n      </div>`};n.S.user&&n.S.user.chatPrefs;let $=null;const f=await s.listChat(30,a||null);if(g!==window.__chatRt)return;if(a){try{const t=await s.threadOtherReadAt(a);$=t?Date.parse(t):null}catch(t){}s.markThreadRead(a).catch(()=>{})}else s.markGroupRead().catch(()=>{});const w=new Set(f.map(t=>t.id)),k={};f.forEach(t=>{k[t.id]=t});let x=a?"👤":"💬",E="",_=null;if(a)try{const t=(v||[]).find(t=>t.id===a);t&&(_=t.otherId,i=t.otherName,t.otherAvatar&&(x="IMG:"+t.otherAvatar),E=e(t.lastSeen,o))}catch(t){}const S={},I={};try{const t=await s.listMembers();t.forEach(t=>{I[t.id]=t});const e=t.filter(t=>t.avatar_path),n=await Promise.all(e.map(t=>s.getFileUrl({storage_path:t.avatar_path}).catch(()=>null)));e.forEach((t,e)=>{n[e]&&(S[t.id]=n[e])})}catch(t){}let B=new Set;try{B=await s.listStarIds()}catch(t){}window.__profile=t=>{const n=I[t];if(!n)return;const a=S[t]?`<img src="${S[t]}" alt="">`:"👤";var i;d(`<h3>${o("profileTitle")}</h3>\n        <div class="profile-pop">\n          <span class="profile-pop-ava">${a}</span>\n          <div class="profile-pop-name">${c(n.full_name||"")}</div>\n          <div class="profile-pop-role">${c((i=n.role,o("admin"===i?"adminRole":"assistant"===i?"assistantRole":"userRole")))}</div>\n          <div class="profile-pop-seen">${c(e(n.last_seen,o))}</div>\n          ${t!==p?`<button class="btn btn-primary" id="pp-dm">💬 ${o("sendDm")}</button>`:""}\n        </div>`);const m=document.getElementById("pp-dm");m&&(m.onclick=async()=>{try{const e=await s.getOrCreateThread(t);r(),location.hash="#/room/"+e}catch(t){l(t.message||String(t),"warn")}})};const T=t=>(t||"").slice(0,10),M=t=>`<div class="wa-date"><span>${(t=>{const e=T(t),a=T((new Date).toISOString()),i=T(new Date(Date.now()-864e5).toISOString());return e===a?o("today"):e===i?o("yesterday"):n.fmtDate(t)})(t)}</span></div>`,A=[];let C="";for(const t of f)T(t.created_at)!==C&&(C=T(t.created_at),A.push(M(t.created_at))),A.push(await b(t));t(`\n      ${`<div class="wa-topbar">\n      <button class="icon-btn" onclick="location.hash='#/chat'" style="font-size:1.5rem">›</button>\n      <span class="wa-top-ava" id="room-ava" ${_?`onclick="window.__profile('${c(_)}')" style="cursor:pointer"`:""}>${x.startsWith("IMG:")?"👤":x}</span>\n      <div class="wa-top-info" ${_?`onclick="window.__profile('${c(_)}')" style="cursor:pointer"`:""}>\n        <div class="wa-top-name">${c(a?i||o("tabPrivate"):o("chatTitle"))}</div>\n        <div class="wa-top-status" id="room-status">${c(E)}</div>\n      </div>\n      <button class="icon-btn" id="room-search-btn" title="🔍">🔍</button>\n      <button class="icon-btn" id="chat-theme" title="${o("themeTitle")}">🎨</button>\n      ${a?"":'<button class="icon-btn" id="call-start" onclick="window.__callStart()" title="'+o("callStart")+'">📞</button>'}\n    </div>`}\n      <div id="room-search" style="display:none"><input class="input" id="room-search-in" placeholder="${o("searchPh")}"></div>\n      ${a?"":'<div id="call-banner"></div>\n      <div id="call-overlay"></div>'}\n      <div class="chat-box" id="chat-box">${A.join("")||`<div class="empty-state"><div class="t">${o("chatEmpty")}</div></div>`}</div>\n      <div class="chat-composer-wrap">\n        <div id="reply-bar" style="display:none"></div>\n        <div id="emoji-slot"></div>\n        <div class="chat-composer">\n          <button class="icon-btn" id="chat-emoji" title="😊" onclick="window.__chatEmoji()">😊</button>\n          <button class="icon-btn" id="chat-attach" title="${o("sendPhoto")}">📎</button>\n          <input class="input" id="chat-in" placeholder="${o("chatPh")}" onkeydown="if(event.key==='Enter')window.__chatSend()">\n          <button class="btn-send" id="rc-act" title="${o("voiceMsg")}" data-mode="mic">🎙️</button>\n        </div>\n      </div>\n      <input type="file" id="chat-img-in" accept="image/*" style="display:none">`,"sections",{full:!0}),x.startsWith("IMG:")&&s.getFileUrl({storage_path:x.slice(4)}).then(t=>{const e=document.getElementById("room-ava");e&&(e.innerHTML=`<img src="${t}" alt="">`)}).catch(()=>{}),document.getElementById("room-search-btn").onclick=()=>{const t=document.getElementById("room-search"),e="none"===t.style.display;t.style.display=e?"block":"none",e?document.getElementById("room-search-in").focus():(document.getElementById("room-search-in").value="",D.querySelectorAll(".chat-row,.wa-date").forEach(t=>{t.style.display=""}))},document.getElementById("room-search-in").addEventListener("input",t=>{const e=(t.target.value||"").trim().toLowerCase();D.querySelectorAll(".chat-row").forEach(t=>{if(!e)return void(t.style.display="");const n=k[t.dataset.mid];t.style.display=n&&(n.body||"").toLowerCase().includes(e)?"":"none"}),D.querySelectorAll(".wa-date").forEach(t=>{t.style.display=e?"none":""})});const D=document.getElementById("chat-box");D.scrollTop=D.scrollHeight;const L=async()=>{const t=n.S.user&&n.S.user.chatPrefs||{};if(D.style.setProperty("--wa-mine",t.mine||"#d9fdd3"),"WHITE"===t.wallpaper)D.style.backgroundImage="",D.classList.add("bg-white"),D.classList.remove("has-wallpaper");else if(t.wallpaper){D.classList.remove("bg-white");try{const e=await s.getFileUrl({storage_path:t.wallpaper});D.style.backgroundImage=`url("${e}")`,D.classList.add("has-wallpaper")}catch(t){D.style.backgroundImage=""}}else D.style.backgroundImage="",D.classList.remove("has-wallpaper","bg-white")};L(),document.getElementById("chat-theme").onclick=()=>{const t=n.S.user&&n.S.user.chatPrefs||{};n.openModal(`<h3>${o("themeTitle")}</h3>\n        <div class="theme-lbl">${o("themeBubble")}</div>\n        <div class="theme-swatches">${["#d9fdd3","#cfe9ff","#ffe3ec","#fff3c4","#e8defc","#ffd9c2"].map(e=>`<button class="theme-sw${(t.mine||"#d9fdd3")===e?" on":""}" data-c="${e}" style="background:${e}"></button>`).join("")}</div>\n        <div class="theme-lbl">${o("themeBg")}</div>\n        <div class="theme-bgs">\n          <button class="btn btn-ghost btn-sm" data-bg="">${o("themeBgDefault")}</button>\n          <button class="btn btn-ghost btn-sm" data-bg="white">${o("themeBgWhite")}</button>\n          <button class="btn btn-ghost btn-sm" id="theme-bg-up">${o("themeBgPhoto")}</button>\n          <input type="file" id="theme-bg-in" accept="image/*" style="display:none">\n        </div>\n        <div class="theme-lbl">${o("toneLbl")}</div>\n        <div class="theme-bgs">\n          <button class="btn btn-ghost btn-sm" data-tone="ding">🔔 Ding</button>\n          <button class="btn btn-ghost btn-sm" data-tone="pop">🫧 Pop</button>\n          <button class="btn btn-ghost btn-sm" data-tone="chime">🎵 Chime</button>\n          <button class="btn btn-ghost btn-sm" data-tone="off">${o("toneOff")}</button>\n        </div>\n        <div class="modal-actions"><button class="btn btn-ghost" id="theme-reset">${o("themeReset")}</button></div>`);let e=t.mine||"#d9fdd3";document.querySelectorAll(".theme-sw").forEach(t=>{t.onclick=async()=>{e=t.dataset.c,document.querySelectorAll(".theme-sw").forEach(e=>e.classList.toggle("on",e===t));const a={...n.S.user.chatPrefs||{},mine:e};n.S.user.chatPrefs=a;try{await s.setChatPrefs(a),L()}catch(t){l(t.message||String(t),"warn")}}}),document.querySelectorAll("[data-bg]").forEach(t=>{t.onclick=async()=>{const e={...n.S.user.chatPrefs||{}};"white"===t.dataset.bg?e.wallpaper="WHITE":delete e.wallpaper,n.S.user.chatPrefs=e;try{await s.setChatPrefs(e),L()}catch(t){l(t.message||String(t),"warn")}}}),document.querySelectorAll("[data-tone]").forEach(t=>{t.onclick=async()=>{const e={...n.S.user.chatPrefs||{},tone:t.dataset.tone};n.S.user.chatPrefs=e,"off"!==t.dataset.tone&&window.Tones&&window.Tones.play(t.dataset.tone);try{await s.setChatPrefs(e)}catch(t){l(t.message||String(t),"warn")}}}),document.getElementById("theme-bg-up").onclick=()=>document.getElementById("theme-bg-in").click(),document.getElementById("theme-bg-in").onchange=async t=>{const e=t.target.files&&t.target.files[0];if(e)try{const t=(e.name.split(".").pop()||"jpg").toLowerCase(),a=await s.uploadChatFile(e,"wallpapers",t,e.type),i={...n.S.user.chatPrefs||{},wallpaper:a};n.S.user.chatPrefs=i,await s.setChatPrefs(i),L(),l(o("saved")+" ✓","ok")}catch(t){l(t.message||String(t),"warn")}},document.getElementById("theme-reset").onclick=async()=>{n.S.user.chatPrefs={};try{await s.setChatPrefs({}),L(),n.closeModal()}catch(t){l(t.message||String(t),"warn")}}};const j=new Map(f.map(t=>[t.id,h(t)]));let q=f.length?f[0].created_at:null;if(f.length>=30){const t=D.querySelector(".wa-date"),e=document.createElement("button");e.className="btn btn-ghost btn-sm",e.id="chat-older",e.style.cssText="display:block;margin:4px auto 8px",e.textContent="⬆ "+o("showMore"),D.insertBefore(e,D.firstChild),e.onclick=async()=>{e.disabled=!0;try{const n=await s.listChat(30,a||null,q);if(!n.length)return void e.remove();const i=D.scrollHeight,o=f.length?T(f[0].created_at):"",c=[];let l="";for(const t of n){if(w.has(t.id))continue;w.add(t.id),k[t.id]=t,j.set(t.id,h(t));const e=T(t.created_at);e!==l&&(l=e,c.push(M(t.created_at))),c.push(await b(t))}e.insertAdjacentHTML("afterend",c.join("")),t&&t.isConnected&&T(n[n.length-1].created_at)===o&&t.remove(),f.unshift(...n),q=n[0].created_at,D.scrollTop=D.scrollHeight-i+e.offsetHeight,n.length<30?e.remove():e.disabled=!1}catch(t){e.disabled=!1}}}const P=async t=>{try{const e=await s.getChatMessage(t);if(!e)return;k[t]=e,j.set(t,h(e));const n=D.querySelector(`[data-rxrow="${t}"]`);n&&(n.outerHTML=y(e))}catch(t){}};D.addEventListener("click",async t=>{const e=t.target.closest("[data-rxpick]"),n=t.target.closest("[data-rx]"),a=t.target.closest("[data-rxadd]");if(e){const t=e.dataset.rxpick,n=D.querySelector(`[data-rxbar="${t}"]`);n&&n.remove();try{await s.toggleReaction(t,e.dataset.e),await P(t)}catch(t){l(t.message||String(t),"warn")}return}if(n)try{await s.toggleReaction(n.dataset.rx,n.dataset.e),await P(n.dataset.rx)}catch(t){l(t.message||String(t),"warn")}else if(a){const t=a.dataset.rxadd,e=D.querySelector(`[data-rxbar="${t}"]`);if(D.querySelectorAll(".rx-bar").forEach(t=>t.remove()),e)return;const n=D.querySelector(`[data-mid="${t}"]`);if(!n)return;n.insertAdjacentHTML("beforeend",`<div class="rx-bar" data-rxbar="${t}">${["❤️","👍","😂","😮","😢","🙏"].map(e=>`<button class="rx-chip" data-rxpick="${t}" data-e="${e}">${e}</button>`).join("")}</div>`)}});const O=async t=>{if(g!==window.__chatRt)return;if(w.has(t.id))return;if(t.sender!==p){const t=n.S.user&&n.S.user.chatPrefs||{},e=t.tone||"ding",i=t.muted&&t.muted[a||"group"];"off"!==e&&!i&&window.Tones&&window.Tones.play(e)}w.add(t.id),k[t.id]=t,j.set(t.id,h(t));const e=D.querySelector(".empty-state");e&&e.remove();const i=T(t.created_at),s=D.querySelectorAll(".chat-row");i!==(s.length&&s[s.length-1].dataset.day||"")&&D.insertAdjacentHTML("beforeend",M(t.created_at)),D.insertAdjacentHTML("beforeend",await b(t)),D.scrollTop=D.scrollHeight},R=s.subscribeChat(t=>{u&&g===window.__chatRt&&O(t)},a||null),z=setInterval(async()=>{if(u&&g===window.__chatRt){if(!document.hidden)try{let t=!1;(await s.listChat(25,a||null)).forEach(e=>{if(!w.has(e.id))return O(e),void(t=!0);if(j.get(e.id)!==h(e)){j.set(e.id,h(e));const t=D.querySelector(`[data-rxrow="${e.id}"]`);t&&(t.outerHTML=y(e))}}),t&&(a?s.markThreadRead(a).catch(()=>{}):s.markGroupRead().catch(()=>{})),a&&s.threadOtherReadAt(a).then(t=>{const e=t?Date.parse(t):null;e!==$&&($=e,D.querySelectorAll(".chat-row.mine .wa-ticks").forEach(t=>{const e=+(t.closest(".chat-row").dataset.ts||0),n=$&&$>=e;t.classList.toggle("read",!!n),t.textContent=n||!a?"✓✓":"✓"}))}).catch(()=>{})}catch(t){}}else clearInterval(z)},2e4);window.addEventListener("hashchange",()=>{u=!1,clearInterval(z),clearInterval(rt),gt(!0),R()},{once:!0});let H=null;window.__chatReplyClear=()=>{H=null;const t=document.getElementById("reply-bar");t&&(t.style.display="none",t.innerHTML="")};const N=t=>{H=t.id;const e=document.getElementById("reply-bar");if(!e)return;e.innerHTML=`<div class="wa-replybar"><div class="wa-quote"><div class="wa-quote-name">${c(t.sender_name||"")}</div><div class="wa-quote-body">${c((t=>"text"===t.kind?t.body||"":"image"===t.kind?"📷 "+o("attachPhoto"):"voice"===t.kind?"🎙️ "+o("voiceMsg"):"sticker"===t.kind?t.body||"🌟":t.body||"")(t).slice(0,80))}</div></div><button class="icon-btn" onclick="window.__chatReplyClear()">✕</button></div>`,e.style.display="block";const n=document.getElementById("chat-in");n&&n.focus()},F=()=>{const t=document.getElementById("msg-menu");t&&t.remove()},G=["❤️","👍","😂","😮","😢","🙏"],U=(t,e,n)=>{if(t.deleted)return;F();const a=t.sender===p,i=document.createElement("div");i.id="msg-menu",i.className="msg-menu";const d=B.has(t.id),r=[`<button data-act="reply">↩️ ${o("reply")}</button>`,`<button data-act="react">😊 ${o("react")}</button>`,`<button data-act="star">${d?"⭐ "+o("unstar"):"☆ "+o("star")}</button>`,"text"===t.kind?`<button data-act="copy">📋 ${o("copy")}</button>`:"",`<button data-act="fwd">↪︎ ${o("forward")}</button>`,a&&"text"===t.kind?`<button data-act="edit">✏️ ${o("edit")}</button>`:"",a?`<button data-act="del" class="danger">🗑️ ${o("del")}</button>`:""];i.innerHTML=r.join(""),i.style.left=Math.min(e,innerWidth-180)+"px",i.style.top=Math.min(n,innerHeight-220)+"px",document.body.appendChild(i),i.querySelectorAll("button").forEach(a=>a.onclick=async i=>{i.stopPropagation();const d=a.dataset.act;if(F(),"reply"===d)N(t);else if("react"===d)((t,e,n)=>{F();const a=document.createElement("div");a.id="msg-menu",a.className="msg-menu rx-bar",a.innerHTML=G.map(t=>`<button data-em="${t}">${t}</button>`).join(""),a.style.left=Math.min(e,innerWidth-240)+"px",a.style.top=Math.max(8,n-50)+"px",document.body.appendChild(a),a.querySelectorAll("button").forEach(e=>e.onclick=async n=>{n.stopPropagation(),F();const a=e.dataset.em,i=(t.reactions||{})[p];t.reactions=t.reactions||{},i===a?delete t.reactions[p]:t.reactions[p]=a,j.set(t.id,h(t));const o=D.querySelector(`[data-rxrow="${t.id}"]`);o&&(o.outerHTML=y(t));try{await s.toggleReaction(t.id,a)}catch(t){}}),setTimeout(()=>document.addEventListener("click",F,{once:!0}),10)})(t,e,n);else if("copy"===d)try{await navigator.clipboard.writeText(t.body||""),l("✓","ok")}catch(t){}else if("star"===d){const e=!B.has(t.id);e?B.add(t.id):B.delete(t.id),s.starMessage(t.id,e).catch(()=>{});const n=D.querySelector(`[data-mid="${t.id}"]`);n&&(n.outerHTML=await b(t))}else if("fwd"===d)window.__forward(t);else if("edit"===d){J=t;const e=document.getElementById("reply-bar");e&&(e.innerHTML=`<div class="wa-replybar"><div class="wa-quote"><div class="wa-quote-name">✏️ ${o("editBar")}</div><div class="wa-quote-body">${c((t.body||"").slice(0,80))}</div></div><button class="icon-btn" onclick="window.__chatEditClear()">✕</button></div>`,e.style.display="block");const n=document.getElementById("chat-in");n&&(n.value=t.body||"",n.focus(),Q())}else if("del"===d){if(!await m(o("del")+"؟"))return;try{await s.deleteChatMessage(t.id),t.deleted=!0,t.kind="deleted";const e=D.querySelector(`[data-mid="${t.id}"]`);e&&(e.outerHTML=await b(t))}catch(t){l(t.message||String(t),"warn")}}}),setTimeout(()=>document.addEventListener("click",F,{once:!0}),10)};D.addEventListener("contextmenu",t=>{const e=t.target.closest(".chat-row");if(!e||!e.dataset.mid)return;t.preventDefault();const n=k[e.dataset.mid];n&&U(n,t.clientX,t.clientY)});let W=null;D.addEventListener("touchstart",t=>{const e=t.target.closest(".chat-row");if(!e||!e.dataset.mid)return;const n=t.touches[0];W=setTimeout(()=>{const a=k[e.dataset.mid];a&&(t.preventDefault(),U(a,n.clientX,n.clientY))},500)},{passive:!1}),D.addEventListener("touchend",()=>clearTimeout(W)),D.addEventListener("touchmove",()=>clearTimeout(W)),D.addEventListener("click",t=>{const e=t.target.closest(".wa-quote[data-qto]");if(!e)return;const n=D.querySelector(`[data-mid="${e.dataset.qto}"]`);n&&(n.scrollIntoView({block:"center",behavior:"smooth"}),n.classList.add("flash"),setTimeout(()=>n.classList.remove("flash"),900))});const K=a||"group";let Y=null,V=0;try{Y=s.typingChannel(t=>{if(!t||t.u===p||t.t!==K)return;const e=document.getElementById("room-status");e&&(e.textContent=(t.n?t.n+" ":"")+o("typing"),clearTimeout(window.__typTo),window.__typTo=setTimeout(()=>{const t=document.getElementById("room-status");t&&(t.textContent=E)},3500))})}catch(t){Y=null}let J=null;window.__chatEditClear=()=>{J=null;const t=document.getElementById("reply-bar");t&&(t.style.display="none",t.innerHTML="");const e=document.getElementById("chat-in");e&&(e.value="",Q())},window.__forward=t=>{const e=Object.values(I).filter(t=>t.id!==p);d(`<h3>${o("forwardTo")}</h3>\n        <button class="dm-row dm-pick" data-fwd-group="1"><span class="dm-ava">👥</span><span class="dm-main"><span class="dm-name">${o("chatTitle")}</span></span></button>\n        ${e.map(t=>`<button class="dm-row dm-pick" data-fwd-uid="${t.id}"><span class="dm-ava">👤</span><span class="dm-main"><span class="dm-name">${c(t.full_name||"")}</span></span></button>`).join("")}`),document.querySelectorAll("[data-fwd-group],[data-fwd-uid]").forEach(e=>{e.onclick=async()=>{try{const n=e.dataset.fwdGroup?null:await s.getOrCreateThread(e.dataset.fwdUid);if(await s.sendChat(t.kind,t.body,t.audio_path,n,null,!0),r(),l("✓","ok"),n===(a||null)||!n&&!a){const t=await s.listChat(1,a||null);t[0]&&O(t[0])}}catch(t){l(t.message||String(t),"warn")}}})};const X=document.getElementById("rc-act"),Z=document.getElementById("chat-in"),Q=()=>{const t=(Z.value||"").trim().length>0;X.dataset.mode=t?"send":"mic",X.textContent=t?"➤":"🎙️"};Z.addEventListener("input",()=>{Q(),(()=>{const t=Date.now();if(Y&&t-V>3e3){V=t;try{Y.send(K)}catch(t){}}})()}),X.onclick=()=>{"send"===X.dataset.mode?window.__chatSend():window.__chatMic()},Q(),document.getElementById("chat-attach").onclick=t=>{F();const e=document.createElement("div");e.id="msg-menu",e.className="msg-menu attach-menu",e.innerHTML=`<button data-act="photo">📷 ${o("attachPhoto")}</button><button data-act="stk">🌟 ${o("attachSticker")}</button>`;const n=t.target.getBoundingClientRect();e.style.left=Math.min(n.left,innerWidth-190)+"px",e.style.top=Math.max(8,n.top-110)+"px",document.body.appendChild(e),e.querySelectorAll("button").forEach(t=>t.onclick=e=>{e.stopPropagation(),F(),"photo"===t.dataset.act?document.getElementById("chat-img-in").click():window.__chatStickers()}),setTimeout(()=>document.addEventListener("click",F,{once:!0}),10)},window.__chatSend=async()=>{const t=document.getElementById("chat-in"),e=(t.value||"").trim();if(!e)return;if(t.value="",Q(),J){const t=J;window.__chatEditClear();try{await s.editChatMessage(t.id,e),t.body=e,t.edited_at=(new Date).toISOString();const n=D.querySelector(`[data-mid="${t.id}"]`);n&&(n.outerHTML=await b(t))}catch(t){l(t.message||String(t),"warn")}return}const n=H;window.__chatReplyClear();try{const t=await s.sendChat("text",e,null,a||null,n);O(t)}catch(t){l(t.message||String(t),"warn")}},window.__chatImage=()=>document.getElementById("chat-img-in").click(),document.getElementById("chat-img-in").onchange=async t=>{const e=t.target.files&&t.target.files[0];if(t.target.value="",e)try{const t=(e.name.split(".").pop()||"jpg").toLowerCase(),n=await s.uploadChatMedia(e,t,e.type),i=H;window.__chatReplyClear();const o=await s.sendChat("image","",n,a||null,i);O(o)}catch(t){l(t.message||String(t),"warn")}},window.__chatStickers=()=>{window.Stickers.open(s,{t:o,esc:c,toast:l,title:o("stickers"),onPick:async t=>{try{const e="image"===t.type?await s.sendChat("sticker","",t.path,a||null):await s.sendChat("sticker",t.emoji,null,a||null);O(e)}catch(t){l(t.message||String(t),"warn")}}})};let tt=!1;window.__chatEmoji=()=>{const t=document.getElementById("emoji-slot");if(tt)return t.innerHTML="",void(tt=!1);t.innerHTML="",t.appendChild(window.Stickers.emojiPanel(t=>{const e=document.getElementById("chat-in"),n=e.selectionStart||e.value.length,a=e.selectionEnd||e.value.length;e.value=e.value.slice(0,n)+t+e.value.slice(a),e.focus(),e.selectionStart=e.selectionEnd=n+t.length})),tt=!0};let et=null,nt=[];window.__chatMic=async()=>{const t=document.getElementById("rc-act");if(et&&"recording"===et.state)et.stop();else try{const e=await navigator.mediaDevices.getUserMedia({audio:!0});nt=[],et=new MediaRecorder(e),et.ondataavailable=t=>{t.data.size&&nt.push(t.data)},et.onstop=async()=>{if(t.classList.remove("recording"),e.getTracks().forEach(t=>t.stop()),nt.length)try{const t=new Blob(nt,{type:"audio/webm"}),e=await s.uploadVoice(t),n=await s.sendChat("voice","",e,a||null);O(n)}catch(t){l(t.message||String(t),"warn")}},et.start(),t.classList.add("recording"),l(o("recording"),"ok")}catch(t){l(o("micDenied"),"warn")}};let at=null,it={},st=null,ot=!1,ct=0,lt=null,dt=null,rt=null,mt=!1;const pt={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]},ut=()=>{const t=document.getElementById("call-overlay");t&&(mt?s.callParticipants(at).then(t=>{const e=document.getElementById("call-overlay");e&&mt&&(e.innerHTML=`<div class="call-live">\n          <span class="call-dot"></span> <b>${o("callActive",{n:t.length})}</b>\n          <button class="btn btn-ghost btn-sm" onclick="window.__callMute()">${o(ot?"callUnmute":"callMute")}</button>\n          <button class="btn btn-primary btn-sm" onclick="window.__callEnd()">${o("callEnd")}</button>\n        </div>`)}).catch(()=>{}):t.innerHTML="")},vt=t=>{const e=new RTCPeerConnection(pt);return it[t]=e,st.getTracks().forEach(t=>e.addTrack(t,st)),e.onicecandidate=e=>{e.candidate&&s.sendSignal(at,t,"cand",e.candidate.toJSON()).catch(()=>{})},e.ontrack=e=>{let n=document.getElementById("call-aud-"+t);n||(n=document.createElement("audio"),n.id="call-aud-"+t,n.autoplay=!0,document.body.appendChild(n)),n.srcObject=e.streams[0]},e},gt=async t=>{const e=at;if(mt=!1,at=null,clearInterval(lt),clearInterval(dt),Object.values(it).forEach(t=>{try{t.close()}catch(t){}}),it={},document.querySelectorAll('[id^="call-aud-"]').forEach(t=>t.remove()),st&&(st.getTracks().forEach(t=>t.stop()),st=null),ut(),!t&&e)try{await s.leaveCall(e);(await s.callParticipants(e)).length||await s.endCall(e)}catch(t){}},ht=async()=>{if(at)try{const t=await s.fetchSignals(at,ct,p);for(const e of t){ct=Math.max(ct,e.id);const t=e.from_user;try{if("offer"===e.kind){const n=vt(t);await n.setRemoteDescription({type:"offer",sdp:e.payload.sdp});const a=await n.createAnswer();await n.setLocalDescription(a),await s.sendSignal(at,t,"answer",{sdp:a.sdp})}else"answer"===e.kind&&it[t]?await it[t].setRemoteDescription({type:"answer",sdp:e.payload.sdp}):"cand"===e.kind&&it[t]&&await it[t].addIceCandidate(e.payload).catch(()=>{})}catch(t){}}const e=await s.getCall(at);e&&!e.ended||gt(!0)}catch(t){}},yt=()=>{lt=setInterval(ht,1500),dt=setInterval(ut,3e3)},bt=async()=>{try{return st=await navigator.mediaDevices.getUserMedia({audio:!0}),!0}catch(t){return l(o("micDenied"),"warn"),!1}};window.__callStart=async()=>{if(!mt&&await bt())try{const t=await s.startCall();at=t.id,ct=0,mt=!0,await s.joinCall(at),yt(),ut(),l(o("callStarted"),"ok")}catch(t){l(t.message||String(t),"warn"),gt(!0)}},window.__callJoin=async()=>{if(mt)return;let t=null;try{t=await s.getActiveCall()}catch(t){}if(t){if(await bt())try{at=t.id,ct=0,mt=!0;const e=await s.callParticipants(at);await s.joinCall(at);for(const t of e){if(t.user_id===p)continue;const e=vt(t.user_id),n=await e.createOffer();await e.setLocalDescription(n),await s.sendSignal(at,t.user_id,"offer",{sdp:n.sdp})}yt(),ut()}catch(t){l(t.message||String(t),"warn"),gt(!0)}}else l(o("callNone"),"warn")},window.__callMute=()=>{ot=!ot,st&&st.getAudioTracks().forEach(t=>{t.enabled=!ot}),ut()},window.__callEnd=()=>{gt(!1)};const $t=async()=>{if(u&&!mt)try{const t=await s.getActiveCall(),e=document.getElementById("call-banner");if(!e)return;if(t&&t.started_by!==p){if(!(await s.callParticipants(t.id)).some(t=>t.user_id===p))return void(e.querySelector(".call-incoming")||(e.innerHTML=`<div class="call-incoming">📞 ${o("callIncoming")}\n              <button class="btn btn-primary btn-sm" onclick="window.__callJoin()">${o("callJoin")}</button>\n              <button class="btn btn-ghost btn-sm" onclick="this.closest('.call-incoming').remove()">${o("callDismiss")}</button></div>`))}e.innerHTML&&(e.innerHTML="")}catch(t){}};rt=setInterval($t,3e3),$t()},dm:async function t(n,a){const{DB:i,t:s,esc:o,toast:c}=a;let l=[];try{l=await i.listChatHome()}catch(t){c(t.message||String(t),"warn")}const d=a.S.user&&a.S.user.chatPrefs||{},r=new Set(d.pinned||[]),m=Object.assign({},d.muted||{});l=[...l].sort((t,e)=>(r.has(e.id)?1:0)-(r.has(t.id)?1:0));const p=l.map(t=>{const n=t.last?"text"===t.last.kind?t.last.body:"image"===t.last.kind?"📷 "+s("attachPhoto"):"voice"===t.last.kind?"🎙️ "+s("voiceMsg"):"🌟 "+s("stickers"):"",i=r.has(t.id)?' <span class="dm-pin">📌</span>':"",c=m[t.id]?' <span class="dm-mute">🔇</span>':"",l=t.unread?`<span class="unread-badge${m[t.id]?" muted":""}">${t.unread>99?"99+":t.unread}</span>`:"",d=t.avatar?`<span class="dm-ava" data-ava="${o(t.avatar)}">👤</span>`:`<span class="dm-ava">${"group"===t.kind?"👥":"👤"}</span>`,p="dm"===t.kind?`<span class="dm-presence">${o(e(t.lastSeen,s))}</span>`:"",u=t.last?`<span class="dm-time">${o(a.fmtTime(t.last.created_at))}</span>`:"";return`<button class="dm-row" data-kind="${t.kind}" data-id="${o(t.id)}">\n        ${d}\n        <span class="dm-main"><span class="dm-name">${o("group"===t.kind?s("chatTitle"):t.name)}${i}${c}</span><span class="dm-last">${o(String(n).slice(0,60))}</span>${p}</span>\n        <span class="dm-side">${u}${l}</span>\n      </button>`}).join("");n(`\n      <div class="wa-list-head">\n        <div class="wa-head-row">\n          <button class="wa-ios-back" onclick="location.hash='#/sections'" title="${s("back")}">›</button>\n          <span style="flex:1"></span>\n          <button class="dm-ava me-ava" id="me-ava" title="${s("setAvatar")}">👤</button>\n          <button class="icon-btn wa-ios-act" id="dm-starred" title="${s("starredTitle")}">⭐</button>\n          <button class="icon-btn wa-ios-act" id="dm-new" title="${s("newChat")}">✎</button>\n        </div>\n        <div class="wa-list-title">${s("chats")}</div>\n      </div>\n      <div class="dm-list">${p||`<div class="empty-state"><div class="t">${s("dmEmpty")}</div></div>`}</div>\n      <input type="file" id="me-ava-in" accept="image/*" style="display:none">`,"sections",{full:!0}),a.S.user&&a.S.user.avatar&&i.getFileUrl({storage_path:a.S.user.avatar}).then(t=>{const e=document.getElementById("me-ava");e&&(e.innerHTML=`<img src="${t}" alt="">`)}).catch(()=>{}),document.getElementById("me-ava").onclick=()=>document.getElementById("me-ava-in").click(),document.getElementById("me-ava-in").onchange=async t=>{const e=t.target.files&&t.target.files[0];if(t.target.value="",e)try{const t=(e.name.split(".").pop()||"jpg").toLowerCase(),n=await i.uploadChatFile(e,"avatars",t,e.type);await i.setAvatar(n),a.S.user.avatar=n,document.getElementById("me-ava").innerHTML=`<img src="${URL.createObjectURL(e)}" alt="">`,c(s("saved")+" ✓","ok")}catch(t){c(t.message||String(t),"warn")}},document.querySelectorAll(".dm-row").forEach(e=>{e.onclick=()=>{location.hash="group"===e.dataset.kind?"#/room/group":"#/room/"+e.dataset.id};const o=(o,c)=>{const l=e.dataset.id,d=r.has(l),p=!!m[l],u=document.getElementById("msg-menu");u&&u.remove();const v=document.createElement("div");v.id="msg-menu",v.className="msg-menu",v.innerHTML=`<button data-act="pin">${d?"📌 "+s("unpin"):"📌 "+s("pin")}</button><button data-act="mute">${p?"🔔 "+s("unmute"):"🔇 "+s("mute")}</button>`,v.style.left=Math.min(o,innerWidth-180)+"px",v.style.top=Math.min(c,innerHeight-160)+"px",document.body.appendChild(v),v.querySelectorAll("button").forEach(e=>e.onclick=async s=>{s.stopPropagation(),v.remove(),"pin"===e.dataset.act?r.has(l)?r.delete(l):r.add(l):m[l]?delete m[l]:m[l]=!0,await(async()=>{const t=Object.assign({},a.S.user&&a.S.user.chatPrefs||{},{pinned:[...r],muted:m});a.S.user.chatPrefs=t;try{await i.setChatPrefs(t)}catch(t){}})(),t(n,a)}),setTimeout(()=>document.addEventListener("click",()=>v.remove(),{once:!0}),10)};e.addEventListener("contextmenu",t=>{t.preventDefault(),o(t.clientX,t.clientY)});let c=null;e.addEventListener("touchstart",t=>{const e=t.touches[0];c=setTimeout(()=>{t.preventDefault(),o(e.clientX,e.clientY)},500)},{passive:!1}),e.addEventListener("touchend",()=>clearTimeout(c)),e.addEventListener("touchmove",()=>clearTimeout(c))}),document.getElementById("dm-starred").onclick=async()=>{let t=[];try{t=await i.listStarred()}catch(t){}const e=t.filter(t=>!t.deleted).map(t=>{const e="text"===t.kind?t.body:"image"===t.kind?"📷 "+s("attachPhoto"):"voice"===t.kind?"🎙️ "+s("voiceMsg"):"🌟 "+s("stickers");return`<button class="dm-row star-jump" data-tid="${t.thread_id||"group"}"><span class="dm-ava">⭐</span><span class="dm-main"><span class="dm-name">${o(t.sender_name||"")}</span><span class="dm-last">${o(String(e||"").slice(0,60))}</span></span></button>`}).join("")||`<div class="empty-state"><div class="t">${s("dmEmpty")}</div></div>`;a.openModal(`<h3>${s("starredTitle")}</h3>`+e),document.querySelectorAll(".star-jump").forEach(t=>{t.onclick=()=>{a.closeModal(),location.hash="group"===t.dataset.tid?"#/room/group":"#/room/"+t.dataset.tid}})},l.forEach(async t=>{if(t.avatar)try{const e=await i.getFileUrl({storage_path:t.avatar}),n=document.querySelector(`.dm-row[data-id="${t.id}"] .dm-ava`);n&&(n.innerHTML=`<img src="${e}" alt="">`)}catch(t){}}),document.getElementById("dm-new").onclick=async()=>{try{const t=(await i.listMembers()).filter(t=>t.id!==a.S.user.id);if(!t.length)return void c(s("dmEmpty"),"warn");a.openModal(`<h3>${s("dmPick")}</h3>`+t.map(t=>`<button class="dm-row dm-pick" data-uid="${t.id}"><span class="dm-ava">👤</span><span class="dm-main"><span class="dm-name">${o(t.full_name)}</span></span></button>`).join("")),document.querySelectorAll(".dm-pick").forEach(t=>{t.onclick=async()=>{try{const e=await i.getOrCreateThread(t.dataset.uid);a.closeModal(),location.hash="#/room/"+e}catch(t){c(t.message||String(t),"warn")}}})}catch(t){c(t.message||String(t),"warn")}}},calendar:async function t(e,n){const{DB:a,t:i,esc:s,toast:o}=n,c=new Date,l=c.getFullYear(),d=c.getMonth(),r=c.toLocaleDateString("ar"===n.T.lang?"ar-EG":"en-GB",{month:"long",year:"numeric"}),[m,p,u]=await Promise.all([a.listAppointments(),a.listRecurring().catch(()=>[]),n.loadCompanies()]),v=t=>{const e=u.find(e=>e.id===t);return e?e.name:""},g=new Date(l,d+1,0).getDate(),h=new Date(l,d,1).getDay(),y={},b=(t,e)=>{(y[t]=y[t]||[]).push(e)};for(const t of m){const e=new Date(t.appt_date+"T00:00:00");e.getFullYear()===l&&e.getMonth()===d&&b(e.getDate(),`<div class="cal-ev cal-appt">📌 ${s(t.title)}</div>`)}for(const t of p)t.day_of_month<=g&&b(t.day_of_month,`<div class="cal-ev cal-rec">🔁 ${s(t.title)}${t.company_id?" · "+s(v(t.company_id)):""}</div>`);const $=[];for(let t=0;t<h;t++)$.push('<div class="cal-day cal-pad"></div>');for(let t=1;t<=g;t++){const e=t===c.getDate();$.push(`<div class="cal-day${e?" cal-today":""}"><div class="cal-num">${t}</div>${(y[t]||[]).join("")}</div>`)}e(`\n      <div class="section-title"><span class="st-ico">📅</span> ${i("calTitle")} — ${r}\n        <button class="btn btn-sm btn-primary" id="rec-add">${i("addRecurring")}</button></div>\n      <div class="cal-grid">${$.join("")}</div>\n      <div class="section-title"><span class="st-ico">🔁</span> ${i("recurringDocs")}</div>\n      <div class="file-list">${p.length?p.map(t=>`\n        <div class="reminder-row">\n          <div class="rem-ico">🔁</div>\n          <div><div class="rem-title">${s(t.title)}</div><div class="rem-date">${i("recDay")} ${t.day_of_month}${t.company_id?" · "+s(v(t.company_id)):" · "+i("recAll")}</div></div>\n          <div class="actions"><button class="icon-btn danger" data-rec-del="${t.id}" title="${i("del")}">🗑</button></div>\n        </div>`).join(""):`<div class="empty-state"><div class="t">${i("noAppts")}</div></div>`}</div>`,"sections"),document.getElementById("rec-add").onclick=()=>{n.openModal(`<h3>${i("addRecurring")}</h3>\n        <div class="field"><label>${i("recTitle")}</label><input id="rc-title" class="input" type="text"></div>\n        <div class="field"><label>${i("recDay")}</label><input id="rc-day" class="input" type="number" min="1" max="28" value="1"></div>\n        <div class="field"><label>${i("recCompany")}</label><select id="rc-comp" class="input">\n          <option value="">${i("recAll")}</option>\n          ${u.map(t=>`<option value="${t.id}">${s(t.name)}</option>`).join("")}\n        </select></div>\n        <div class="modal-actions"><button class="btn btn-primary" id="rc-save">${i("save")}</button>\n        <button class="btn btn-ghost" id="rc-cancel">${i("cancel")}</button></div>`),document.getElementById("rc-cancel").onclick=n.closeModal,document.getElementById("rc-save").onclick=async()=>{const s=document.getElementById("rc-title").value.trim(),c=Math.min(28,Math.max(1,+document.getElementById("rc-day").value||1)),l=document.getElementById("rc-comp").value||null;s?(await a.addRecurring(l,s,c,""),n.closeModal(),o(i("saved"),"ok"),t(e,n)):o(i("fillAll"),"warn")}},document.querySelectorAll("[data-rec-del]").forEach(i=>i.onclick=async()=>{await a.delRecurring(i.dataset.recDel),o("🗑","ok"),t(e,n)})},compare:async function(t,e){const{DB:n,E:a,t:i,esc:s}=e,o=await e.loadCompanies(),c=await n.listFiles({}),l=location.hash.split("/"),d=l[2]||o[0]&&o[0].id||"",r=l[3]||o[1]&&o[1].id||"",m=t=>{const e=o.find(e=>e.id===t);if(!e)return'<div class="empty-state"><div class="t">?</div></div>';const n=a.companyCompleteness(t,c),l=c.filter(e=>e.company_id===t&&!e.deleted_at),d=t=>`<div class="cmp-line"><span>${i(t)}</span><b>${l.filter(e=>e.section===t).length}</b></div>`,r=n.founding.missing.length+n.tax.missing.length+n.audit.missing.length;return`<div class="cmp-card">\n        <div class="cmp-name">🗂️ ${s(e.name)}</div>\n        <div class="cmp-big">${n.pct}%</div>\n        <div class="cmp-sub">${i("completeness")}</div>\n        ${d("founding")}${d("tax")}${d("audit")}\n        <div class="cmp-line"><span>${i("missingDocs")}</span><b>${r}</b></div>\n        <div class="cmp-line"><span>${i("filesCount",{n:l.length})}</span></div>\n      </div>`};t(`\n      <div class="section-title"><span class="st-ico">⚖️</span> ${i("compareTitle")}</div>\n      <div class="cmp-picks">\n        <select class="input" id="cmp-a">${o.map(t=>`<option value="${t.id}" ${t.id===d?"selected":""}>${s(t.name)}</option>`).join("")}</select>\n        <select class="input" id="cmp-b">${o.map(t=>`<option value="${t.id}" ${t.id===r?"selected":""}>${s(t.name)}</option>`).join("")}</select>\n      </div>\n      <div class="cmp-grid">${m(d)}${m(r)}</div>`,"sections");const p=()=>{location.hash="#/compare/"+document.getElementById("cmp-a").value+"/"+document.getElementById("cmp-b").value};document.getElementById("cmp-a").onchange=p,document.getElementById("cmp-b").onchange=p},closing:async function(t,e){const{DB:n,E:a,t:i,esc:s}=e,o=await e.loadCompanies(),c=await n.listFiles({}),l=new Date,d=l.toISOString().slice(0,7),r=l.toLocaleDateString("ar"===e.T.lang?"ar-EG":"en-GB",{month:"long",year:"numeric"});t(`\n      <div class="section-title"><span class="st-ico">🧾</span> ${i("closingTitle")} — ${r}</div>\n      <p class="call-note">${i("closingSub")}</p>\n      ${o.length?`<div class="cmp-grid">${o.map(t=>{const e=c.filter(e=>e.company_id===t.id&&!e.deleted_at),n=e.filter(t=>(t.created_at||"").slice(0,7)===d),o=Object.keys(a.SECTIONS).map(t=>{const a=e.filter(e=>e.section===t),i=n.filter(e=>e.section===t);return{sec:t,total:a.length,month:i.length}}),l=o.filter(t=>t.month>0).length;return`<div class="cmp-card">\n        <div class="cmp-name">🗂️ ${s(t.name)}</div>\n        ${o.map(t=>`<div class="cmp-line"><span>${a.SECTIONS[t.sec].icon} ${i(t.sec)}</span>\n          <b>${t.month>0?"✅ "+i("closingGot",{n:t.month}):"⬜ "+i("closingNone")}</b></div>`).join("")}\n        <div class="progress" style="margin-top:10px"><div style="width:${Math.round(l/o.length*100)}%"></div></div>\n      </div>`}).join("")}</div>`:`<div class="empty-state"><div class="t">${i("noAppts")}</div></div>`}\n      <div class="section-title"><span class="st-ico">📊</span> ${i("invSumTitle")}</div>\n      <p class="call-note">${i("invSumSub")}</p>\n      ${o.length?`<div class="field" style="max-width:320px"><select id="inv-comp" class="input"><option value="">${i("invPick")}</option>${o.map(t=>`<option value="${t.id}">${s(t.name)}</option>`).join("")}</select></div><div id="inv-out"></div>`:""}`,"sections");const m=/(فاتور|invoice|مبيعات|مشتريات|بيع|شراء|sales|purchas)/i,p=t=>t.toLocaleString("ar"===e.T.lang?"ar-EG":"en-GB"),u=async t=>{const a=document.getElementById("inv-out");if(!a)return;if(!t)return void(a.innerHTML="");const o=c.filter(e=>e.company_id===t&&!e.deleted_at&&(e.created_at||"").slice(0,7)===d&&m.test(e.file_name));if(!o.length)return void(a.innerHTML=`<div class="empty-state"><div class="t">${i("invNone")}</div></div>`);a.innerHTML='<div class="empty-state"><div class="big">⏳</div></div>';let l=!1;const r={};try{const t="صنف كل ملف: مبيعات أو مشتريات أو أخرى، واستخرج المبلغ لو مكتوب في الاسم. اكتب سطرًا لكل ملف بالشكل: رقم|sales|purch|other|المبلغ أو - بدون أي شرح.",e=o.map((t,e)=>e+1+". "+t.file_name).join("\n");(await Promise.race([window.Groq.chat(n,[{role:"system",content:t},{role:"user",content:e}],{maxTokens:500}),new Promise((t,e)=>setTimeout(()=>e(new Error("T")),12e3))])).split("\n").forEach(t=>{const e=t.match(/(\d+)\s*\|\s*(sales|purch|other)\s*\|\s*([\d.]+|-)/i);e&&(r[+e[1]]={kind:"purch"===e[2].toLowerCase()?"purch":"sales"===e[2].toLowerCase()?"sales":"other",amount:"-"===e[3]?null:+e[3]})})}catch(t){l=!0}const u=o.map((t,e)=>{const n=t.meta||{},a=r[e+1]||{},i=n.inv_kind||a.kind||(s=t.file_name,/(مبيعات|بيع|sales)/i.test(s)?"sales":/(مشتريات|شراء|purchas)/i.test(s)?"purch":"other");var s;const o=null!=n.inv_amount?n.inv_amount:null!=a.amount?a.amount:(t=>{const e=t.replace(/[,٬]/g,"").match(/(\d+(?:\.\d+)?)/g);if(!e)return null;const n=e.map(Number).filter(t=>t>=10);return n.length?Math.max.apply(null,n):null})(t.file_name);return{f:t,kind:i,amount:o}}),v=()=>{const t=t=>u.filter(e=>e.kind===t&&null!=e.amount&&""!==e.amount).reduce((t,e)=>t+(+e.amount||0),0);a.innerHTML=`${l?`<div class="secure-note" style="margin-bottom:8px">⚠️ ${i("invAiFail")}</div>`:""}\n        <div class="cmp-grid" style="margin-bottom:10px">\n          <div class="cmp-card"><div class="cmp-name">📈 ${i("invSales")}</div><div style="font-size:1.4rem;font-weight:800;color:var(--green,#16a34a)">${p(t("sales"))}</div></div>\n          <div class="cmp-card"><div class="cmp-name">📉 ${i("invPurch")}</div><div style="font-size:1.4rem;font-weight:800;color:#dc2626">${p(t("purch"))}</div></div>\n        </div>\n        <div class="file-list">\n        ${u.map((t,e)=>`<div class="reminder-row">\n          <div class="rem-ico">🧾</div>\n          <div><div class="rem-title" style="cursor:pointer;text-decoration:underline" data-inv-open="${e}">${s(t.f.file_name)}</div></div>\n          <select class="input" style="width:auto;padding:6px 10px;font-size:.8rem" data-inv-kind="${e}">\n            <option value="sales"${"sales"===t.kind?" selected":""}>${i("invSalesOne")}</option>\n            <option value="purch"${"purch"===t.kind?" selected":""}>${i("invPurchOne")}</option>\n            <option value="other"${"other"===t.kind?" selected":""}>${i("invOther")}</option>\n          </select>\n          <input class="input" style="width:110px;padding:6px 10px;font-size:.8rem" type="number" min="0" step="any" placeholder="${i("invAmountPh")}" value="${null!=t.amount?t.amount:""}" data-inv-amt="${e}">\n        </div>`).join("")}\n        </div>\n        <div class="call-note" style="margin-top:8px">${i("invNote")}</div>`,document.querySelectorAll("[data-inv-kind]").forEach(t=>t.onchange=()=>{const e=u[+t.dataset.invKind];e.kind=t.value,n.setFileMeta(e.f.id,{meta:{...e.f.meta||{},inv_kind:e.kind,inv_amount:e.amount}}).catch(()=>{}),v()}),document.querySelectorAll("[data-inv-amt]").forEach(t=>t.onchange=()=>{const e=u[+t.dataset.invAmt];e.amount=""===t.value?null:+t.value,n.setFileMeta(e.f.id,{meta:{...e.f.meta||{},inv_kind:e.kind,inv_amount:e.amount}}).catch(()=>{}),v()}),document.querySelectorAll("[data-inv-open]").forEach(t=>t.onclick=async()=>{const a=u[+t.dataset.invOpen];try{const t=await n.getFileUrl(a.f);window.open(t,"_blank")}catch(t){e.toast(t.message||String(t),"warn")}})};v()},v=document.getElementById("inv-comp");v&&(v.onchange=()=>u(v.value))},notifications:async function t(e,n){const{DB:a,t:i,esc:s,toast:o}=n,c=await a.listNotifications(80),l={upload:"⬆",approval_req:"✅",approval_done:"📋",info:"🔔"};e(`\n      <div class="section-title"><span class="st-ico">🔔</span> ${i("notifTitle")}\n        <button class="btn btn-sm btn-ghost" id="nt-all">${i("markAllRead")}</button></div>\n      ${c.length?`<div class="file-list">${c.map(t=>`\n        <div class="reminder-row ${t.is_read?"":"notif-unread"}" data-nt="${t.id}" data-link="${s(t.link||"")}">\n          <div class="rem-ico">${l[t.kind]||"🔔"}</div>\n          <div><div class="rem-title">${s(t.title)}</div><div class="rem-date">${t.body?s(t.body)+" · ":""}${n.fmtDate(t.created_at)}</div></div>\n        </div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${i("notifEmpty")}</div></div>`}`,"sections"),document.getElementById("nt-all").onclick=async()=>{await a.markAllRead(),t(e,n)},document.querySelectorAll("[data-nt]").forEach(i=>i.onclick=async()=>{try{await a.markRead(i.dataset.nt)}catch(t){}i.dataset.link?location.hash=i.dataset.link:t(e,n)})},work:async function t(e,n){const{DB:a,E:i,t:s,esc:o,toast:c}=n,[l,d,r,m]=await Promise.all([n.loadCompanies(),a.listFiles({}),a.listTasks().catch(()=>[]),a.listRecurring().catch(()=>[])]),p=new Date,u=p.toISOString().slice(0,7),v=d.filter(t=>!t.deleted_at),g=t=>{const e=l.find(e=>e.id===t);return e?e.name:""},h=[];for(const t of m){const e=t.company_id?g(t.company_id):"";!v.some(e=>(e.created_at||"").slice(0,7)===u&&(!t.company_id||e.company_id===t.company_id)&&(i.norm(e.file_name).includes(i.norm(t.title).slice(0,8))||i.norm(t.title).includes(i.norm(e.file_name).slice(0,8))))&&t.day_of_month>=p.getDate()-3&&h.push({icon:"🔁",text:`${t.title}${e?" — "+e:""}`,why:`${s("recDay")} ${t.day_of_month}`})}for(const t of v){const e=t.meta&&t.meta.extracted;if(e&&e.dates)for(const n of e.dates){const e=n.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(!e)continue;let a=+e[3];a<100&&(a+=2e3);const i=Math.ceil((new Date(a,+e[2]-1,+e[1])-p)/864e5);if(i>=0&&i<=30){h.push({icon:"⏰",text:t.file_name,why:s("daysLeft",{n:i})});break}}}const y=new Set(r.filter(t=>"open"===t.status).map(t=>i.norm(t.title))),b=[];for(const t of l){const e=i.companyCompleteness(t.id,d);for(const n of Object.keys(i.SECTIONS))for(const a of e[n].missing.slice(0,6)){const e=`${a} — ${t.name}`;y.has(i.norm(e))||b.push({cid:t.id,title:e,sec:n})}}const $=[];for(const t of v)(t.size_bytes||0)>0&&(t.size_bytes||0)<15360?$.push({f:t,issue:s("qTiny")}):((t.mime_type||"").includes("pdf")||t.file_name.toLowerCase().endsWith(".pdf"))&&t.meta&&void 0!==t.meta.text_head&&!(t.meta.text_head||"").trim()&&$.push({f:t,issue:s("qScan")});const f=[];for(const t of l){const e=new Map;for(const n of v.filter(e=>e.company_id===t.id)){const t=n.meta&&n.meta.extracted;if(t&&t.taxNos)for(const a of t.taxNos){const t=i.normDigits(a);t&&e.set(t,n.file_name)}}e.size>1&&f.push({text:t.name,issue:s("cTaxConflict",{n:e.size})})}for(const t of v){const e=t.meta&&t.meta.extracted;if(e&&e.dates)for(const n of e.dates){const e=n.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(!e)continue;let a=+e[3];a<100&&(a+=2e3);if(new Date(a,+e[2]-1,+e[1])-p>31968e6){f.push({text:t.file_name,issue:s("cFutureDate",{d:n})});break}}}const w=r.filter(t=>"open"===t.status),k=r.filter(t=>"done"===t.status);e(`\n      <div class="section-title"><span class="st-ico">🧠</span> ${s("workTitle")}\n        <button class="btn btn-sm btn-ghost" id="wk-sample">${s("sampleBtn")}</button></div>\n      <div class="section-title" style="margin-top:6px"><span class="st-ico">🔮</span> ${s("predictedTitle")}</div>\n      ${h.length?`<div class="file-list">${h.slice(0,10).map(t=>`\n        <div class="reminder-row"><div class="rem-ico">${t.icon}</div>\n        <div><div class="rem-title">${o(t.text)}</div><div class="rem-date">${o(t.why)}</div></div></div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${s("noIssues")} ✓</div></div>`}\n      <div class="section-title"><span class="st-ico">🪄</span> ${s("suggestedTasks")}</div>\n      ${b.length?`<div class="file-list">${b.slice(0,12).map((t,e)=>`\n        <div class="reminder-row"><div class="rem-ico">📄</div>\n        <div><div class="rem-title">${o(t.title)}</div><div class="rem-date">${s(t.sec)}</div></div>\n        <div class="actions"><button class="btn btn-sm btn-primary" data-sug="${e}">${s("acceptTask")}</button></div></div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${s("noIssues")} ✓</div></div>`}\n      <div class="section-title"><span class="st-ico">✅</span> ${s("openTasks")} (${w.length})</div>\n      ${w.length?`<div class="file-list">${w.map(t=>`\n        <div class="reminder-row"><div class="rem-ico">${"auto"===t.source?"🪄":"📌"}</div>\n        <div><div class="rem-title">${o(t.title)}</div><div class="rem-date">${t.company_id?o(g(t.company_id))+" · ":""}${n.fmtDate(t.created_at)}</div></div>\n        <div class="actions">\n          <button class="icon-btn" data-done="${t.id}" title="${s("taskDone")}">✔️</button>\n          <button class="icon-btn danger" data-tdel="${t.id}" title="${s("del")}">🗑</button>\n        </div></div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${s("noIssues")}</div></div>`}\n      ${k.length?`<details class="trash-zone"><summary>${s("doneTasks")} (${k.length})</summary>\n        <div class="file-list">${k.slice(0,20).map(t=>`<div class="reminder-row" style="opacity:.6"><div class="rem-ico">✔️</div>\n        <div><div class="rem-title" style="text-decoration:line-through">${o(t.title)}</div></div></div>`).join("")}</div></details>`:""}\n      <div class="section-title"><span class="st-ico">🔍</span> ${s("qualityTitle")} (${$.length})</div>\n      ${$.length?`<div class="file-list">${$.slice(0,10).map(t=>`\n        <div class="reminder-row"><div class="rem-ico">⚠️</div>\n        <div><div class="rem-title">${o(t.f.file_name)}</div><div class="rem-date">${t.issue} · ${o(g(t.f.company_id))}</div></div></div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${s("noIssues")} ✓</div></div>`}\n      <div class="section-title"><span class="st-ico">🧭</span> ${s("consistTitle")} (${f.length})</div>\n      ${f.length?`<div class="file-list">${f.slice(0,10).map(t=>`\n        <div class="reminder-row"><div class="rem-ico">🧭</div>\n        <div><div class="rem-title">${o(t.text)}</div><div class="rem-date">${t.issue}</div></div></div>`).join("")}</div>`:`<div class="empty-state"><div class="t">${s("noIssues")} ✓</div></div>`}`,"sections"),document.getElementById("wk-sample").onclick=()=>{if(!v.length)return void c(s("noFiles"),"warn");const t=v.slice(),e=[];for(;e.length<Math.min(5,t.length);)e.push(t.splice(Math.floor(Math.random()*t.length),1)[0]);n.openModal(`<h3>🎲 ${s("sampleTitle")}</h3>\n        <div class="file-list">${e.map(t=>`<div class="reminder-row"><div class="rem-ico">📄</div>\n          <div><div class="rem-title">${o(t.file_name)}</div><div class="rem-date">${o(g(t.company_id))} · ${s(t.section)} · ${n.fmtDate(t.created_at)}</div></div></div>`).join("")}</div>\n        <div class="modal-actions"><button class="btn btn-ghost" id="smp-close">${s("close")}</button></div>`),document.getElementById("smp-close").onclick=n.closeModal},document.querySelectorAll("[data-sug]").forEach(i=>i.onclick=async()=>{const s=b[+i.dataset.sug];try{await a.addTask(s.cid,s.title,"auto"),c("✓","ok"),t(e,n)}catch(t){c(t.message||String(t),"warn")}}),document.querySelectorAll("[data-done]").forEach(i=>i.onclick=async()=>{try{await a.setTaskStatus(i.dataset.done,"done"),c("✓","ok"),t(e,n)}catch(t){c(t.message||String(t),"warn")}}),document.querySelectorAll("[data-tdel]").forEach(i=>i.onclick=async()=>{try{await a.delTask(i.dataset.tdel),c("🗑","ok"),t(e,n)}catch(t){c(t.message||String(t),"warn")}})},signupData:function t(e,n){const a=n.t,i=n.esc,s=n.DB,o=n.S;(async()=>{let c=[],l=[];try{c=await s.listSignupData()}catch(t){c=[]}if("admin"===o.user.role)try{l=await s.listIdViewLogs()}catch(t){l=[]}e(`\n        <div class="section-title"><span class="st-ico">🪪</span> ${a("signdataTitle")} (${c.length})</div>\n        <div class="file-list">${c.length?c.map(t=>`\n          <div class="user-row">\n            <div class="info"><div class="nm">${i(t.full_name||"-")}</div><div class="em">${i(t.email||"")} · ${i(t.phone||"-")} · ${n.fmtDate(t.created_at)}</div></div>\n            <div class="actions"><button class="btn btn-sm btn-primary" data-view-id="${t.user_id}" data-path="${i(t.national_id_path||"")}">${a("idViewBtn")}</button></div>\n          </div>`).join(""):`<div class="empty-state"><div class="t">${a("signdataEmpty")}</div></div>`}</div>\n        ${"admin"===o.user.role?`<div class="section-title"><span class="st-ico">🧾</span> ${a("idViewsLog")} (${l.length})</div>\n        <div class="file-list">${l.length?l.map(t=>`\n          <div class="user-row"><div class="info"><div class="nm">${i(t.viewer_name||"-")}</div><div class="em">${n.fmtDate(t.viewed_at)}</div></div></div>`).join(""):'<div class="empty-state"><div class="t">✓</div></div>'}</div>`:""}\n      `,"employees"),document.querySelectorAll("[data-view-id]").forEach(i=>i.onclick=async()=>{try{const c=await s.viewNationalId(i.dataset.viewId,i.dataset.path),l=await fetch(c);if(!l.ok)throw new Error("fetch "+l.status);const d=await l.blob(),r=URL.createObjectURL(d),m=o.user&&(o.user.name||o.user.email)||"",p=new Date,u=`${m} · ${p.toLocaleString("en-GB")} · ${a("idWmTxt")}`,v=await new Promise((t,e)=>{const n=new Image;n.onload=()=>t(n),n.onerror=e,n.src=r}),g=720,h=Math.min(1,g/v.width),y=Math.round(v.width*h),b=Math.round(v.height*h),$=document.createElement("canvas");$.width=y,$.height=b;const f=$.getContext("2d");f.drawImage(v,0,0,y,b),f.save(),f.globalAlpha=.28,f.fillStyle="#0f172a",f.font=Math.max(14,Math.round(y/34))+"px sans-serif",f.translate(y/2,b/2),f.rotate(-Math.PI/6);const w=Math.max(56,Math.round(b/7));for(let t=-b;t<=b;t+=w)f.fillText(u,-y,t),f.fillText(u,0,t+Math.round(w/2));f.restore();try{const t=qrcode(0,"M");t.addData(`KHAZNA-ID-VIEW|${m}|${p.toISOString()}|${a("idWmTxt")}`),t.make();const e=await new Promise((e,n)=>{const a=new Image;a.onload=()=>e(a),a.onerror=n,a.src=t.createDataURL(4,2)}),n=Math.max(72,Math.round(y/5));f.globalAlpha=.92,f.fillStyle="#ffffff",f.fillRect(y-n-12,b-n-12,n+8,n+8),f.drawImage(e,y-n-8,b-n-8,n,n),f.globalAlpha=1}catch(t){}URL.revokeObjectURL(r),$.style.maxWidth="100%",$.style.borderRadius="12px",$.oncontextmenu=t=>(t.preventDefault(),!1),$.ondragstart=()=>!1,n.openModal(`<h3>🪪 ${a("idPhotoLabel")}</h3><div class="wm-wrap" id="id-cv-wrap"></div>\n            <div style="font-size:.82rem;color:#64748b;margin-top:6px">${a("idWmNote")}</div>\n            <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${a("close")}</button></div>`,!0);const k=document.getElementById("id-cv-wrap");k&&k.appendChild($),"admin"===o.user.role&&setTimeout(()=>t(e,n),800)}catch(t){n.toast(t.message||String(t),"warn")}})})()},access:function(t,e){const n=e.t,a=e.esc,i=e.DB,s=e.S.user&&e.S.user.role||"user",o=n("allCompanies"),c={admin:["accessL1","accessL2","accessL3"],assistant:["accessA1","accessA2"],user:["accessU1","accessU2"]}[s]||[];t(`\n      <div class="section-title"><span class="st-ico">🔑</span> ${n("accessTitle")}</div>\n      <div class="notes-box">\n        <div style="margin-bottom:8px"><b>${n("accessYourRole")}:</b> ${a(n("admin"===s?"adminRole":"assistant"===s?"assistantRole":"userRole"))}</div>\n        <ul style="margin:0 18px;line-height:2">${c.map(t=>`<li>${a(n(t,{company:o}))}</li>`).join("")}</ul>\n      </div>\n      ${"user"===s?`<div style="margin-top:12px"><button class="btn btn-primary" id="ac-req2">${n("accessReq")}</button></div>`:""}\n    `,"account");const l=document.getElementById("ac-req2");l&&(l.onclick=async()=>{const t=e.S.user&&(e.S.user.name||e.S.user.email)||"";try{await i.notifyAdmins(n("accessReqTitle"),n("accessReqBody",{name:t,company:o})),e.toast("📨 ✓","ok")}catch(a){try{await i.logActivity(n("accessReqBody",{name:t,company:o}),""),e.toast("📨 ✓","ok")}catch(t){e.toast(t.message||String(t),"warn")}}})},search:async function(t,e,n){const{DB:a,t:i,esc:s}=e;t(`\n      <div class="section-title"><span class="st-ico">🔍</span> ${i("searchTitle")}</div>\n      <div class="field"><input class="input" id="g-search" placeholder="${i("searchPh2")}" value="${s(n||"")}" autofocus></div>\n      <div id="g-out"></div>`,"sections");const o=document.getElementById("g-search"),c=document.getElementById("g-out");let l=null,d=0;const r=async()=>{const t=o.value.trim(),n=++d;if(t.length<2)return void(c.innerHTML=`<div class="empty-state"><div class="t">${i("searchMin")}</div></div>`);c.innerHTML='<div class="empty-state"><div class="big">⏳</div></div>';let l=null;try{l=await a.searchFiles(t)}catch(t){l=null}if(n!==d)return;if(null===l)return void(c.innerHTML=`<div class="empty-state"><div class="t">${i("searchErr")}</div></div>`);const r=await e.loadCompanies().catch(()=>[]);if(n!==d)return;const m={};(r||[]).forEach(t=>{m[t.id]=t.name});const p=t.toLowerCase();c.innerHTML=l.length?`<div class="file-list">${l.map(t=>{const n=e.fileIcon(t.mime_type,t.file_name),a=(t.file_name||"").toLowerCase().includes(p);return`<div class="file-row" data-go="#/doc/${t.id}" style="cursor:pointer">\n          <div class="file-ico ${n.c}">${n.i}</div>\n          <div style="min-width:0">\n            <div class="file-name">${s(t.file_name)} ${a?"":`<span class="badge badge-suggest">${i("searchInContent")}</span>`}</div>\n            <div class="file-meta">${s(m[t.company_id]||"")} · ${i(t.section)} · ${e.fmtSize(t.size_bytes)} · ${e.fmtDate(t.created_at)}</div>\n            ${(t=>{const e=t.content_text||"",n=e.toLowerCase().indexOf(p);if(n<0)return"";const a=Math.max(0,n-45),i=Math.min(e.length,n+p.length+75);return`<div class="file-meta" style="white-space:normal;line-height:1.7">…${s(e.slice(a,n))}<mark>${s(e.slice(n,n+p.length))}</mark>${s(e.slice(n+p.length,i))}…</div>`})(t)}\n          </div>\n        </div>`}).join("")}</div>`:`<div class="empty-state"><div class="big">🔍</div><div class="t">${i("searchNoRes")}</div></div>`,e.bindGo()};o.oninput=()=>{clearTimeout(l),l=setTimeout(r,350)},o.onkeydown=t=>{"Enter"===t.key&&(clearTimeout(l),r())},(n||"").trim().length>=2&&r()},requests:async function t(e,n){const{DB:a,t:i,esc:s,toast:o}=n,c=n.S.user,l=c&&("admin"===c.role||"assistant"===c.role),[d,r]=await Promise.all([a.listDocRequests().catch(()=>[]),n.loadCompanies().catch(()=>[])]),m={};(r||[]).forEach(t=>{m[t.id]=t.name});let p=[];if(l)try{p=await a.listMembers()}catch(t){p=[]}const u=(d||[]).filter(t=>t.requested_from===c.id&&"pending"===t.status),v=(t,e)=>{return`\n      <div class="notes-box" style="margin-bottom:10px">\n        <div><b>📄 ${s(t.title)}</b> ${a=t.status,"fulfilled"===a?`<span class="badge badge-approved">${i("reqFulfilled")}</span>`:"cancelled"===a?`<span class="badge badge-rejected">${i("reqCancelled")}</span>`:`<span class="badge badge-pending">${i("reqPending")}</span>`}\n          <div class="file-meta" style="margin-top:4px">${s(m[t.company_id]||"")} · ${i("reqFrom")} ${s(t.requested_by_name||"")} · ${n.fmtDate(t.created_at)}</div>\n          ${t.note?`<div class="file-meta">${s(t.note)}</div>`:""}\n        </div>\n        ${e?`<div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">\n          <select class="input" id="rq-sec-${t.id}" style="max-width:150px">\n            <option value="founding">${i("founding")}</option><option value="tax" selected>${i("tax")}</option><option value="audit">${i("audit")}</option>\n          </select>\n          <button class="btn btn-sm btn-primary" id="rq-up-${t.id}">📤 ${i("reqUpload")}</button>\n        </div>`:""}\n        ${l&&"pending"===t.status?`<div style="margin-top:8px"><button class="btn btn-sm btn-ghost" id="rq-cancel-${t.id}">${i("reqCancel")}</button></div>`:""}\n      </div>`;var a};e(`\n      <div class="section-title"><span class="st-ico">📄</span> ${i("reqTitle")}</div>\n      ${l?`<div style="margin-bottom:14px"><button class="btn btn-primary btn-sm" id="rq-new">＋ ${i("reqNew")}</button></div>`:""}\n      ${u.length?`<div class="section-title" style="font-size:.95rem"><span class="st-ico">📥</span> ${i("reqMine")}</div>${u.map(t=>v(t,!0)).join("")}`:""}\n      ${l?`<div class="section-title" style="font-size:.95rem"><span class="st-ico">📋</span> ${i("reqAll")}</div>\n        ${(d||[]).length?d.map(t=>v(t,!1)).join(""):`<div class="empty-state"><div class="t">${i("reqNone")}</div></div>`}`:u.length?"":`<div class="empty-state"><div class="big">📄</div><div class="t">${i("reqNone")}</div></div>`}\n      <input type="file" id="rq-file" style="display:none">`,"sections");const g=document.getElementById("rq-file");let h=null;u.forEach(t=>{const e=document.getElementById("rq-up-"+t.id);e&&(e.onclick=()=>{h=t,g.value="",g.click()})}),g.onchange=async()=>{const s=h;if(!s||!g.files||!g.files[0])return;const c=document.getElementById("rq-sec-"+s.id),l=c?c.value:"tax",d=g.files[0];try{o("⏳","ok");const c=await a.uploadFile(d,{companyId:s.company_id,section:l,fileName:d.name});await a.fulfillDocRequest(s.id,c.id);try{await a.logActivity(i("reqDoneLog",{title:s.title}),d.name)}catch(t){}o(i("reqDone"),"ok"),t(e,n)}catch(t){o(t.message||String(t),"err")}},(d||[]).forEach(s=>{const c=document.getElementById("rq-cancel-"+s.id);c&&(c.onclick=async()=>{if(await n.confirmModal(i("reqCancelSure")))try{await a.cancelDocRequest(s.id),o(i("saved"),"ok"),t(e,n)}catch(t){o(t.message||String(t),"err")}})});const y=document.getElementById("rq-new");y&&(y.onclick=()=>{n.openModal(`<h3>＋ ${i("reqNew")}</h3>\n        <div class="field"><label>${i("reqPickEmp")}</label><select class="input" id="rq-emp">${p.filter(t=>t.id!==c.id).map(t=>`<option value="${t.id}">${s(t.full_name||"")}</option>`).join("")}</select></div>\n        <div class="field"><label>${i("reqPickCompany")}</label><select class="input" id="rq-comp">${(r||[]).map(t=>`<option value="${t.id}">${s(t.name)}</option>`).join("")}</select></div>\n        <div class="field"><label>${i("reqDocTitle")}</label><input class="input" id="rq-title" placeholder="${i("reqDocTitlePh")}"></div>\n        <div class="field"><label>${i("reqNote")}</label><input class="input" id="rq-note"></div>\n        <div class="modal-actions"><button class="btn btn-primary" id="rq-send">${i("reqSend")}</button>\n        <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${i("close")}</button></div>`),document.getElementById("rq-send").onclick=async()=>{const s=document.getElementById("rq-emp").value,c=document.getElementById("rq-comp").value,l=document.getElementById("rq-title").value.trim(),d=document.getElementById("rq-note").value.trim();if(s&&c&&l)try{await a.createDocRequest(c,s,l,d),n.closeModal(),o(i("reqSent"),"ok"),t(e,n)}catch(t){o(t.message||String(t),"err")}else o(i("fillAll"),"err")}})},storage:async function(t,e){const{DB:n,t:a,esc:i}=e,[s,o]=await Promise.all([n.storageUsage().catch(()=>({total:0,byCompany:{},count:0})),e.loadCompanies().catch(()=>[])]),c=10737418240,l=s.total?Math.min(100,Math.round(s.total/c*1e3)/10):0,d=l>=90?"#dc2626":l>=80?"#d97706":"#059669",r=Math.max(0,c-s.total),m={};(o||[]).forEach(t=>{m[t.id]=t.name});const p=Object.keys(s.byCompany).map(t=>({cid:t,size:s.byCompany[t]})).sort((t,e)=>e.size-t.size),u=p.length?p[0].size:1;t(`\n      <div class="section-title"><span class="st-ico">💾</span> ${a("storageTitle")}</div>\n      <div class="notes-box">\n        <div style="display:flex;justify-content:space-between;align-items:center"><b>${a("storageTotal")}</b><span class="file-meta">${e.fmtSize(s.total)} / 10 GB (${l}%)</span></div>\n        <div style="height:12px;background:#e5e7eb;border-radius:8px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.max(1,l)}%;background:${d};border-radius:8px;transition:width .4s"></div></div>\n        <div class="file-meta" style="margin-top:6px">${a("storageFiles",{n:s.count})} · ${a("storageLeft")}: ${e.fmtSize(r)}</div>\n        ${l>=80?`<div style="margin-top:10px;padding:10px;border-radius:10px;background:${l>=90?"#fef2f2":"#fffbeb"};color:${d};font-size:.9rem">${l>=90?"🚨 "+a("storageWarn90",{p:l}):"⚠️ "+a("storageWarn80",{p:l})}</div>`:""}\n      </div>\n      <div class="section-title" style="margin-top:16px;font-size:.95rem"><span class="st-ico">🏢</span> ${a("storagePerCompany")}</div>\n      ${p.length?p.map(t=>`\n        <div class="notes-box" style="margin-bottom:8px;padding:12px">\n          <div style="display:flex;justify-content:space-between;align-items:center"><span><b>${i(m[t.cid]||"—")}</b></span><span class="file-meta">${e.fmtSize(t.size)} · ${Math.round(t.size/(s.total||1)*100)}%</span></div>\n          <div style="height:8px;background:#e5e7eb;border-radius:6px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.max(1,Math.round(t.size/u*100))}%;background:var(--primary,#059669);border-radius:6px"></div></div>\n        </div>`).join(""):`<div class="empty-state"><div class="big">💾</div><div class="t">${a("storageEmpty")}</div></div>`}\n      `,"sections")},importCompanies:async function(t,e){const{DB:n,t:a,esc:i,toast:s}=e,o=await e.loadCompanies(),c=t=>(t||"").toLowerCase().replace(/[\u0623\u0625\u0622]/g,"ا").replace(/\u0629/g,"ه").replace(/\u0649/g,"ي").replace(/\s+/g," ").trim(),l=t=>(t||"").replace(/\s+/g," ").trim(),d=new Set(o.map(t=>c(t.name)));let r=null;!function o(){const m=r?r.filter(t=>t.on).length:0;t(`\n      <div class="breadcrumb"><a href="#/home">${a("navHome")}</a> ‹ <b>${a("impTitle")}</b></div>\n      <div class="company-head"><div class="folder-ico">📥</div><h1>${a("impTitle")}</h1></div>\n      <p style="color:var(--muted);margin-bottom:14px">${a("impSub")}</p>\n      <div class="notes-box">\n        <textarea class="input" id="imp-text" rows="6" placeholder="${a("impPh")}" style="width:100%;resize:vertical"></textarea>\n        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">\n          <button class="btn btn-ghost btn-sm" id="imp-pick">📄 ${a("impPick")}</button>\n          <input type="file" id="imp-file" accept=".txt,.csv,text/plain,text/csv" style="display:none">\n          <button class="btn btn-primary btn-sm" id="imp-preview">🔍 ${a("impPreview")}</button>\n        </div>\n      </div>\n      ${r?`<div class="section-title" style="margin-top:16px"><span class="st-ico">🔍</span> ${a("impReview")}</div>\n      <div class="notes-box">\n        ${r.length?r.map((t,e)=>`\n        <div class="activity-row" style="gap:10px">\n          <input type="checkbox" data-i="${e}" class="imp-chk" ${t.on?"checked":""} ${"new"!==t.st?"disabled":""}>\n          <input class="input imp-name" data-i="${e}" value="${i(t.name)}" style="flex:1" ${"exists"===t.st?"disabled":""}>\n          <span class="badge ${"new"===t.st?"badge-approved":"badge-pending"}">${a("new"===t.st?"impNew":"exists"===t.st?"impExists":"impDup")}</span>\n        </div>`).join(""):`<div class="empty-state"><div class="t">${a("impEmpty")}</div></div>`}\n      </div>\n      <div style="display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap">\n        <button class="btn btn-primary" id="imp-create" ${m?"":"disabled"}>✅ ${a("impCreate",{n:m})}</button>\n        <a class="btn btn-ghost" href="#/home">${a("cancel")}</a>\n      </div>`:""}`,"sections");const p=document.getElementById("imp-text");if(document.getElementById("imp-pick").onclick=()=>document.getElementById("imp-file").click(),document.getElementById("imp-file").onchange=async t=>{const e=t.target.files&&t.target.files[0];e&&(p.value=await e.text())},document.getElementById("imp-preview").onclick=()=>{r=(t=>{const e=new Set,n=[];return(t||"").split(/[\n\r\u060c,;]+/).map(l).filter(Boolean).forEach(t=>{const a=c(t);if(!a)return;let i="new";d.has(a)?i="exists":e.has(a)?i="dup":e.add(a),n.push({name:t,st:i,on:"new"===i})}),n})(p.value),o()},r){document.querySelectorAll(".imp-chk").forEach(t=>{t.onchange=()=>{r[+t.dataset.i].on=t.checked,o()}}),document.querySelectorAll(".imp-name").forEach(t=>{t.onchange=()=>{const e=r[+t.dataset.i];e.name=l(t.value)||e.name;const n=c(e.name);e.st=d.has(n)?"exists":"new","new"!==e.st&&(e.on=!1),o()}});const t=document.getElementById("imp-create");t&&m&&(t.onclick=async()=>{const i=r.filter(t=>t.on);t.disabled=!0,t.textContent="⏳";const o=new Set(d);let l=0,m=0;for(const t of i){const e=c(t.name);if(e&&!o.has(e)){o.add(e);try{await n.addCompany(t.name),l++}catch(t){m++}}else m++}l&&await n.logActivity(a("impLog",{n:l}),""),await e.loadCompanies(),s(a("impDone",{n:l})+(m?" — "+a("zipFailed",{n:m}):""),l?"ok":"warn"),location.hash="#/home"})}}()},minutes:async function(t,e,n){const{DB:a,t:i,esc:s,toast:o,confirmModal:c,fmtDate:l}=n,d=(await n.loadCompanies()).find(e=>e.id===t);if(!d)return void(location.hash="#/home");let r=await a.listMinutes(t),m=null,p=[],u=!1;const v=n.S.user&&"admin"===n.S.user.role,g=t=>Array.isArray(t)?t:[];function h(){if(!u)return;const t=t=>{const e=document.getElementById(t);return e?e.value:""};m=m||{},m.title=t("me-title"),m.meeting_date=t("me-date"),m.notes=t("me-notes"),document.querySelectorAll("#me-items .me-row").forEach((t,e)=>{p[e]&&(p[e].kind=t.querySelector(".me-kind").value,p[e].text=t.querySelector(".me-text").value,p[e].owner=t.querySelector(".me-owner").value)})}!function y(){e(`\n      <div class="breadcrumb"><a href="#/home">${i("navHome")}</a> ‹ <a href="#/company/${t}">${s(d.name)}</a> ‹ <b>${i("minTitle")}</b></div>\n      <div class="company-head"><div class="folder-ico">📝</div><h1>${i("minTitle")}</h1></div>\n      <p style="color:var(--muted);margin-bottom:14px">${s(d.name)} — ${i("minSub")}</p>\n      ${u?"":`<div style="text-align:center;margin-bottom:14px"><button class="btn btn-primary" id="min-add">📝 ${i("minAdd")}</button></div>`}\n      ${u?`<div class="notes-box" style="margin-bottom:14px">\n        <input class="input" id="me-title" placeholder="${i("minName")}" value="${s(m&&m.title||"")}" style="width:100%;margin-bottom:8px">\n        <input class="input" id="me-date" type="date" value="${m&&m.meeting_date?m.meeting_date:(new Date).toISOString().slice(0,10)}" style="width:100%;margin-bottom:8px">\n        <textarea class="input" id="me-notes" rows="3" placeholder="${i("minNotes")}" style="width:100%;margin-bottom:8px;resize:vertical">${s(m&&m.notes||"")}</textarea>\n        <div class="section-title"><span class="st-ico">📌</span> ${i("minItems")}</div>\n        <div id="me-items">${p.map((t,e)=>`\n        <div class="activity-row me-row" style="gap:8px;margin-bottom:6px">\n          <select class="input me-kind" style="width:auto">\n            <option value="decision" ${"decision"===t.kind?"selected":""}>📌 ${i("minDecision")}</option>\n            <option value="task" ${"task"===t.kind?"selected":""}>✅ ${i("minTask")}</option>\n          </select>\n          <input class="input me-text" style="flex:1" placeholder="${i("minItemPh")}" value="${s(t.text||"")}">\n          <input class="input me-owner" style="width:130px" placeholder="${i("minOwnerPh")}" value="${s(t.owner||"")}">\n          <button class="icon-btn danger me-rm" data-i="${e}" title="${i("del")}">🗑</button>\n        </div>`).join("")}</div>\n        <button class="btn btn-ghost btn-sm" id="me-additem">${i("minAddItem")}</button>\n        <div style="display:flex;gap:8px;margin-top:12px;justify-content:center">\n          <button class="btn btn-primary" id="me-save">💾 ${i("save")}</button>\n          <button class="btn btn-ghost" id="me-cancel">${i("cancel")}</button>\n        </div>\n      </div>`:""}\n      ${r.length?r.map(t=>{const e=g(t.items),n=e.filter(t=>"task"===t.kind&&!t.done).length;return`<div class="notes-box" style="margin-bottom:12px">\n          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">\n            <b style="flex:1">${s(t.title)}</b>\n            <span style="color:var(--muted);font-size:.85em">${s(l(t.meeting_date))}</span>\n            <button class="icon-btn" data-edit="${t.id}" title="✏️">✏️</button>\n            ${v?`<button class="icon-btn danger" data-del="${t.id}" title="${i("del")}">🗑</button>`:""}\n          </div>\n          ${t.notes?`<div style="color:var(--muted);margin-top:6px;white-space:pre-wrap">${s(t.notes)}</div>`:""}\n          ${n?`<div style="margin-top:6px"><span class="badge badge-pending">⏳ ${i("minTasksOpen",{n:n})}</span></div>`:""}\n          ${e.length?`<div style="margin-top:8px">${e.map((e,n)=>`\n            <div class="activity-row" style="gap:8px">\n              ${"task"===e.kind?`<input type="checkbox" class="min-done" data-m="${t.id}" data-ix="${n}" ${e.done?"checked":""}>`:"<span>📌</span>"}\n              <span style="flex:1;${e.done?"text-decoration:line-through;opacity:.6":""}">${s(e.text)}</span>\n              <span class="badge ${"task"===e.kind?"badge-pending":"badge-approved"}">${i("task"===e.kind?"minTask":"minDecision")}</span>\n              ${e.owner?`<span style="color:var(--muted);font-size:.85em">👤 ${s(e.owner)}</span>`:""}\n            </div>`).join("")}</div>`:""}\n        </div>`}).join(""):u?"":`<div class="empty-state"><div class="t">${i("minNone")}</div></div>`}`,"sections");const b=document.getElementById("min-add");b&&(b.onclick=()=>{m={},p=[{kind:"decision",text:"",owner:""}],u=!0,y()}),u&&(document.getElementById("me-additem").onclick=()=>{h(),p.push({kind:"task",text:"",owner:""}),y()},document.querySelectorAll(".me-rm").forEach(t=>{t.onclick=()=>{h(),p.splice(+t.dataset.i,1),y()}}),document.getElementById("me-cancel").onclick=()=>{u=!1,m=null,y()},document.getElementById("me-save").onclick=async()=>{h();const e=(m.title||"").trim();if(!e)return void o(i("fillAll"),"warn");const s=p.map(t=>({kind:"task"===t.kind?"task":"decision",text:(t.text||"").trim(),owner:(t.owner||"").trim(),done:!!t.done})).filter(t=>t.text),c={company_id:t,title:e,meeting_date:m.meeting_date||(new Date).toISOString().slice(0,10),notes:(m.notes||"").trim(),items:s};try{m.id?(await a.updateMinute(m.id,c),o(i("minUpdated"),"ok")):(await a.addMinute(Object.assign({},c,{created_by:n.S.user.id})),await a.logActivity(i("minLog",{name:e}),""),o(i("minAdded"),"ok"))}catch(t){return void o(t.message||"Error","warn")}u=!1,m=null,r=await a.listMinutes(t),y()}),document.querySelectorAll("[data-edit]").forEach(t=>{t.onclick=()=>{const e=r.find(e=>e.id===t.dataset.edit);e&&(m=e,p=g(e.items).map(t=>Object.assign({},t)),u=!0,y())}}),document.querySelectorAll("[data-del]").forEach(e=>{e.onclick=async()=>{if(await c(i("minDelSure"))){try{await a.delMinute(e.dataset.del),o(i("minDeleted"),"ok")}catch(t){return void o(t.message||"Error","warn")}r=await a.listMinutes(t),y()}}}),document.querySelectorAll(".min-done").forEach(t=>{t.onchange=async()=>{const e=r.find(e=>e.id===t.dataset.m);if(!e)return;const n=g(e.items).map(t=>Object.assign({},t));n[+t.dataset.ix].done=t.checked,e.items=n;try{await a.updateMinute(e.id,{items:n})}catch(t){o(t.message||"Error","warn")}y()}})}()}}}();
+// views.js — company, section, deadlines, dashboard, admin.
+window.Views = (function () {
+
+  async function company(id, shell, H) {
+    const { DB, E, t, esc, fmtDate, toast, openModal, closeModal, confirmModal, promptModal, bindGo } = H;
+    const companies = await H.loadCompanies();
+    const c = companies.find((x) => x.id === id);
+    if (!c) { location.hash = '#/home'; return; }
+    const [files, notes] = await Promise.all([DB.listFiles({ companyId: id }), DB.getNotes(id)]);
+    const comp = E.companyCompleteness(id, files);
+    try { DB.logActivity(t('viewedCompany', { name: c.name }), ''); } catch (e) { /* ignore */ }
+    const secCard = (sec) => {
+      const meta = E.SECTIONS[sec];
+      const cnt = files.filter((f) => f.section === sec).length;
+      const exp = E.EXPECTED[sec].length;
+      const have = comp[sec].have.length;
+      const pct = Math.round((have / exp) * 100);
+      return `<div class="section-card" data-go="#/section/${id}/${sec}">
+        <div class="sec-ico ${meta.cls}">${meta.icon}</div>
+        <div class="sec-name">${t(sec)}</div>
+        <div class="sec-count">${t('filesCount', { n: cnt })} · ${t('completeness')} ${pct}%</div>
+        <div class="progress" style="margin-top:10px"><div style="width:${pct}%"></div></div>
+      </div>`;
+    };
+    const timeline = files.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 8);
+    const probEvts = E.reconstructTimeline(files).probable.slice(0, 6);
+    shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> ‹ <b>${esc(c.name)}</b></div>
+      <div class="company-head">
+        <div class="folder-ico">🗂️</div>
+        <h1>${esc(c.name)}</h1>
+        <div class="actions">
+          <button class="icon-btn icon-cap" id="c-excel" title="${t('exportExcel')}">⬇<span class="cap">${t('capExcel')}</span></button>
+          <button class="icon-btn icon-cap" id="c-pdf" title="${t('exportPdf')}">🖨<span class="cap">${t('capPdf')}</span></button>
+          <button class="icon-btn icon-cap" id="c-report" title="${t('report')}">📊<span class="cap">${t('capReport')}</span></button>
+          <button class="icon-btn icon-cap" id="c-monthly" title="${t('monthlyReport')}">🗓️<span class="cap">${t('capMonthly')}</span></button>
+          <button class="icon-btn icon-cap" id="c-zip" title="${t('zipExport')}">🗜️<span class="cap">${t('capZip')}</span></button>
+          <button class="icon-btn icon-cap" id="c-check" title="${t('checklistTitle')}">✅<span class="cap">${t('capCheck')}</span></button>
+          <button class="icon-btn icon-cap" id="c-missing" title="${t('missingTitle')}">🔎<span class="cap">${t('capMissing')}</span></button>
+          <button class="icon-btn icon-cap" id="c-intel" title="${t('inTitle')}">🧭<span class="cap">${t('capIntel')}</span></button>
+          <button class="icon-btn icon-cap" id="c-history" title="${t('hiTitle')}">🕰️<span class="cap">${t('capHistory')}</span></button>
+          <button class="icon-btn icon-cap" id="c-handover" title="${t('handoverTitle')}">📦<span class="cap">${t('capHandover')}</span></button>
+          <button class="icon-btn icon-cap" id="c-custody" title="${t('custodyTitle')}">📋<span class="cap">${t('capCustody')}</span></button>
+          <button class="icon-btn icon-cap" id="c-meet" title="${t('meetBtn')}">📹<span class="cap">${t('capMeet')}</span></button>
+          <button class="icon-btn icon-cap" id="c-minutes" title="${t('minTitle')}">📝<span class="cap">${t('capMinutes')}</span></button>
+          <button class="icon-btn icon-cap" id="c-bank" title="${t('bmTitle')}">🏦<span class="cap">${t('capBank')}</span></button>
+          ${(H.S.user && (H.S.user.role === 'admin' || (H.S.user.permissions || []).indexOf('share_links') !== -1)) ? `<button class="icon-btn icon-cap" id="c-share" title="${t('shareLinkTitle')}">🔗<span class="cap">${t('capShare')}</span></button>` : ''}
+          <button class="icon-btn icon-cap" id="c-access" title="${t('accessTitle')}">🔑<span class="cap">${t('capAccess')}</span></button>
+          <button class="icon-btn icon-cap" id="c-ren" title="${t('rename')}">✏️<span class="cap">${t('capRen')}</span></button>
+          <button class="icon-btn icon-cap danger" id="c-del" title="${t('deleteCompany')}">🗑<span class="cap">${t('capDel')}</span></button>
+        </div>
+      </div>
+      <div class="grid sections-grid">${secCard('founding')}${secCard('tax')}${secCard('audit')}</div>
+      <div id="missing-out"></div>
+      <div class="notes-box">
+        <h3>📝 ${t('notes')}</h3>
+        <textarea class="input" id="c-notes" placeholder="${t('notesPh')}">${esc(notes)}</textarea>
+        <div style="margin-top:10px;text-align:end"><button class="btn btn-sm btn-primary" id="c-save">${t('save')}</button></div>
+      </div>
+      <div class="section-title"><span class="st-ico">🕒</span> ${t('timeline')}</div>
+      <div class="notes-box">${timeline.length ? timeline.map((f) => `
+        <div class="activity-row"><span class="ac-ico">${H.fileIcon(f.mime_type, f.file_name).i}</span>
+        <span>${esc(f.file_name)} <span class="file-meta">· ${t(f.section)}</span></span>
+        <span class="ac-time">${fmtDate(f.created_at)}</span></div>`).join('') : `<div class="empty-state"><div class="t">${t('noFiles')}</div></div>`}
+      </div>
+      ${probEvts.length ? `<div class="section-title"><span class="st-ico">🕰️</span> ${t('probTimeline')}</div>
+      <div class="notes-box">${probEvts.map((e) => `
+        <div class="activity-row"><span class="ac-ico">📄</span>
+        <span>${esc(e.label)} <span class="file-meta">· ${t('probEvent')}</span></span>
+        <span class="ac-time">${fmtDate(e.date)}</span></div>`).join('')}</div>` : ''}`, 'home');
+    bindGo();
+    document.getElementById('c-check').onclick = () => { location.hash = '#/checklist/' + id; };
+    document.getElementById('c-custody').onclick = () => { location.hash = '#/custody/' + id; };
+    document.getElementById('c-meet').onclick = () => { location.hash = '#/meet/' + id; };
+    document.getElementById('c-minutes').onclick = () => { location.hash = '#/minutes/' + id; };
+    document.getElementById('c-bank').onclick = () => { location.hash = '#/bankmatch/' + id; };
+    document.getElementById('c-handover').onclick = async () => {
+      openModal(`<h3>📦 ${t('handoverTitle')} — ${esc(c.name)}</h3><p style="color:var(--muted)">${t('handoverLoading')}</p>
+        <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+      const tasks = await DB.listTasks().catch(() => []);
+      const appts = await DB.listAppointments().catch(() => []);
+      const ct = (tasks || []).filter((x) => x.company_id === id && x.status === 'open');
+      const ca = (appts || []).filter((x) => x.company_id === id);
+      const facts = [
+        'الشركة: ' + c.name,
+        'عدد الملفات: ' + files.filter((f) => !f.deleted_at).length,
+        'نسب اكتمال الأقسام: تأسيس ' + (comp.founding.total ? Math.round(comp.founding.have.length / comp.founding.total * 100) : 0) + '%، ضرايب ' + (comp.tax.total ? Math.round(comp.tax.have.length / comp.tax.total * 100) : 0) + '%، مراجعة ' + (comp.audit.total ? Math.round(comp.audit.have.length / comp.audit.total * 100) : 0) + '%',
+        'مستندات ناقصة: ' + [...comp.founding.missing, ...comp.tax.missing, ...comp.audit.missing].join('، '),
+        'مهام مفتوحة: ' + (ct.map((x) => x.title).join('، ') || 'لا يوجد'),
+        'مواعيد قادمة: ' + (ca.map((x) => x.title + ' (' + x.appt_date + ')').join('، ') || 'لا يوجد'),
+      ].join('\n');
+      let body = '';
+      try {
+        body = await window.Groq.chat(DB, [
+          { role: 'system', content: 'اكتبي خطاب تسليم شغل واضح ومختصر لمحاسبة هتستلم الشركة دي. نظميه بنقاط: حالة الملفات، الناقص والمطلوب، المهام المفتوحة، المواعيد القريبة، ونصيحة أولويات الأسبوع الجاي. بالعامية المصرية المحترمة.' },
+          { role: 'user', content: facts },
+        ], { maxTokens: 800 });
+      } catch (e) { body = ''; }
+      if (!body) body = facts;
+      openModal(`<h3>📦 ${t('handoverTitle')} — ${esc(c.name)}</h3>
+        <div style="white-space:pre-wrap;font-size:.92rem;line-height:1.8;max-height:55vh;overflow:auto">${esc(body)}</div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="hv-copy">${t('copyBtn')}</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button>
+        </div>`);
+      document.getElementById('hv-copy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(body).then(() => toast('📋 ✓', 'ok')).catch(() => {}); };
+    };
+    const cShare = document.getElementById('c-share');
+    if (cShare) cShare.onclick = async () => {
+      const renderLinks = async () => {
+        const links = (await DB.listShareLinks().catch(() => [])).filter((l) => l.company_id === id && !l.revoked_at && new Date(l.expires_at) > new Date());
+        const el = document.getElementById('shl-list');
+        if (!el) return;
+        el.innerHTML = `<div style="font-weight:700;margin:10px 0 6px">${t('shareActive')}</div>` + (links.length ? links.map((l) => `
+          <div class="reminder-row">
+            <div class="rem-ico">🔗</div>
+            <div><div class="rem-title" style="font-size:.8rem;word-break:break-all">...${esc(l.token.slice(-8))}</div>
+            <div class="rem-date">${t('shareEnds')} ${new Date(l.expires_at).toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long' })}</div></div>
+            <button class="icon-btn" data-shl-copy="${l.token}" title="${t('shareCopy')}">📋</button>
+            <button class="icon-btn danger" data-shl-rev="${l.id}" title="${t('shareRevoke')}">🗑</button>
+          </div>`).join('') : `<div class="empty-state"><div class="t">${t('shareNone')}</div></div>`);
+        el.querySelectorAll('[data-shl-rev]').forEach((b) => b.onclick = async () => {
+          await DB.revokeShareLink(b.dataset.shlRev).catch(() => {});
+          DB.logActivity('share_revoke', c.name).catch(() => {});
+          renderLinks();
+        });
+        el.querySelectorAll('[data-shl-copy]').forEach((b) => b.onclick = () => {
+          const url = location.origin + location.pathname + '#/share/' + b.dataset.shlCopy;
+          navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast(t('shareCopied'), 'ok')).catch(() => {});
+        });
+      };
+      openModal(`<h3>🔗 ${t('shareLinkTitle')} — ${esc(c.name)}</h3>
+        <p style="font-size:.82rem;color:var(--muted)">${t('shareLinkSub')}</p>
+        <div class="field"><label>${t('shareDur')}</label><select id="shl-dur" class="input">
+          <option value="1">${t('dur24')}</option><option value="3">${t('dur72')}</option>
+          <option value="7" selected>${t('dur168')}</option><option value="30">30 ${H.T.lang === 'ar' ? 'يوم' : 'days'}</option>
+        </select></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="shl-create">${t('shareCreate')}</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>
+        <div id="shl-out"></div><div id="shl-list"></div>`);
+      renderLinks();
+      document.getElementById('shl-create').onclick = async () => {
+        const days = +document.getElementById('shl-dur').value;
+        try {
+          const token = await DB.createShareLink(id, days);
+          DB.logActivity('share_create', c.name).catch(() => {});
+          const url = location.origin + location.pathname + '#/share/' + token;
+          document.getElementById('shl-out').innerHTML = `
+            <div class="secure-note" style="margin-top:10px;word-break:break-all;direction:ltr;text-align:left">${esc(url)}</div>
+            <div class="modal-actions"><button class="btn btn-primary" id="shl-copy2">${t('shareCopy')}</button></div>`;
+          document.getElementById('shl-copy2').onclick = () => {
+            navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast(t('shareCopied'), 'ok')).catch(() => {});
+          };
+          renderLinks();
+        } catch (e) { toast(e.message || String(e), 'warn'); }
+      };
+    };
+    document.getElementById('c-access').onclick = async () => {
+      const role = (H.S.user && H.S.user.role) || 'user';
+      const lines = {
+        admin: ['accessL1', 'accessL2', 'accessL3'],
+        assistant: ['accessA1', 'accessA2'],
+        user: ['accessU1', 'accessU2'],
+      }[role] || [];
+      openModal(`<h3>🔑 ${t('accessTitle')}</h3>
+        <div style="font-size:.92rem;line-height:1.9">
+          <div style="margin-bottom:8px"><b>${t('accessYourRole')}:</b> ${esc(t(role === 'admin' ? 'adminRole' : role === 'assistant' ? 'assistantRole' : role === 'auditor' ? 'auditorRole' : 'userRole'))}</div>
+          <ul style="margin:0 18px">${lines.map((k) => `<li>${esc(t(k, { company: c.name }))}</li>`).join('')}</ul>
+        </div>
+        ${role === 'user' ? `<div class="modal-actions"><button class="btn btn-primary" id="ac-req">${t('accessReq')}</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`
+        : `<div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`}`);
+      const rq = document.getElementById('ac-req');
+      if (rq) rq.onclick = async () => {
+        try {
+          await DB.notifyAdmins(t('accessReqTitle'), t('accessReqBody', { name: (H.S.user && (H.S.user.name || H.S.user.email)) || '', company: c.name }));
+          closeModal(); toast('📨 ✓', 'ok');
+        } catch (e) {
+          try { await DB.logActivity(t('accessReqBody', { name: (H.S.user && (H.S.user.name || H.S.user.email)) || '', company: c.name }), ''); closeModal(); toast('📨 ✓', 'ok'); }
+          catch (e2) { toast(e2.message || String(e2), 'warn'); }
+        }
+      };
+    };
+    document.getElementById('c-intel').onclick = () => { location.hash = '#/intel/' + id; };
+    document.getElementById('c-history').onclick = () => { location.hash = '#/history/' + id; };
+    document.getElementById('c-missing').onclick = async () => {
+      const out = document.getElementById('missing-out');
+      out.innerHTML = `<div class="notes-box" style="margin-top:12px"><div class="empty-state"><div class="big">⏳</div><div class="t">${t('missingLoading')}</div></div></div>`;
+      const fileLines = files.map((f) => {
+        const d = E.extractData(f.file_name || '');
+        const bits = [];
+        if (d && d.taxNos && d.taxNos.length) bits.push('رقم ضريبي: ' + d.taxNos[0]);
+        if (d && d.dates && d.dates.length) bits.push('تواريخ: ' + d.dates.slice(0, 2).join('، '));
+        return '- ' + f.file_name + (bits.length ? ' (' + bits.join('، ') + ')' : '');
+      }).join('\n');
+      let rows = null;
+      try {
+        const sys = 'أنتِ محاسبة مصرية خبيرة. هديكي قائمة ملفات شركة. المطلوب: حددي أهم المعلومات الناقصة (أرقام ضريبية، تواريخ، مستندات أساسية) ولكل معلومة اكتبي في أي مستند من الموجود أو المفروض يتوفر ممكن تتلاقى. اكتبي كل سطر بالشكل: المعلومة الناقصة | المصدر المحتمل. من 3 ل 6 أسطر، بدون مقدمات.';
+        const txt = await window.Groq.chat(DB, [{ role: 'system', content: sys }, { role: 'user', content: 'الشركة: ' + c.name + '\nالملفات:\n' + (fileLines || '(لا ملفات)') }], { maxTokens: 500 });
+        rows = txt.split('\n').map((x) => x.trim()).filter((x) => x.includes('|')).map((x) => { const i = x.indexOf('|'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; });
+      } catch (e) { rows = null; }
+      if (!rows || !rows.length) {
+        rows = [];
+        for (const sec of Object.keys(E.EXPECTED)) { for (const m of comp[sec].missing) rows.push([m, t(sec)]); }
+      }
+      out.innerHTML = `<div class="notes-box" style="margin-top:12px">
+        <h3>🔎 ${t('missingTitle')}</h3>
+        ${rows.length ? rows.map(([a, b]) => `<div class="chk-row"><span>❗</span><span>${esc(a)}</span><span class="chk-src">${t('missingSrc')}: ${esc(b)}</span></div>`).join('') : `<div class="empty-state"><div class="t">${t('missingEmpty')}</div></div>`}
+      </div>`;
+    };
+    document.getElementById('c-save').onclick = async () => {
+      await DB.saveNotes(id, document.getElementById('c-notes').value);
+      toast(t('saved'), 'ok');
+    };
+    document.getElementById('c-ren').onclick = async () => {
+      const nm = await promptModal(t('rename'), c.name);
+      if (!nm) return;
+      await DB.renameCompany(id, nm);
+      toast(t('saved'), 'ok');
+      company(id, shell, H);
+    };
+    document.getElementById('c-del').onclick = async () => {
+      const nm = await promptModal(t('deleteCompanySure'), c.name);
+      if (nm === null) return;
+      if (E.norm(nm) !== E.norm(c.name)) { toast('✗', 'err'); return; }
+      await DB.deleteCompany(id);
+      location.hash = '#/home';
+    };
+    document.getElementById('c-zip').onclick = async () => {
+      const live = files.filter((f) => !f.deleted_at);
+      if (!live.length) { toast(t('zipEmpty'), 'err'); return; }
+      openModal(`<h3>🗜️ ${t('zipExport')} — ${esc(c.name)}</h3><p style="color:var(--muted)" id="zip-prog">${t('zipPrep')}</p>`);
+      try {
+        const JSZip = await H.loadJsZip();
+        const zip = new JSZip();
+        const used = {};
+        let done = 0, failed = 0;
+        for (const f of live) {
+          const prog = document.getElementById('zip-prog');
+          if (prog) prog.textContent = t('zipProg', { n: done + 1, total: live.length });
+          try {
+            const blob = await DB.fetchFileBlob(f);
+            const secName = t(f.section);
+            let nm = f.file_name || f.id;
+            const key = secName + '/' + nm.toLowerCase();
+            if (used[key]) { const dot = nm.lastIndexOf('.'); nm = dot > 0 ? nm.slice(0, dot) + ' (' + used[key] + ')' + nm.slice(dot) : nm + ' (' + used[key] + ')'; used[key]++; } else used[key] = 2;
+            zip.file(secName + '/' + nm, blob);
+          } catch (e) { failed++; }
+          done++;
+        }
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = c.name + '.zip';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        try { DB.logActivity(t('zipExport'), c.name + ' (' + done + ')'); } catch (e) { /* ignore */ }
+        openModal(`<h3>🗜️ ${t('zipExport')} — ${esc(c.name)}</h3><p>${t('zipDone', { n: done - failed, total: live.length })}${failed ? ' (' + t('zipFailed', { n: failed }) + ')' : ''}</p>
+          <div class="modal-actions"><button class="btn btn-primary" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+      } catch (e) {
+        openModal(`<h3>🗜️ ${t('zipExport')}</h3><p>${esc(e.message || String(e))}</p>
+          <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+      }
+    };
+    document.getElementById('c-excel').onclick = () => {
+      const escCsv = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+      const rows = [[t('colName'), t('colSection'), t('colYear'), t('colSizeKB'), t('exDates'), t('exTax'), t('exInv')].map(escCsv).join(',')];
+      for (const f of files.filter((x) => !x.deleted_at)) {
+        const ex = (f.meta && f.meta.extracted) || {};
+        rows.push([f.file_name, t(f.section), f.year || '', Math.round((f.size_bytes || 0) / 1024), (ex.dates || []).join(' | '), (ex.taxNos || []).join(' | '), (ex.invoiceNos || []).join(' | ')].map(escCsv).join(','));
+      }
+      const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = c.name + '.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('⬇ ✓', 'ok');
+    };
+    document.getElementById('c-pdf').onclick = () => {
+      const escH = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const bodyRows = files.filter((x) => !x.deleted_at).map((f) => {
+        const ex = (f.meta && f.meta.extracted) || {};
+        return `<tr><td>${escH(f.file_name)}</td><td>${escH(t(f.section))}</td><td>${escH(f.year || '')}</td><td>${Math.round((f.size_bytes || 0) / 1024)}</td><td>${escH((ex.dates || []).join(' | '))}</td><td>${escH((ex.taxNos || []).join(' | '))}</td><td>${escH((ex.invoiceNos || []).join(' | '))}</td></tr>`;
+      }).join('');
+      const w = window.open('', '_blank');
+      if (!w) { toast('✗', 'err'); return; }
+      w.document.write(`<!doctype html><html dir="${document.documentElement.dir || 'rtl'}"><head><meta charset="utf-8"><title>${escH(c.name)}</title><style>body{font-family:sans-serif;padding:24px}h1{font-size:1.3rem}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #999;padding:6px 8px;text-align:start}th{background:#eee}</style></head><body><h1>${escH(c.name)} — ${escH((window.APP_CONFIG && window.APP_CONFIG.BRAND) || 'Khazna')}</h1><table><thead><tr><th>${escH(t('colName'))}</th><th>${escH(t('colSection'))}</th><th>${escH(t('colYear'))}</th><th>${escH(t('colSizeKB'))}</th><th>${escH(t('exDates'))}</th><th>${escH(t('exTax'))}</th><th>${escH(t('exInv'))}</th></tr></thead><tbody>${bodyRows}</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>`);
+      w.document.close();
+      try { DB.logActivity(t('exportPdf'), c.name); } catch (e) { /* ignore */ }
+    };
+    document.getElementById('c-report').onclick = async () => {
+      const secRow = (sec) => {
+        const meta = E.SECTIONS[sec];
+        const have = comp[sec].have.map((x) => `✅ ${esc(x)}`).join(' · ') || '—';
+        const miss = comp[sec].missing.map((x) => `❌ ${esc(x)}`).join(' · ') || '—';
+        return `<div style="margin-bottom:14px"><b>${meta.icon} ${t(sec)}</b> (${comp[sec].have.length}/${E.EXPECTED[sec].length})
+          <div style="font-size:.85rem;margin-top:4px"><b>${t('have')}:</b> ${have}</div>
+          <div style="font-size:.85rem"><b>${t('missing')}:</b> ${miss}</div></div>`;
+      };
+      const fin = E.financialInsights(files);
+      const fmtAmt = (n) => n.toLocaleString('en-EG', { maximumFractionDigits: 2 }) + ' ' + t('egp');
+      const finBlock = fin.anyAmounts ? `
+        <div class="section-title" style="margin-top:18px"><span class="st-ico">💰</span> ${t('finInsights')}</div>
+        <div class="fin-cards">
+          <div class="fin-card"><div class="fin-num">${fmtAmt(fin.invTotal)}</div><div class="fin-lbl">${t('totalInvoices', { n: fin.invCount })}</div></div>
+          <div class="fin-card"><div class="fin-num">${fmtAmt(fin.recTotal)}</div><div class="fin-lbl">${t('totalReceipts', { n: fin.recCount })}</div></div>
+        </div>
+        <div class="section-title" style="margin-top:18px"><span class="st-ico">📈</span> ${t('monthlyCompare')}</div>
+        <table class="mini-table"><tr><th>${t('monthCol')}</th><th>${t('filesCol')}</th><th>${t('amountCol')}</th><th>${t('changeCol')}</th></tr>
+        ${fin.monthRows.map((r, i) => {
+          const prev = i > 0 ? fin.monthRows[i - 1].amount : null;
+          const ch = prev === null ? '—' : (prev === 0 ? (r.amount > 0 ? '▲' : '—') : (r.amount >= prev ? '▲ +' : '▼ ') + (prev === 0 ? '' : Math.round((r.amount - prev) / prev * 100) + '%'));
+          return `<tr><td>${r.m}</td><td>${r.files}</td><td>${r.amount ? fmtAmt(r.amount) : '—'}</td><td>${ch}</td></tr>`;
+        }).join('')}</table>
+        <div class="section-title" style="margin-top:18px"><span class="st-ico">🔗</span> ${t('matchedTitle')}</div>
+        <div style="font-size:.9rem">✅ ${t('matchedPairs', { n: fin.matched })}
+        ${fin.unmatched.length ? `<br>⚠️ ${t('unmatchedInv')}: ${fin.unmatched.map((x) => esc(x)).join(' · ')}` : ''}</div>` : `
+        <div class="section-title" style="margin-top:18px"><span class="st-ico">💰</span> ${t('finInsights')}</div>
+        <p style="color:var(--muted);font-size:.9rem">${t('noAmounts')}</p>`;
+      let actRows = [];
+      try { actRows = await DB.listActivity(400); } catch (e) { actRows = []; }
+      const accessCount = {};
+      for (const f of files) {
+        const n = (actRows || []).filter((a) => ((a.action || '') + ' ' + (a.detail || '')).includes(f.file_name)).length;
+        if (n > 0) accessCount[f.file_name] = n;
+      }
+      const topAccess = Object.entries(accessCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const accessBlock = topAccess.length ? `
+        <div class="section-title" style="margin-top:18px"><span class="st-ico">👁️</span> ${t('accessTitle')}</div>
+        ${topAccess.map(([n, cnt]) => `<div class="activity-row"><span class="ac-ico">📄</span><span>${esc(n)}</span><span class="ac-time">${t('accessTimes', { n: cnt })}</span></div>`).join('')}` : '';
+      openModal(`<h3>📊 ${t('report')} — ${esc(c.name)}</h3>
+        <div style="font-size:2rem;font-weight:800;color:var(--primary-deep)">${comp.pct}% <span style="font-size:.9rem;color:var(--muted)">${t('completeness')}</span></div>
+        <div class="progress" style="margin:10px 0 18px"><div style="width:${comp.pct}%"></div></div>
+        ${secRow('founding')}${secRow('tax')}${secRow('audit')}
+        ${finBlock}
+        ${accessBlock}
+        <div class="modal-actions"><button class="btn btn-ghost" id="rep-close">${t('close')}</button></div>`);
+      document.getElementById('rep-close').onclick = closeModal;
+    };
+    document.getElementById('c-monthly').onclick = () => {
+      const nowKey = new Date().toISOString().slice(0, 7);
+      openModal(`<h3>🗓️ ${t('monthlyReport')} — ${esc(c.name)}</h3>
+        <div class="field"><label>${t('pickMonth')}</label><input type="month" class="input" id="mr-month" value="${nowKey}" dir="ltr"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="mr-go">${t('showReport')}</button>
+        <button class="btn btn-ghost" id="mr-close">${t('close')}</button></div>
+        <div id="mr-out"></div>`);
+      document.getElementById('mr-close').onclick = closeModal;
+      document.getElementById('mr-go').onclick = async () => {
+        const mKey = document.getElementById('mr-month').value;
+        if (!mKey) return;
+        const out = document.getElementById('mr-out');
+        out.innerHTML = `<div class="empty-state"><div class="big">⏳</div></div>`;
+        const mFiles = files.filter((f) => !f.deleted_at && (f.created_at || '').slice(0, 7) === mKey);
+        const totSize = mFiles.reduce((n, f) => n + (f.size_bytes || 0), 0);
+        const ym = mKey.split('-');
+        const monthLbl = new Date(+ym[0], +ym[1] - 1, 1).toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' });
+        const allNames = files.map((f) => f.file_name);
+        let actRows = [];
+        try {
+          actRows = (await DB.listActivity(400)).filter((a) => {
+            if ((a.created_at || '').slice(0, 7) !== mKey) return false;
+            const s = (a.action || '') + ' ' + (a.detail || '');
+            return s.includes(c.name) || allNames.some((n) => n && s.includes(n));
+          });
+        } catch (e) { actRows = []; }
+        const fileRowH = (f) => {
+          const ic = H.fileIcon(f.mime_type, f.file_name);
+          return `<div class="activity-row"><span class="ac-ico">${ic.i}</span><span>${esc(f.file_name)} <span class="file-meta">· ${t(f.section)}</span></span><span class="ac-time">${H.fmtSize(f.size_bytes)} · ${H.fmtDate(f.created_at)}</span></div>`;
+        };
+        const secLine = ['founding', 'tax', 'audit'].map((s) => `${E.SECTIONS[s].icon} ${t(s)}: ${mFiles.filter((f) => f.section === s).length}`).join(' · ');
+        out.innerHTML = `
+          <div class="section-title" style="margin-top:14px"><span class="st-ico">📦</span> ${t('mrFiles')} — ${esc(monthLbl)}</div>
+          <div class="file-meta" style="margin-bottom:8px">${t('filesCount', { n: mFiles.length })} · ${t('mrSize')}: ${H.fmtSize(totSize)}<br>${secLine}</div>
+          ${mFiles.length ? `<div class="notes-box" style="margin-bottom:12px">${mFiles.map(fileRowH).join('')}</div>` : `<div class="empty-state"><div class="t">${t('mrNoFiles')}</div></div>`}
+          <div class="section-title"><span class="st-ico">🕒</span> ${t('mrActivity')}</div>
+          ${actRows.length ? `<div class="notes-box">${actRows.slice(0, 30).map((a) => `<div class="activity-row"><span class="ac-ico">•</span><span><b>${esc(a.actor_name || '')}</b> ${esc(a.action)} — ${esc(a.detail || '')}</span><span class="ac-time">${H.fmtDate(a.created_at)}</span></div>`).join('')}</div>` : `<div class="empty-state"><div class="t">${t('noActivity')}</div></div>`}
+          <div class="modal-actions" style="margin-top:14px"><button class="btn btn-primary" id="mr-print">🖨 ${t('mrPrint')}</button></div>`;
+        document.getElementById('mr-print').onclick = () => {
+          const escH = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+          const bodyRows = mFiles.map((f) => `<tr><td>${escH(f.file_name)}</td><td>${escH(t(f.section))}</td><td>${Math.round((f.size_bytes || 0) / 1024)}</td><td>${escH((f.created_at || '').slice(0, 10))}</td></tr>`).join('');
+          const actH = actRows.map((a) => `<tr><td>${escH(a.actor_name || '')}</td><td>${escH(a.action)}</td><td>${escH(a.detail || '')}</td><td>${escH((a.created_at || '').slice(0, 10))}</td></tr>`).join('');
+          const w = window.open('', '_blank');
+          if (!w) { toast('✗', 'err'); return; }
+          w.document.write(`<!doctype html><html dir="${document.documentElement.dir || 'rtl'}"><head><meta charset="utf-8"><title>${escH(c.name)} — ${escH(monthLbl)}</title><style>body{font-family:sans-serif;padding:24px}h1{font-size:1.3rem}h2{font-size:1rem;margin-top:22px}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #999;padding:6px 8px;text-align:start}th{background:#eee}.meta{color:#555;font-size:.85rem}</style></head><body><h1>${escH(t('monthlyReport'))} — ${escH(c.name)} — ${escH(monthLbl)}</h1><p class="meta">${escH((window.APP_CONFIG && window.APP_CONFIG.BRAND && window.APP_CONFIG.BRAND[H.T.lang]) || 'خزنة')} · ${escH(t('filesCount', { n: mFiles.length }))} · ${escH(t('mrSize'))}: ${escH(H.fmtSize(totSize))}</p><h2>${escH(t('mrFiles'))}</h2><table><thead><tr><th>${escH(t('colName'))}</th><th>${escH(t('colSection'))}</th><th>${escH(t('colSizeKB'))}</th><th>${escH(t('colDate') || 'التاريخ')}</th></tr></thead><tbody>${bodyRows}</tbody></table><h2>${escH(t('mrActivity'))}</h2><table><thead><tr><th>${escH(t('colUser') || 'المستخدم')}</th><th>${escH(t('colAction') || 'الإجراء')}</th><th>${escH(t('colDetail') || 'التفاصيل')}</th><th>${escH(t('colDate') || 'التاريخ')}</th></tr></thead><tbody>${actH}</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>`);
+          w.document.close();
+          try { DB.logActivity(t('monthlyReport'), c.name + ' ' + mKey); } catch (e) { /* ignore */ }
+        };
+      };
+    };
+  }
+
+  async function templates(shell, H) {
+    const { t, esc } = H;
+    const brand = (window.APP_CONFIG && window.APP_CONFIG.BRAND && window.APP_CONFIG.BRAND.ar) || 'خزنة';
+    const tpls = Object.entries(window.DocGen.DOCS).map(([id, d]) => ({ id, icon: id === 'contract' ? '📜' : id === 'invoice' ? '🧾' : '💵', name: d.name }));
+    shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> ‹ <b>${t('templatesTitle')}</b></div>
+      <div class="company-head"><div class="folder-ico">📝</div><h1>${t('templatesTitle')}</h1></div>
+      <p style="color:var(--muted);margin-bottom:14px">${t('templatesSub2')}</p>
+      <div class="grid feat-grid">
+        ${tpls.map((tp) => `<div class="feat-card" style="cursor:default"><div class="feat-ico">${tp.icon}</div><div class="feat-name">${esc(tp.name)}</div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-primary" onclick="window.__tplOpen('${tp.id}')">🖨️ ${t('tplPrint')}</button>
+            <button class="btn btn-sm btn-ghost" onclick="window.__tplWord('${tp.id}')">⬇ ${t('tplWord')}</button>
+          </div></div>`).join('')}
+      </div>`, 'sections');
+    window.__tplOpen = (id) => window.DocGen.openDoc(id, brand);
+    window.__tplWord = (id) => window.DocGen.downloadWord(id, brand);
+  }
+
+  async function checklist(companyId, shell, H) {
+    const { DB, E, t, esc, toast } = H;
+    const [companies, files, items] = await Promise.all([
+      H.loadCompanies(), DB.listFiles({}), DB.listChecklist(companyId).catch(() => [])]);
+    const c = companies.find((x) => x.id === companyId);
+    if (!c) { location.hash = '#/home'; return; }
+    const comp = E.companyCompleteness(companyId, files);
+    const autoSec = (sec) => {
+      const meta = E.SECTIONS[sec];
+      const rows = [];
+      for (const h of comp[sec].have) rows.push(`<div class="chk-row chk-done"><span>✅</span><span>${esc(h)}</span><span class="chk-src">${t('chkAuto')}</span></div>`);
+      for (const m of comp[sec].missing) rows.push(`<div class="chk-row"><span>⬜</span><span>${esc(m)}</span><span class="chk-src">${t('chkAuto')}</span></div>`);
+      return `<div class="section-title"><span class="st-ico">${meta.icon}</span> ${t(sec)}</div>${rows.join('')}`;
+    };
+    const customRows = items.length ? items.map((it) => `
+      <div class="chk-row ${it.done ? 'chk-done' : ''}">
+        <button class="chk-toggle" onclick="window.__chkT('${it.id}', ${it.done ? 'false' : 'true'})">${it.done ? '✅' : '⬜'}</button>
+        <span>${esc(it.label)}</span>
+        <button class="chk-del" onclick="window.__chkD('${it.id}')">🗑</button>
+      </div>`).join('') : `<p style="color:var(--muted);font-size:.9rem">${t('chkNoCustom')}</p>`;
+    shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> ‹ <a href="#/company/${c.id}">${esc(c.name)}</a> ‹ <b>${t('checklistTitle')}</b></div>
+      <div class="company-head"><div class="folder-ico">✅</div><h1>${t('checklistTitle')}</h1></div>
+      <div class="notes-box">
+        <div class="section-title"><span class="st-ico">🛡️</span> ${t('chkAutoTitle')}</div>
+        ${autoSec('founding')}${autoSec('tax')}${autoSec('audit')}
+        <div class="section-title" style="margin-top:18px"><span class="st-ico">✍️</span> ${t('chkCustomTitle')}</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <input class="input" id="chk-new" placeholder="${t('chkAddPh')}" style="flex:1;min-width:180px">
+          <select class="input" id="chk-sec" style="width:auto">
+            <option value="founding">${t('founding')}</option><option value="tax">${t('tax')}</option><option value="audit">${t('audit')}</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="window.__chkAdd()">${t('chkAddBtn')}</button>
+        </div>
+        ${customRows}
+      </div>`, 'home');
+    window.__chkAdd = async () => {
+      const label = document.getElementById('chk-new').value.trim();
+      if (!label) return;
+      await DB.addChecklistItem({ company_id: companyId, label, section: document.getElementById('chk-sec').value, created_by: H.S.user.id });
+      toast(t('saved'), 'ok');
+      checklist(companyId, shell, H);
+    };
+    window.__chkT = async (id, done) => { await DB.toggleChecklistItem(id, done); checklist(companyId, shell, H); };
+    window.__chkD = async (id) => { await DB.deleteChecklistItem(id); checklist(companyId, shell, H); };
+  }
+
+  async function section(companyId, sec, shell, H) {
+    const { DB, E, t, T, esc, fmtSize, fmtDate, toast, openModal, closeModal, confirmModal, promptModal, fileIcon, bindGo } = H;
+    const companies = await H.loadCompanies();
+    const c = companies.find((x) => x.id === companyId);
+    if (!c) { location.hash = '#/home'; return; }
+    const meta = E.SECTIONS[sec];
+    const _allRows = await DB.listFilesAll({ companyId, section: sec });
+    const allFiles = [], trash = [], arch = [];
+    for (const f of _allRows) {
+      if (f.deleted_at) { if (!f.archived_at) trash.push(f); }
+      else if (f.archived_at) arch.push(f);
+      else allFiles.push(f);
+    }
+    // version control: show only the newest version of each document chain
+    const latestByRoot = {};
+    for (const f of allFiles) {
+      const k = f.root_id || f.id;
+      if (!latestByRoot[k] || (f.version || 1) > (latestByRoot[k].version || 1)) latestByRoot[k] = f;
+    }
+    const files = allFiles.filter((f) => latestByRoot[f.root_id || f.id] === f);
+    // group by year
+    const groups = {};
+    for (const f of files) {
+      const y = f.year || (f.created_at || '').slice(0, 4) || '0';
+      (groups[y] = groups[y] || []).push(f);
+    }
+    const years = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+    const apprByFile = {};
+    try { (await DB.latestApprovals(files.map((x) => x.id))).forEach((a) => { apprByFile[a.file_id] = a; }); } catch (e) { /* ignore */ }
+    const hintOf = {};
+    for (const f of files) {
+      try {
+        const g = E.guessSection(f.file_name, (f.meta && f.meta.text_head) || '');
+        if (g && g.confident && g.section && g.section !== sec) hintOf[f.id] = g.section;
+      } catch (e) { /* ignore */ }
+    }
+    const folderHint = (f) => hintOf[f.id] ? ` <span class="badge badge-suggest" title="${t('moveSection')}">↪ ${t(hintOf[f.id])}</span>` : '';
+    const apprBadge = (f) => {
+      const a = apprByFile[f.id]; if (!a) return '';
+      const m = { pending: ['badge-pending', t('approvalPending')], approved: ['badge-approved', t('approvalApproved')], rejected: ['badge-rejected', t('approvalRejected')] };
+      const [cls, txt] = m[a.status] || m.pending;
+      return ` <span class="badge ${cls}">${txt}</span>`;
+    };
+    const wmLayer = () => {
+      const now = new Date();
+      const stamp = now.toISOString().slice(0, 16).replace('T', ' ');
+      const who = (H.S.user && (H.S.user.full_name || H.S.user.email)) || '';
+      const txt = `${(window.APP_CONFIG.BRAND && window.APP_CONFIG.BRAND[T.lang]) || 'خزنة'} · ${who} · ${stamp}`;
+      let spans = '';
+      for (let i = 0; i < 8; i++) spans += `<div class="wm-line">${esc(txt)} &nbsp;·&nbsp; ${esc(txt)} &nbsp;·&nbsp; ${esc(txt)}</div>`;
+      return `<div class="wm-layer">${spans}</div>`;
+    };
+    const fileRow = (f, inTrash, inArch) => {
+      const ic = fileIcon(f.mime_type, f.file_name);
+      const imp = E.importanceOf(f);
+      const sens = E.sensitivityOf(f);
+      const sensBadge = sens.level === 'high' ? ` <span class="badge badge-sensitive" title="${esc(sens.hits.join('، '))}">🔒 ${t('sensitiveHigh')}</span>` : '';
+      const voBadge = f.view_only ? ` <span class="badge badge-pending">👁 ${t('viewOnly')}</span>` : '';
+      return `<div class="file-row" data-tags="${esc((f.tags || []).join('|'))}">
+        <div class="file-ico ${ic.c}">${ic.i}</div>
+        <div style="min-width:0">
+          <div class="file-name">${imp === 'high' ? '⭐ ' : imp === 'urgent' ? '🔥 ' : ''}${esc(f.file_name)} ${f.version > 1 ? `<span class="badge badge-pending">v${f.version}</span>` : ''}${apprBadge(f)}${sensBadge}${voBadge}${folderHint(f)}</div>
+          <div class="file-meta">${fmtSize(f.size_bytes)} · ${fmtDate(f.created_at)}</div>
+          ${(f.tags || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${f.tags.map((n) => tagChip(n, t, esc)).join('')}</div>` : ''}
+          ${inTrash && f.deleted_at ? `<div class="file-meta" style="color:#d97706">⏳ ${t('trashDaysLeft', { n: Math.max(0, 30 - Math.floor((Date.now() - new Date(f.deleted_at).getTime()) / 86400000)) })}</div>` : ''}
+        </div>
+        <div class="file-actions">
+          ${inTrash ? `
+            <button class="icon-btn" data-act="restore" data-id="${f.id}" title="${t('restore')}">♻️</button>
+            <button class="icon-btn danger" data-act="del" data-id="${f.id}" title="${t('deleteForever')}">🗑</button>` : inArch ? `
+            <button class="icon-btn" data-act="preview" data-id="${f.id}" title="${t('preview')}">👁</button>
+            <button class="icon-btn" data-act="unarchive" data-id="${f.id}" title="${t('unarchive')}">📤</button>` : `
+            <button class="icon-btn" data-act="preview" data-id="${f.id}" title="${t('preview')}">👁</button>
+            ${((f.view_only || (H.S.user.permissions || []).indexOf('no_download') !== -1) && H.S.user.role !== 'admin') ? '' : `<button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>`}
+            <button class="icon-btn" data-act="more" data-id="${f.id}" title="${t('showMore')}">⋯</button>`}
+        </div>
+      </div>`;
+    };
+    const allTags = [...new Set([].concat(...files.map((f) => f.tags || [])))];
+    shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> ‹ <a href="#/company/${companyId}">${esc(c.name)}</a> ‹ <b>${meta.icon} ${t(sec)}</b></div>
+      <div class="company-head">
+        <div class="sec-ico ${meta.cls}" style="width:52px;height:52px;margin:0">${meta.icon}</div>
+        <h1>${t(sec)}</h1>
+        <div class="actions"><a class="btn btn-primary btn-sm" href="#/upload">⬆ ${t('uploadHere')}</a></div>
+      </div>
+      ${window.__KHAZNA_PREVIEW && files.length ? `<div class="fv-toggle"><button class="fv-btn" id="fv-list" title="list">☰</button><button class="fv-btn" id="fv-grid" title="grid">▦</button></div>` : ''}
+      ${allTags.length ? `<div id="tagf" style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px">${['__all'].concat(allTags).map((n) => `<button data-tf="${esc(n)}" style="${tagBtnStyle(n === '__all' ? '#0f766e' : tagColor(n), n === '__all')}">${n === '__all' ? t('tagAll') : esc(tagLabel(n, t))}</button>`).join('')}</div>` : ''}
+      ${files.length === 0 ? `<div class="empty-state"><div class="big">${meta.icon}</div><div class="t">${t('noFiles')}</div><a class="btn btn-primary" href="#/upload" style="margin-top:12px">${t('uploadHere')}</a></div>` : ''}
+      ${years.map((y) => `
+        <div class="section-title"><span class="st-ico">📅</span> ${y === '0' ? t('noYear') : t('yearGroup', { y })}</div>
+        <div class="file-list" id="fl-${y}">${groups[y].slice(0, 30).map((f) => fileRow(f, false)).join('')}</div>
+        ${groups[y].length > 30 ? `<button class="btn btn-ghost btn-sm" id="more-${y}" style="margin:4px 0 14px">${t('showMore')} (${groups[y].length - 30})</button>` : ''}`).join('')}
+      ${trash.length ? `<details class="trash-zone"><summary>${t('trash')} (${trash.length})</summary>
+        <div class="file-meta" style="padding:8px 6px 0">♻️ ${t('trashAutoNote')}</div>
+        <div class="file-list">${trash.map((f) => fileRow(f, true)).join('')}</div></details>` : ''}
+      ${arch.length ? `<details class="trash-zone"><summary>${t('archive')} (${arch.length})</summary>
+        <div class="file-list">${arch.map((f) => fileRow(f, false, true)).join('')}</div></details>` : ''}`, 'home');
+    bindGo();
+    if (window.__KHAZNA_PREVIEW) {
+      const applyFV = (mode) => {
+        document.querySelectorAll('.file-list').forEach((el) => el.classList.toggle('files-grid', mode === 'grid'));
+        const gl = document.getElementById('fv-grid'), ll = document.getElementById('fv-list');
+        if (gl && ll) { gl.classList.toggle('active', mode === 'grid'); ll.classList.toggle('active', mode !== 'grid'); }
+        try { localStorage.setItem('khazna_fv', mode); } catch (e) { /* ignore */ }
+      };
+      const bl = document.getElementById('fv-list'), bg = document.getElementById('fv-grid');
+      if (bl && bg) {
+        bl.onclick = () => applyFV('list');
+        bg.onclick = () => applyFV('grid');
+        let saved = 'list';
+        try { saved = localStorage.getItem('khazna_fv') || 'list'; } catch (e) { /* ignore */ }
+        applyFV(saved);
+      }
+    }
+
+    const byId = {};
+    [...files, ...trash, ...arch].forEach((f) => { byId[f.id] = f; });
+    const bindActs = () => {
+      document.querySelectorAll('[data-act]').forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = '1';
+        btn.onclick = () => { const f = byId[btn.dataset.id]; if (f) runAct(btn.dataset.act, f, btn); };
+      });
+    };
+    let tagFilter = '__all';
+    const applyTagFilter = () => {
+      document.querySelectorAll('.file-row[data-tags]').forEach((r) => {
+        r.style.display = (tagFilter === '__all' || (r.dataset.tags || '').split('|').indexOf(tagFilter) !== -1) ? '' : 'none';
+      });
+      document.querySelectorAll('.file-list').forEach((fl) => {
+        const vis = [...fl.querySelectorAll('.file-row')].some((r) => r.style.display !== 'none');
+        fl.style.display = vis ? '' : 'none';
+        const prev = fl.previousElementSibling;
+        if (prev && prev.classList.contains('section-title')) prev.style.display = vis ? '' : 'none';
+      });
+    };
+    document.querySelectorAll('[data-tf]').forEach((b) => { b.onclick = () => { tagFilter = b.dataset.tf; document.querySelectorAll('[data-tf]').forEach((x) => { const n = x.dataset.tf; x.setAttribute('style', tagBtnStyle(n === '__all' ? '#0f766e' : tagColor(n), n === tagFilter)); }); applyTagFilter(); }; });
+    years.forEach((y) => {
+      const moreBtn = document.getElementById('more-' + y);
+      if (!moreBtn) return;
+      let shown = 30;
+      moreBtn.onclick = () => {
+        const list = document.getElementById('fl-' + y);
+        const next = groups[y].slice(shown, shown + 30);
+        if (list) list.insertAdjacentHTML('beforeend', next.map((f) => fileRow(f, false)).join(''));
+        shown += next.length;
+        bindActs();
+        applyTagFilter();
+        const left = groups[y].length - shown;
+        if (left > 0) moreBtn.textContent = `${t('showMore')} (${left})`; else moreBtn.remove();
+      };
+    });
+    const runAct = async (act, f, srcBtn) => {
+        try {
+          if (act === 'more') {
+            const oldMenu = document.getElementById('msg-menu');
+            if (oldMenu) oldMenu.remove();
+            const menu = document.createElement('div');
+            menu.id = 'msg-menu'; menu.className = 'msg-menu';
+            menu.innerHTML = [
+              f.version > 1 ? `<button data-mact="versions">🕓 ${t('versions')}</button>` : '',
+              `<button data-mact="data">📋 ${t('dataBtn')}</button>`,
+              `<button data-mact="comments">💬 ${t('commentsBtn')}</button>`,
+              `<button data-mact="summarize">🤖 ${t('summarizeBtn')}</button>`,
+              `<button data-mact="translate">🌐 ${t('translateBtn')}</button>`,
+              `<button data-mact="approval">✅ ${t('approvalReq')}</button>`,
+              H.S.user.role === 'admin' ? `<button data-mact="viewonly">${f.view_only ? '🔓' : '🔏'} ${t(f.view_only ? 'viewOnlyOff' : 'viewOnlyOn')}</button>` : '',
+              hintOf[f.id] ? `<button data-mact="movesec">↪ ${t('moveSection')}</button>` : '',
+              `<button data-mact="qr">🔳 ${t('qrBtn')}</button>`,
+              `<button data-mact="label">🏷️ ${t('labelBtn')}</button>`,
+              ((f.mime_type || '').includes('pdf') || (f.file_name || '').toLowerCase().endsWith('.pdf')) ? `<button data-mact="pdftool">🧩 ${t('pdfToolBtn')}</button>` : '',
+              ((f.mime_type || '').includes('pdf') || (f.file_name || '').toLowerCase().endsWith('.pdf')) ? `<button data-mact="stamp">🖊️ ${t('stampBtn')}</button>` : '',
+              `<button data-mact="tags">🏷 ${t('tagsBtn')}</button>`,
+              `<button data-mact="rename">✏️ ${t('rename')}</button>`,
+              `<button data-mact="archive">🗄 ${t('archiveBtn')}</button>`,
+              `<button data-mact="trash" class="danger">🗑 ${t('trash')}</button>`
+            ].join('');
+            const r = srcBtn ? srcBtn.getBoundingClientRect() : { left: 40, bottom: 120 };
+            menu.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + 'px';
+            menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - 340)) + 'px';
+            document.body.appendChild(menu);
+            const closeM = () => { const mm = document.getElementById('msg-menu'); if (mm) mm.remove(); };
+            menu.querySelectorAll('button').forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); closeM(); runAct(b.dataset.mact, f); });
+            setTimeout(() => document.addEventListener('click', closeM, { once: true }), 10);
+            return;
+          }
+          if (act === 'preview' || act === 'download') {
+            try { DB.logActivity(t(act === 'download' ? 'downloadedFile' : 'viewedFile', { name: f.file_name }), ''); } catch (e) { /* ignore */ }
+            const url = await DB.getFileUrl(f);
+            if (act === 'download') {
+              const sv = E.sensitivityOf(f);
+              if (sv.level === 'high') {
+                const ok = await new Promise((res) => {
+                  openModal(`<h3>🔒 ${t('shareWarnTitle')}</h3><p style="margin:8px 0">${t('shareWarnBody')}</p><ul style="margin:0 18px 8px;font-size:.9rem">${sv.hits.map((h) => `<li>${esc(h)}</li>`).join('')}</ul><div class="modal-actions"><button class="btn btn-primary" id="sw-yes">${t('shareWarnGo')}</button><button class="btn btn-ghost" id="sw-no">${t('cancel')}</button></div>`);
+                  document.getElementById('sw-yes').onclick = () => { closeModal(); res(true); };
+                  document.getElementById('sw-no').onclick = () => { closeModal(); res(false); };
+                });
+                if (!ok) return;
+              }
+              window.open(url, '_blank'); return;
+            }
+            const isImg = (f.mime_type || '').startsWith('image/');
+            const isPdf = (f.mime_type || '').includes('pdf') || f.file_name.toLowerCase().endsWith('.pdf');
+            if (isImg) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><img class="preview-img" src="${url}">${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
+            else if (isPdf) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><iframe class="preview-frame" src="${url}"></iframe>${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
+            else if ((f.view_only || (H.S.user.permissions || []).indexOf('no_download') !== -1) && H.S.user.role !== 'admin') { toast(t('viewOnlyNoPreview'), 'warn'); }
+            else window.open(url, '_blank');
+          } else if (act === 'comments') {
+            openModal(`<h3>💬 ${t('commentsTitle')} — ${esc(f.file_name)}</h3>
+              <div id="cm-list" style="max-height:45vh;overflow:auto"><div class="empty-state"><div class="t">⏳</div></div></div>
+              <div style="display:flex;gap:8px;margin-top:12px"><input class="input" id="cm-in" placeholder="${t('commentPh')}" maxlength="500"><button class="btn btn-primary btn-sm" id="cm-send">${t('commentSend')}</button></div>
+              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+            const renderCm = async () => {
+              const list = document.getElementById('cm-list');
+              if (!list) return;
+              let cms = [];
+              try { cms = await DB.listComments(f.id); } catch (e) { list.innerHTML = `<p style="color:var(--muted)">${esc(e.message || String(e))}</p>`; return; }
+              list.innerHTML = cms.length ? cms.map((cm) => `
+                <div class="notes-box" style="margin-bottom:8px;padding:10px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <span class="file-meta"><b>${esc(cm.user_name || '—')}</b> · ${H.fmtDate(cm.created_at)}</span>
+                    ${(cm.user_id === H.S.user.id || H.S.user.role === 'admin') ? `<button class="btn btn-sm btn-ghost" data-cmdel="${cm.id}">🗑</button>` : ''}
+                  </div>
+                  <div style="margin-top:4px;font-size:.95rem;line-height:1.6">${esc(cm.body)}</div>
+                </div>`).join('') : `<div class="empty-state"><div class="big">💬</div><div class="t">${t('commentsNone')}</div></div>`;
+              list.querySelectorAll('[data-cmdel]').forEach((b) => { b.onclick = async () => { try { await DB.deleteComment(b.dataset.cmdel); renderCm(); } catch (e) { toast(e.message || String(e), 'err'); } }; });
+            };
+            await renderCm();
+            const sendCm = async () => {
+              const inp = document.getElementById('cm-in');
+              const body = (inp.value || '').trim();
+              if (!body) return;
+              inp.disabled = true;
+              try { await DB.addComment(f.id, body); inp.value = ''; await renderCm(); } catch (e) { toast(e.message || String(e), 'err'); }
+              inp.disabled = false; inp.focus();
+            };
+            document.getElementById('cm-send').onclick = sendCm;
+            document.getElementById('cm-in').onkeydown = (ev) => { if (ev.key === 'Enter') sendCm(); };
+          } else if (act === 'versions') {
+            const rootId = f.root_id || f.id;
+            const vers = await DB.listVersions(rootId);
+            openModal(`<h3>🕓 ${t('versions')} — ${esc(f.file_name)}</h3>
+              <div class="file-list">${vers.map((v) => `
+                <div class="user-row">
+                  <div class="info"><div class="nm"><b>v${v.version || 1}</b> ${v.id === f.id ? `<span class="badge badge-approved">${t('currentVersion')}</span>` : ''}</div>
+                  <div class="em">${fmtSize(v.size_bytes)} · ${fmtDate(v.created_at)}</div></div>
+                  <div class="actions"><label class="mini"><input type="checkbox" class="cmp-pick" value="${v.id}"> ${t('compareBtn')}</label></div>
+                </div>`).join('')}</div>
+              <div class="modal-actions">
+                <button class="btn btn-primary" id="cmp-go">${t('compareSelected')}</button>
+                <button class="btn btn-ghost" id="cmp-cancel">${t('cancel')}</button>
+              </div>
+              <div id="cmp-out" style="margin-top:12px"></div>`);
+            document.getElementById('cmp-cancel').onclick = closeModal;
+            document.getElementById('cmp-go').onclick = async () => {
+              const picks = [...document.querySelectorAll('.cmp-pick:checked')].map((x) => x.value);
+              if (picks.length !== 2) { toast(t('selectTwo'), 'warn'); return; }
+              const a = vers.find((v) => v.id === picks[0]);
+              const b = vers.find((v) => v.id === picks[1]);
+              const out = document.getElementById('cmp-out');
+              out.innerHTML = `<div class="empty-state"><div class="t">⏳</div></div>`;
+              try {
+                const [ta, tb] = await Promise.all([extractText(a), extractText(b)]);
+                if (ta == null || tb == null) { out.innerHTML = `<p style="color:var(--muted)">${t('unsupportedCompare')}</p>`; return; }
+                const d = lineDiff(ta, tb);
+                out.innerHTML = `<div class="cmp-summary"><span class="cmp-add">+ ${d.added} ${t('addedLines')}</span> · <span class="cmp-del">− ${d.removed} ${t('removedLines')}</span></div>
+                  <div class="cmp-box" dir="auto">${d.html}</div>`;
+              } catch (e) { out.innerHTML = `<p style="color:var(--muted)">${esc(e.message || String(e))}</p>`; }
+            };
+          } else if (act === 'data') {
+            const ex = (f.meta && f.meta.extracted) || null;
+            const row = (label, arr) => arr && arr.length ? `<div style="margin-bottom:10px"><b>${label}:</b><br>${arr.map((x) => `<span class="mini" style="margin:2px;display:inline-block">${esc(x)}</span>`).join('')}</div>` : '';
+            openModal(`<h3>📋 ${t('extractedTitle')}</h3>
+              ${ex ? row(t('exTax'), ex.taxNos) + row(t('exDates'), ex.dates) + row(t('exInv'), ex.invoiceNos) + row(t('exCompany'), ex.companyNames) : ''}
+              ${!ex || (!ex.taxNos.length && !ex.dates.length && !ex.invoiceNos.length && !ex.companyNames.length) ? `<p style="color:var(--muted)">${t('exNone')}</p>` : ''}
+              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+          } else if (act === 'summarize') {
+            const head = (f.meta && f.meta.text_head) || '';
+            openModal(`<h3>🤖 ${t('summarizeTitle')}</h3><p style="color:var(--muted)">${t('summarizing')}</p>
+              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+            try {
+              if (!head.trim()) { openModal(`<h3>🤖 ${t('summarizeTitle')}</h3><p style="color:var(--muted)">${t('noText')}</p>
+                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`); return; }
+              const sum = await window.Groq.summarize(DB, f.file_name, head, T.lang);
+              await DB.setFileMeta(f.id, { meta: { ...(f.meta || {}), summary: sum } }).catch(() => {});
+              openModal(`<h3>🤖 ${t('summarizeTitle')} — ${esc(f.file_name)}</h3>
+                <div style="white-space:pre-wrap;font-size:.95rem;line-height:1.7">${esc(sum)}</div>
+                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+            } catch (e) {
+              openModal(`<h3>🤖 ${t('summarizeTitle')}</h3><p style="color:var(--muted)">${e && e.code === 'NO_KEY' ? t('aiKeyMissing') : t('aiError')}</p>
+                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+            }
+          } else if (act === 'translate') {
+            const head = (f.meta && f.meta.text_head) || '';
+            openModal(`<h3>🌐 ${t('translateTitle')}</h3><p style="color:var(--muted)">${t('translating')}</p>
+              <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+            try {
+              if (!head.trim()) { openModal(`<h3>🌐 ${t('translateTitle')}</h3><p style="color:var(--muted)">${t('noText')}</p>
+                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`); return; }
+              const sys = 'أنتِ مترجمة محترفة. لو النص عربي ترجميه للإنجليزي، ولو إنجليزي ترجميه للعربي. اكتبي الترجمة فقط بدون أي تعليق.';
+              const tr = await window.Groq.chat(DB, [{ role: 'system', content: sys }, { role: 'user', content: head.slice(0, 4000) }], { maxTokens: 1400 });
+              openModal(`<h3>🌐 ${t('translateTitle')} — ${esc(f.file_name)}</h3>
+                <div class="tr-grid">
+                  <div class="tr-col"><div class="tr-head">${t('trOriginal')}</div><div class="tr-body">${esc(head.slice(0, 4000))}</div></div>
+                  <div class="tr-col"><div class="tr-head">${t('trTranslated')}</div><div class="tr-body">${esc(tr)}</div></div>
+                </div>
+                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
+            } catch (e) {
+              openModal(`<h3>🌐 ${t('translateTitle')}</h3><p style="color:var(--muted)">${e && e.code === 'NO_KEY' ? t('aiKeyMissing') : t('aiError')}</p>
+                <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+            }
+          } else if (act === 'movesec') {
+            const target = hintOf[f.id];
+            if (!target) return;
+            await DB.setFileMeta(f.id, { section: target });
+            {
+              const dt = E.guessDocType(f.file_name, (f.meta && f.meta.text_head) || '');
+              const pats = E.rulePatterns(f.file_name, dt && dt.id);
+              if (pats.length) DB.learnClassRule(pats[0], target).then(() => DB.listClassRules()).then((rs) => E.setClassRules(rs)).catch(() => {});
+            }
+            await DB.logActivity(t('msgMoved', { name: f.file_name }), t(g.section));
+            toast('↪ ✓', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'approval') {
+            const note = await promptModal(t('approvalReq'), '');
+            if (note === null || note === undefined) return;
+            await DB.requestApproval(f.id, note || '');
+            await DB.logActivity(t('msgApprovalReq', { name: f.file_name }), '');
+            toast('✓', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'viewonly') {
+            await DB.setFileMeta(f.id, { view_only: !f.view_only });
+            await DB.logActivity(t(!f.view_only ? 'viewOnlyOn' : 'viewOnlyOff'), f.file_name).catch(() => {});
+            toast(t(!f.view_only ? 'viewOnlySet' : 'viewOnlyUnset'), 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'qr') {
+            const link = location.origin + location.pathname + '#/doc/' + f.id;
+            const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+            openModal(`<h3>🔳 ${t('qrTitle')}</h3><p style="margin:6px 0;font-size:.9rem">${esc(f.file_name)}</p><div style="text-align:center;margin:10px 0"><img src="${qr.createDataURL(6, 4)}" style="width:220px;max-width:70vw;border-radius:12px;background:#fff;padding:8px"></div><p style="font-size:.85rem;opacity:.85">${t('qrNote')}</p>`);
+            try { DB.logActivity(t('qrBtn'), f.file_name); } catch (e) { /* ignore */ }
+          } else if (act === 'label') {
+            const no = f.archive_no ? 'KHZ-' + String(f.archive_no).padStart(6, '0') : '—';
+            const link = location.origin + location.pathname + '#/search/' + no;
+            const qr2 = qrcode(0, 'M'); qr2.addData(link); qr2.make();
+            const img2 = qr2.createDataURL(6, 4);
+            openModal(`<h3>🏷️ ${t('labelTitle')}</h3>
+              <div id="lbl-card" style="text-align:center;border:2px dashed #999;border-radius:12px;padding:14px;margin:8px 0">
+                <div style="font-size:1.4rem;font-weight:700;letter-spacing:1px" dir="ltr">${no}</div>
+                <div style="font-size:.9rem;margin-top:4px">${esc(c.name)} · ${esc(t(f.section))}</div>
+                <div style="font-size:.85rem;color:var(--muted)">${esc(f.file_name)}</div>
+                <img src="${img2}" style="width:170px;margin-top:8px;background:#fff;padding:6px;border-radius:8px">
+                <div style="font-size:.75rem;color:var(--muted);margin-top:4px">${t('labelScan')}</div>
+              </div>
+              <div class="modal-actions"><button class="btn btn-primary" id="lbl-print">🖨 ${t('mrPrint')}</button>
+              <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+            document.getElementById('lbl-print').onclick = () => {
+              const card = document.getElementById('lbl-card');
+              const w = window.open('', '_blank');
+              if (!w || !card) return;
+              w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${no}</title><style>body{font-family:sans-serif;text-align:center;padding:30px}</style></head><body>${card.outerHTML}<script>window.onload=function(){window.print();}<\/script></body></html>`);
+              w.document.close();
+            };
+          } else if (act === 'pdftool') {
+            pdfToolModal(f, c, H, () => section(companyId, sec, shell, H));
+          } else if (act === 'stamp') {
+            stampModal(f, c, H, () => section(companyId, sec, shell, H));
+          } else if (act === 'tags') {
+            tagModal(f, H, () => section(companyId, sec, shell, H));
+          } else if (act === 'rename') {
+            const nm = await promptModal(t('rename'), f.file_name);
+            if (!nm) return;
+            await DB.setFileMeta(f.id, { file_name: nm });
+            toast(t('saved'), 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'trash') {
+            await DB.trashFile(f.id);
+            await DB.logActivity(t('trash'), f.file_name);
+            toast('🗑', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'archive') {
+            await DB.archiveFile(f.id);
+            await DB.logActivity(t('archiveBtn'), f.file_name);
+            toast('🗄 ✓', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'unarchive') {
+            await DB.unarchiveFile(f.id);
+            await DB.logActivity(t('unarchive'), f.file_name);
+            toast('📤 ✓', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'restore') {
+            await DB.restoreFile(f.id);
+            toast(t('restore') + ' ✓', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'del') {
+            if (!(await confirmModal(t('deleteForever') + '؟')) ) return;
+            await DB.deleteFile(f);
+            toast(t('del') + ' ✓', 'ok');
+            section(companyId, sec, shell, H);
+          }
+        } catch (e) { toast(e.message || 'Error', 'err'); }
+    };
+    bindActs();
+    if (window.__khaznaOpenFile) {
+      const oid = window.__khaznaOpenFile; window.__khaznaOpenFile = null;
+      const ob = document.querySelector('[data-act="preview"][data-id="' + oid + '"]');
+      if (ob) ob.click();
+    }
+  }
+
+  // ---------- version compare helpers ----------
+  async function ensureTesseractCmp() {
+    if (window.Tesseract) return;
+    await new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+      sc.integrity = 'sha384-1zP4ZOtlk2FXAOiUArpMuWf7INJJKe/ROfYFAVSeUa11DEfXdKWGiPI3dVma2Gt0';
+      sc.crossOrigin = 'anonymous';
+      sc.onload = res; sc.onerror = rej;
+      document.head.appendChild(sc);
+    });
+  }
+  async function extractText(f) {
+    const mt = (f.mime_type || '').toLowerCase();
+    const nm = (f.file_name || '').toLowerCase();
+    const DBx = window.__KHAZNA_DB;
+    const blob = await DBx.fetchFileBlob(f);
+    if (mt.startsWith('text/') || /\.(txt|md|csv|json)$/.test(nm)) return await blob.text();
+    if (mt.startsWith('image/') || /\.(png|jpe?g|webp|bmp)$/.test(nm)) {
+      await ensureTesseractCmp();
+      const r = await window.Tesseract.recognize(blob, 'ara+eng');
+      return (r && r.data && r.data.text) || '';
+    }
+    return null; // unsupported for text compare (pdf/docx need heavier parsers)
+  }
+  function lineDiff(a, b) {
+    const A = a.split(/\r?\n/), B = b.split(/\r?\n/);
+    const n = A.length, m = B.length;
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+      dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    let html = '', added = 0, removed = 0, i = 0, j = 0;
+    const escH = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { html += `<div class="cmp-same">${escH(A[i]) || '&nbsp;'}</div>`; i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { html += `<div class="cmp-del">− ${escH(A[i])}</div>`; removed++; i++; }
+      else { html += `<div class="cmp-add">+ ${escH(B[j])}</div>`; added++; j++; }
+    }
+    while (i < n) { html += `<div class="cmp-del">− ${escH(A[i])}</div>`; removed++; i++; }
+    while (j < m) { html += `<div class="cmp-add">+ ${escH(B[j])}</div>`; added++; j++; }
+    return { html, added, removed };
+  }
+
+  async function dates(shell, H) {
+    const { DB, t, esc } = H;
+    const appts = await DB.listAppointments();
+    let govRows = [], comps = [];
+    try { govRows = await DB.listGovDeadlines(); } catch (e) { govRows = []; }
+    try { comps = await H.loadCompanies(); } catch (e) { comps = []; }
+    const compName = (cid) => { const c = comps.find((x) => x.id === cid); return c ? c.name : ''; };
+    const nextOcc = (r) => {
+      const base = new Date(r.due_date + 'T00:00:00');
+      const today = new Date(new Date().toDateString());
+      if (r.recur === 'monthly') {
+        const d = new Date(today.getFullYear(), today.getMonth(), base.getDate());
+        if (d < today) d.setMonth(d.getMonth() + 1);
+        return d;
+      }
+      if (r.recur === 'yearly') {
+        const d = new Date(today.getFullYear(), base.getMonth(), base.getDate());
+        if (d < today) d.setFullYear(d.getFullYear() + 1);
+        return d;
+      }
+      return base;
+    };
+    const govList = govRows.map((r) => { const d = nextOcc(r); return { r, d, days: Math.ceil((d - new Date(new Date().toDateString())) / 86400000) }; }).filter((x) => x.days >= 0).sort((a, b) => a.days - b.days);
+    const files = await DB.listFiles({});
+    // expiry candidates: extracted dates within next 120 days
+    const now = new Date();
+    const expiring = [];
+    for (const f of files) {
+      const ex = f.meta && f.meta.extracted;
+      if (!ex || !ex.dates) continue;
+      for (const d of ex.dates) {
+        const m = d.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+        if (!m) continue;
+        let yr = +m[3]; if (yr < 100) yr += 2000;
+        const dt = new Date(yr, +m[2] - 1, +m[1]);
+        const days = Math.ceil((dt - now) / 86400000);
+        if (days >= 0 && days <= 120) expiring.push({ f, dt, days });
+      }
+    }
+    expiring.sort((a, b) => a.days - b.days);
+    const badge = (days) => {
+      const cls = days <= 14 ? 'urgent' : days <= 45 ? 'soon' : 'later';
+      const txt = days === 0 ? t('today') : days < 0 ? t('overdue', { n: -days }) : t('daysLeft', { n: days });
+      return `<span class="rem-days ${cls}">${txt}</span>`;
+    };
+    const apptDays = (dstr) => Math.ceil((new Date(dstr + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000);
+    // deadline conflict detector: days carrying 3+ commitments
+    const loadByDay = {};
+    for (const r of appts) { const k = r.appt_date; loadByDay[k] = (loadByDay[k] || 0) + 1; }
+    for (const x of expiring) { const k = x.dt.toISOString().slice(0, 10); loadByDay[k] = (loadByDay[k] || 0) + 1; }
+    const conflicts = Object.entries(loadByDay).filter(([k, n]) => n >= 3 && k >= now.toISOString().slice(0, 10)).sort((a, b) => a[0].localeCompare(b[0]));
+    shell(`
+      ${conflicts.length ? `<div class="conflict-banner">⚠️ ${t('conflictWarn', { n: conflicts.length })}: ${conflicts.slice(0, 5).map(([k, n]) => `${new Date(k + 'T00:00:00').toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB')} (${n})`).join(' · ')}</div>` : ''}
+      <div class="section-title"><span class="st-ico">🗓️</span> ${t('myAppts')}
+        <button class="btn btn-sm btn-primary" id="ap-add">${t('addAppt')}</button></div>
+      ${appts.length ? `<div class="file-list">
+        ${appts.map((r) => `<div class="reminder-row">
+          <div class="rem-ico">📌</div>
+          <div><div class="rem-title">${esc(r.title)}</div><div class="rem-date">${r.note ? esc(r.note) + ' · ' : ''}${new Date(r.appt_date + 'T00:00:00').toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB')}</div></div>
+          ${badge(apptDays(r.appt_date))}
+          <div class="actions">
+            <button class="icon-btn" data-ap-edit="${r.id}" title="${t('rename')}">✏️</button>
+            <button class="icon-btn danger" data-ap-del="${r.id}" title="${t('del')}">🗑</button>
+          </div>
+        </div>`).join('')}
+      </div>` : `<div class="empty-state"><div class="t">${t('noAppts')}</div></div>`}
+      <div class="section-title"><span class="st-ico">🏛️</span> ${t('govTitle')}
+        <span><button class="btn btn-sm btn-ghost" id="gv-seed">${t('govSeed')}</button>
+        <button class="btn btn-sm btn-primary" id="gv-add">${t('govAdd')}</button></span></div>
+      <div style="font-size:.78rem;color:var(--muted);margin:-4px 0 8px">${t('govNote')}</div>
+      ${govList.length ? `<div class="file-list">
+        ${govList.slice(0, 30).map((x) => `<div class="reminder-row">
+          <div class="rem-ico">🏛️</div>
+          <div><div class="rem-title">${esc(x.r.title)}${compName(x.r.company_id) ? ` <span style="color:var(--muted);font-weight:400">· ${esc(compName(x.r.company_id))}</span>` : ''}</div><div class="rem-date">${x.d.toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB')}${x.days <= 7 ? ` · <b style="color:#dc2626">${t('govWeek')}</b>` : ''}</div></div>
+          ${badge(x.days)}
+          <div class="actions"><button class="icon-btn danger" data-gv-del="${x.r.id}" title="${t('del')}">🗑</button></div>
+        </div>`).join('')}
+      </div>` : `<div class="empty-state"><div class="t">${t('noAppts')}</div></div>`}
+      <div class="section-title"><span class="st-ico">⏰</span> ${t('expiringDocs')}</div>
+      ${expiring.length ? `<div class="file-list">${expiring.slice(0, 20).map((x) => `
+        <div class="reminder-row">
+          <div class="rem-ico">📄</div>
+          <div><div class="rem-title">${esc(x.f.file_name)}</div><div class="rem-date">${x.dt.toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB')}</div></div>
+          ${badge(x.days)}
+        </div>`).join('')}</div>` : `<div class="empty-state"><div class="t">${t('noExpiring')}</div></div>`}`, 'dates');
+
+    const apptForm = (appt) => {
+      H.openModal(`<h3>${t('addAppt')}</h3>
+        <div class="field"><label>${t('apptTitle')}</label><input id="ap-title" class="input" type="text" value="${appt ? esc(appt.title) : ''}"></div>
+        <div class="field"><label>${t('apptDate')}</label><input id="ap-date" class="input" type="date" value="${appt ? appt.appt_date : ''}"></div>
+        <div class="field"><label>${t('apptNote')}</label><input id="ap-note" class="input" type="text" value="${appt ? esc(appt.note || '') : ''}"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="ap-save">${t('save')}</button>
+        <button class="btn btn-ghost" id="ap-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('ap-cancel').onclick = H.closeModal;
+      document.getElementById('ap-save').onclick = async () => {
+        const title = document.getElementById('ap-title').value.trim();
+        const date = document.getElementById('ap-date').value;
+        const note = document.getElementById('ap-note').value.trim();
+        if (!title || !date) { H.toast(t('fillAll'), 'warn'); return; }
+        if (appt) await DB.updateAppointment(appt.id, { title, appt_date: date, note });
+        else await DB.addAppointment(title, date, note);
+        await DB.logActivity(t('msgApptAdded'), title);
+        H.closeModal(); H.toast(t('saved'), 'ok'); dates(shell, H);
+      };
+    };
+    const gvAdd = document.getElementById('gv-add');
+    if (gvAdd) gvAdd.onclick = () => {
+      if (!comps.length) { H.toast(t('fillAll'), 'warn'); return; }
+      H.openModal(`<h3>🏛️ ${t('govAdd')}</h3>
+        <div class="field"><label>${t('pickCompany')}</label><select id="gv-comp" class="input">${comps.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>${t('apptTitle')}</label><input id="gv-title" class="input" type="text"></div>
+        <div class="field"><label>${t('apptDate')}</label><input id="gv-date" class="input" type="date" dir="ltr"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="gv-save">${t('save')}</button>
+        <button class="btn btn-ghost" id="gv-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('gv-cancel').onclick = H.closeModal;
+      document.getElementById('gv-save').onclick = async () => {
+        const cid = document.getElementById('gv-comp').value;
+        const tt = document.getElementById('gv-title').value.trim();
+        const dd = document.getElementById('gv-date').value;
+        if (!cid || !tt || !dd) { H.toast(t('fillAll'), 'warn'); return; }
+        try { await DB.addGovDeadline({ company_id: cid, kind: 'custom', title: tt, due_date: dd, recur: 'none' }); H.closeModal(); H.toast('✓', 'ok'); dates(shell, H); }
+        catch (e) { H.toast(e.message || String(e), 'warn'); }
+      };
+    };
+    const gvSeed = document.getElementById('gv-seed');
+    if (gvSeed) gvSeed.onclick = async () => {
+      if (!comps.length) { H.toast(t('fillAll'), 'warn'); return; }
+      H.openModal(`<h3>✨ ${t('govSeed')}</h3>
+        <div class="field"><label>${t('pickCompany')}</label><select id="gv-comp2" class="input">${comps.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="gv-seed-go">${t('ok')}</button>
+        <button class="btn btn-ghost" id="gv-cancel2">${t('cancel')}</button></div>`);
+      document.getElementById('gv-cancel2').onclick = H.closeModal;
+      document.getElementById('gv-seed-go').onclick = async () => {
+        const cid = document.getElementById('gv-comp2').value;
+        const STD = [
+          ['tax_annual', 'الإقرار الضريبي السنوي للشركة', '-04-30', 'yearly'],
+          ['vat_monthly', 'إقرار ضريبة القيمة المضافة الشهري', '-15', 'monthly'],
+          ['ins_monthly', 'سداد التأمينات الاجتماعية الشهري', '-15', 'monthly'],
+          ['payroll_monthly', 'إقرار ضريبة المرتبات الشهري', '-15', 'monthly']
+        ];
+        try {
+          const existing = govRows.filter((r) => r.company_id === cid).map((r) => r.kind);
+          let added = 0;
+          for (const [kind, title, tail, recur] of STD) {
+            if (existing.indexOf(kind) !== -1) continue;
+            const yr = new Date().getFullYear();
+            const due = recur === 'yearly' ? yr + tail : yr + '-01' + tail;
+            await DB.addGovDeadline({ company_id: cid, kind, title, due_date: due, recur });
+            added++;
+          }
+          H.closeModal(); H.toast(added ? t('govSeeded') : t('govAlready'), 'ok'); dates(shell, H);
+        } catch (e) { H.toast(e.message || String(e), 'warn'); }
+      };
+    };
+    document.querySelectorAll('[data-gv-del]').forEach((b) => b.onclick = async () => {
+      try { await DB.deleteGovDeadline(b.dataset.gvDel); H.toast('✓', 'ok'); dates(shell, H); }
+      catch (e) { H.toast(e.message || String(e), 'warn'); }
+    });
+    document.getElementById('ap-add').onclick = () => apptForm(null);
+    document.querySelectorAll('[data-ap-edit]').forEach((btn) => btn.onclick = () => apptForm(appts.find((x) => x.id === btn.dataset.apEdit)));
+    document.querySelectorAll('[data-ap-del]').forEach((btn) => btn.onclick = async () => {
+      const ok = await H.confirmModal(t('del') + ': ' + (appts.find((x) => x.id === btn.dataset.apDel) || {}).title + '؟');
+      if (!ok) return;
+      await DB.deleteAppointment(btn.dataset.apDel);
+      H.toast(t('saved'), 'ok'); dates(shell, H);
+    });
+  }
+
+  async function board(shell, H) {
+    const { DB, E, t, esc, bindGo } = H;
+    const companies = await H.loadCompanies();
+    const files = await DB.listFiles({});
+    const now0 = new Date(new Date().toDateString());
+    const rems = (await DB.listAppointments()).map((r) => ({ icon: '📌', title: r.title, days: Math.ceil((new Date(r.appt_date + 'T00:00:00') - now0) / 86400000) })).filter((r) => r.days >= 0).slice(0, 3);
+    const rows = companies.map((c) => {
+      const comp = E.companyCompleteness(c.id, files);
+      const bar = (sec) => {
+        const exp = E.EXPECTED[sec].length;
+        const pct = Math.round((comp[sec].have.length / exp) * 100);
+        return `<div style="flex:1"><div style="font-size:.72rem;font-weight:700;color:var(--muted)">${E.SECTIONS[sec].icon} ${t(sec)} ${pct}%</div>
+          <div class="progress"><div style="width:${pct}%"></div></div></div>`;
+      };
+      const missingAll = [...comp.founding.missing, ...comp.tax.missing, ...comp.audit.missing];
+      return `<div class="notes-box" style="cursor:pointer" data-go="#/company/${c.id}">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <b style="font-size:1.02rem">🗂️ ${esc(c.name)}</b>
+          <span class="mini" style="margin-inline-start:auto">${t('healthScore')}: <b>${comp.pct}%</b></span>
+        </div>
+        <div style="display:flex;gap:10px">${bar('founding')}${bar('tax')}${bar('audit')}</div>
+        ${missingAll.length ? `<div style="margin-top:8px;font-size:.78rem;color:var(--danger);font-weight:700">${t('missing')}: ${missingAll.slice(0, 4).map(esc).join('، ')}${missingAll.length > 4 ? '…' : ''}</div>` : `<div style="margin-top:8px;font-size:.78rem;color:var(--primary-deep);font-weight:700">✅</div>`}
+      </div>`;
+    }).join('');
+    const urgent = files.filter((f) => E.importanceOf(f) !== 'normal').slice(0, 6);
+    shell(`
+      <div class="section-title"><span class="st-ico">📊</span> ${t('boardTitle')}</div>
+      ${rows || `<div class="empty-state"><div class="t">${t('emptyCompanies')}</div></div>`}
+      <div class="section-title"><span class="st-ico">⭐</span> ${t('urgentFiles')}</div>
+      <div class="notes-box">${urgent.length ? urgent.map((f) => `
+        <div class="activity-row"><span class="ac-ico">${E.importanceOf(f) === 'urgent' ? '🔥' : '⭐'}</span><span>${esc(f.file_name)}</span><span class="ac-time">${t(f.section)}</span></div>`).join('') : `<div class="empty-state"><div class="t">—</div></div>`}</div>
+      <div class="section-title"><span class="st-ico">🗓️</span> ${t('upcoming')}</div>
+      <div class="notes-box">${rems.length ? rems.map((r) => `
+        <div class="activity-row"><span class="ac-ico">${r.icon}</span><span>${esc(r.title)}</span><span class="ac-time">${r.days === 0 ? t('today') : t('daysLeft', { n: r.days })}</span></div>`).join('') : `<div class="empty-state"><div class="t">${t('noAppts')}</div></div>`}</div>`, 'board');
+    bindGo();
+  }
+
+  // ---------- smart work center ----------
+  async function work(shell, H) {
+    const { DB, E, t, esc, toast } = H;
+    const [companies, files, tasks, recs] = await Promise.all([
+      H.loadCompanies(), DB.listFiles({}), DB.listTasks().catch(() => []), DB.listRecurring().catch(() => [])]);
+    const now = new Date();
+    const mKey = now.toISOString().slice(0, 7);
+    const live = files.filter((f) => !f.deleted_at);
+    const compName = (cid) => { const c = companies.find((x) => x.id === cid); return c ? c.name : ''; };
+
+    // --- missing-information prediction: recurring due this month not uploaded + docs expiring within 30d ---
+    const predicted = [];
+    for (const r of recs) {
+      const cname = r.company_id ? compName(r.company_id) : '';
+      const hit = live.some((f) => (f.created_at || '').slice(0, 7) === mKey &&
+        (!r.company_id || f.company_id === r.company_id) &&
+        (E.norm(f.file_name).includes(E.norm(r.title).slice(0, 8)) || E.norm(r.title).includes(E.norm(f.file_name).slice(0, 8))));
+      if (!hit && r.day_of_month >= now.getDate() - 3) predicted.push({ icon: '🔁', text: `${r.title}${cname ? ' — ' + cname : ''}`, why: `${t('recDay')} ${r.day_of_month}` });
+    }
+    for (const f of live) {
+      const ex = f.meta && f.meta.extracted;
+      if (!ex || !ex.dates) continue;
+      for (const ds of ex.dates) {
+        const m = ds.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+        if (!m) continue;
+        let yr = +m[3]; if (yr < 100) yr += 2000;
+        const days = Math.ceil((new Date(yr, +m[2] - 1, +m[1]) - now) / 86400000);
+        if (days >= 0 && days <= 30) { predicted.push({ icon: '⏰', text: f.file_name, why: t('daysLeft', { n: days }) }); break; }
+      }
+    }
+
+    // --- smart task creation from gaps: missing expected docs not already tasked ---
+    const openTaskTitles = new Set(tasks.filter((x) => x.status === 'open').map((x) => E.norm(x.title)));
+    const suggestions = [];
+    for (const c of companies) {
+      const comp = E.companyCompleteness(c.id, files);
+      for (const sec of Object.keys(E.SECTIONS)) {
+        for (const miss of comp[sec].missing.slice(0, 6)) {
+          const title = `${miss} — ${c.name}`;
+          if (!openTaskTitles.has(E.norm(title))) suggestions.push({ cid: c.id, title, sec });
+        }
+      }
+    }
+
+    // --- document quality checker: tiny files + scanned PDFs with no text layer ---
+    const quality = [];
+    for (const f of live) {
+      if ((f.size_bytes || 0) > 0 && (f.size_bytes || 0) < 15360) quality.push({ f, issue: t('qTiny') });
+      else if (((f.mime_type || '').includes('pdf') || f.file_name.toLowerCase().endsWith('.pdf')) && f.meta && f.meta.text_head !== undefined && !(f.meta.text_head || '').trim()) quality.push({ f, issue: t('qScan') });
+    }
+
+    // --- data consistency checker: conflicting tax numbers within one company + future dates ---
+    const consist = [];
+    for (const c of companies) {
+      const taxSets = new Map();
+      for (const f of live.filter((x) => x.company_id === c.id)) {
+        const ex = f.meta && f.meta.extracted;
+        if (!ex || !ex.taxNos) continue;
+        for (const tn of ex.taxNos) { const k = E.normDigits(tn); if (k) taxSets.set(k, f.file_name); }
+      }
+      if (taxSets.size > 1) consist.push({ text: c.name, issue: t('cTaxConflict', { n: taxSets.size }) });
+    }
+    for (const f of live) {
+      const ex = f.meta && f.meta.extracted;
+      if (!ex || !ex.dates) continue;
+      for (const ds of ex.dates) {
+        const m = ds.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+        if (!m) continue;
+        let yr = +m[3]; if (yr < 100) yr += 2000;
+        const dt = new Date(yr, +m[2] - 1, +m[1]);
+        if (dt - now > 370 * 86400000) { consist.push({ text: f.file_name, issue: t('cFutureDate', { d: ds }) }); break; }
+      }
+    }
+
+    const openTasks = tasks.filter((x) => x.status === 'open');
+    const doneTasks = tasks.filter((x) => x.status === 'done');
+    shell(`
+      <div class="section-title"><span class="st-ico">🧠</span> ${t('workTitle')}
+        <button class="btn btn-sm btn-ghost" id="wk-sample">${t('sampleBtn')}</button></div>
+      <div class="section-title" style="margin-top:6px"><span class="st-ico">🔮</span> ${t('predictedTitle')}</div>
+      ${predicted.length ? `<div class="file-list">${predicted.slice(0, 10).map((p) => `
+        <div class="reminder-row"><div class="rem-ico">${p.icon}</div>
+        <div><div class="rem-title">${esc(p.text)}</div><div class="rem-date">${esc(p.why)}</div></div></div>`).join('')}</div>`
+        : `<div class="empty-state"><div class="t">${t('noIssues')} ✓</div></div>`}
+      <div class="section-title"><span class="st-ico">🪄</span> ${t('suggestedTasks')}</div>
+      ${suggestions.length ? `<div class="file-list">${suggestions.slice(0, 12).map((s2, i2) => `
+        <div class="reminder-row"><div class="rem-ico">📄</div>
+        <div><div class="rem-title">${esc(s2.title)}</div><div class="rem-date">${t(s2.sec)}</div></div>
+        <div class="actions"><button class="btn btn-sm btn-primary" data-sug="${i2}">${t('acceptTask')}</button></div></div>`).join('')}</div>`
+        : `<div class="empty-state"><div class="t">${t('noIssues')} ✓</div></div>`}
+      <div class="section-title"><span class="st-ico">✅</span> ${t('openTasks')} (${openTasks.length})</div>
+      ${openTasks.length ? `<div class="file-list">${openTasks.map((tk) => `
+        <div class="reminder-row"><div class="rem-ico">${tk.source === 'auto' ? '🪄' : '📌'}</div>
+        <div><div class="rem-title">${esc(tk.title)}</div><div class="rem-date">${tk.company_id ? esc(compName(tk.company_id)) + ' · ' : ''}${H.fmtDate(tk.created_at)}</div></div>
+        <div class="actions">
+          <button class="icon-btn" data-done="${tk.id}" title="${t('taskDone')}">✔️</button>
+          <button class="icon-btn danger" data-tdel="${tk.id}" title="${t('del')}">🗑</button>
+        </div></div>`).join('')}</div>` : `<div class="empty-state"><div class="t">${t('noIssues')}</div></div>`}
+      ${doneTasks.length ? `<details class="trash-zone"><summary>${t('doneTasks')} (${doneTasks.length})</summary>
+        <div class="file-list">${doneTasks.slice(0, 20).map((tk) => `<div class="reminder-row" style="opacity:.6"><div class="rem-ico">✔️</div>
+        <div><div class="rem-title" style="text-decoration:line-through">${esc(tk.title)}</div></div></div>`).join('')}</div></details>` : ''}
+      <div class="section-title"><span class="st-ico">🔍</span> ${t('qualityTitle')} (${quality.length})</div>
+      ${quality.length ? `<div class="file-list">${quality.slice(0, 10).map((q2) => `
+        <div class="reminder-row"><div class="rem-ico">⚠️</div>
+        <div><div class="rem-title">${esc(q2.f.file_name)}</div><div class="rem-date">${q2.issue} · ${esc(compName(q2.f.company_id))}</div></div></div>`).join('')}</div>`
+        : `<div class="empty-state"><div class="t">${t('noIssues')} ✓</div></div>`}
+      <div class="section-title"><span class="st-ico">🧭</span> ${t('consistTitle')} (${consist.length})</div>
+      ${consist.length ? `<div class="file-list">${consist.slice(0, 10).map((c2) => `
+        <div class="reminder-row"><div class="rem-ico">🧭</div>
+        <div><div class="rem-title">${esc(c2.text)}</div><div class="rem-date">${c2.issue}</div></div></div>`).join('')}</div>`
+        : `<div class="empty-state"><div class="t">${t('noIssues')} ✓</div></div>`}`, 'sections');
+    document.getElementById('wk-sample').onclick = () => {
+      if (!live.length) { toast(t('noFiles'), 'warn'); return; }
+      const pool = live.slice();
+      const picks = [];
+      while (picks.length < Math.min(5, pool.length)) picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      H.openModal(`<h3>🎲 ${t('sampleTitle')}</h3>
+        <div class="file-list">${picks.map((f) => `<div class="reminder-row"><div class="rem-ico">📄</div>
+          <div><div class="rem-title">${esc(f.file_name)}</div><div class="rem-date">${esc(compName(f.company_id))} · ${t(f.section)} · ${H.fmtDate(f.created_at)}</div></div></div>`).join('')}</div>
+        <div class="modal-actions"><button class="btn btn-ghost" id="smp-close">${t('close')}</button></div>`);
+      document.getElementById('smp-close').onclick = H.closeModal;
+    };
+    document.querySelectorAll('[data-sug]').forEach((b) => b.onclick = async () => {
+      const s2 = suggestions[+b.dataset.sug];
+      try { await DB.addTask(s2.cid, s2.title, 'auto'); toast('✓', 'ok'); work(shell, H); } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+    document.querySelectorAll('[data-done]').forEach((b) => b.onclick = async () => {
+      try { await DB.setTaskStatus(b.dataset.done, 'done'); toast('✓', 'ok'); work(shell, H); } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+    document.querySelectorAll('[data-tdel]').forEach((b) => b.onclick = async () => {
+      try { await DB.delTask(b.dataset.tdel); toast('🗑', 'ok'); work(shell, H); } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+  }
+
+  // ---------- notifications ----------
+  async function notifications(shell, H) {
+    const { DB, t, esc, toast } = H;
+    const items = await DB.listNotifications(80);
+    const ico = { upload: '⬆', approval_req: '✅', approval_done: '📋', info: '🔔' };
+    shell(`
+      <div class="section-title"><span class="st-ico">🔔</span> ${t('notifTitle')}
+        <button class="btn btn-sm btn-ghost" id="nt-all">${t('markAllRead')}</button></div>
+      ${items.length ? `<div class="file-list">${items.map((n) => `
+        <div class="reminder-row ${n.is_read ? '' : 'notif-unread'}" data-nt="${n.id}" data-link="${esc(n.link || '')}">
+          <div class="rem-ico">${ico[n.kind] || '🔔'}</div>
+          <div><div class="rem-title">${esc(n.title)}</div><div class="rem-date">${n.body ? esc(n.body) + ' · ' : ''}${H.fmtDate(n.created_at)}</div></div>
+        </div>`).join('')}</div>` : `<div class="empty-state"><div class="t">${t('notifEmpty')}</div></div>`}`, 'sections');
+    document.getElementById('nt-all').onclick = async () => {
+      await DB.markAllRead(); notifications(shell, H);
+    };
+    document.querySelectorAll('[data-nt]').forEach((r) => r.onclick = async () => {
+      try { await DB.markRead(r.dataset.nt); } catch (e) { /* ignore */ }
+      if (r.dataset.link) location.hash = r.dataset.link; else notifications(shell, H);
+    });
+  }
+
+  // ---------- company comparison ----------
+  async function compare(shell, H) {
+    const { DB, E, t, esc } = H;
+    const companies = await H.loadCompanies();
+    const files = await DB.listFiles({});
+    const q = location.hash.split('/');
+    const a = q[2] || (companies[0] && companies[0].id) || '';
+    const b = q[3] || (companies[1] && companies[1].id) || '';
+    const card = (cid) => {
+      const c = companies.find((x) => x.id === cid);
+      if (!c) return `<div class="empty-state"><div class="t">?</div></div>`;
+      const comp = E.companyCompleteness(cid, files);
+      const mine = files.filter((f) => f.company_id === cid && !f.deleted_at);
+      const secRow = (sec) => `<div class="cmp-line"><span>${t(sec)}</span><b>${mine.filter((f) => f.section === sec).length}</b></div>`;
+      const missing = comp.founding.missing.length + comp.tax.missing.length + comp.audit.missing.length;
+      return `<div class="cmp-card">
+        <div class="cmp-name">🗂️ ${esc(c.name)}</div>
+        <div class="cmp-big">${comp.pct}%</div>
+        <div class="cmp-sub">${t('completeness')}</div>
+        ${secRow('founding')}${secRow('tax')}${secRow('audit')}
+        <div class="cmp-line"><span>${t('missingDocs')}</span><b>${missing}</b></div>
+        <div class="cmp-line"><span>${t('filesCount', { n: mine.length })}</span></div>
+      </div>`;
+    };
+    shell(`
+      <div class="section-title"><span class="st-ico">⚖️</span> ${t('compareTitle')}</div>
+      <div class="cmp-picks">
+        <select class="input" id="cmp-a">${companies.map((c) => `<option value="${c.id}" ${c.id === a ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        <select class="input" id="cmp-b">${companies.map((c) => `<option value="${c.id}" ${c.id === b ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      </div>
+      <div class="cmp-grid">${card(a)}${card(b)}</div>`, 'sections');
+    const go = () => { location.hash = '#/compare/' + document.getElementById('cmp-a').value + '/' + document.getElementById('cmp-b').value; };
+    document.getElementById('cmp-a').onchange = go;
+    document.getElementById('cmp-b').onchange = go;
+  }
+
+  // ---------- monthly closing assistant ----------
+  async function closing(shell, H) {
+    const { DB, E, t, esc } = H;
+    const companies = await H.loadCompanies();
+    const files = await DB.listFiles({});
+    const now = new Date();
+    const mKey = now.toISOString().slice(0, 7);
+    const monthName = now.toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' });
+    const card = (c) => {
+      const mine = files.filter((f) => f.company_id === c.id && !f.deleted_at);
+      const thisMonth = mine.filter((f) => (f.created_at || '').slice(0, 7) === mKey);
+      const rows = Object.keys(E.SECTIONS).map((sec) => {
+        const inSec = mine.filter((f) => f.section === sec);
+        const inMonth = thisMonth.filter((f) => f.section === sec);
+        return { sec, total: inSec.length, month: inMonth.length };
+      });
+      const done = rows.filter((r) => r.month > 0).length;
+      return `<div class="cmp-card">
+        <div class="cmp-name">🗂️ ${esc(c.name)}</div>
+        ${rows.map((r) => `<div class="cmp-line"><span>${E.SECTIONS[r.sec].icon} ${t(r.sec)}</span>
+          <b>${r.month > 0 ? '✅ ' + t('closingGot', { n: r.month }) : '⬜ ' + t('closingNone')}</b></div>`).join('')}
+        <div class="progress" style="margin-top:10px"><div style="width:${Math.round((done / rows.length) * 100)}%"></div></div>
+      </div>`;
+    };
+    shell(`
+      <div class="section-title"><span class="st-ico">🧾</span> ${t('closingTitle')} — ${monthName}</div>
+      <p class="call-note">${t('closingSub')}</p>
+      ${companies.length ? `<div class="cmp-grid">${companies.map(card).join('')}</div>` : `<div class="empty-state"><div class="t">${t('noAppts')}</div></div>`}
+      <div class="section-title"><span class="st-ico">📊</span> ${t('invSumTitle')}</div>
+      <p class="call-note">${t('invSumSub')}</p>
+      ${companies.length ? `<div class="field" style="max-width:320px"><select id="inv-comp" class="input"><option value="">${t('invPick')}</option>${companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div><div id="inv-out"></div>` : ''}`, 'sections');
+
+    // ---------- monthly invoice summary ----------
+    const invKw = /(فاتور|invoice|مبيعات|مشتريات|بيع|شراء|sales|purchas)/i;
+    const invKindOf = (name) => /(مبيعات|بيع|sales)/i.test(name) ? 'sales' : (/(مشتريات|شراء|purchas)/i.test(name) ? 'purch' : 'other');
+    const invAmountOf = (name) => {
+      const m = name.replace(/[,٬]/g, '').match(/(\d+(?:\.\d+)?)/g);
+      if (!m) return null;
+      const nums = m.map(Number).filter((n) => n >= 10);
+      return nums.length ? Math.max.apply(null, nums) : null;
+    };
+    const numLoc = (n) => n.toLocaleString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB');
+    const runInv = async (cid) => {
+      const out = document.getElementById('inv-out');
+      if (!out) return;
+      if (!cid) { out.innerHTML = ''; return; }
+      const cand = files.filter((f) => f.company_id === cid && !f.deleted_at && (f.created_at || '').slice(0, 7) === mKey && invKw.test(f.file_name));
+      if (!cand.length) { out.innerHTML = `<div class="empty-state"><div class="t">${t('invNone')}</div></div>`; return; }
+      out.innerHTML = `<div class="empty-state"><div class="big">⏳</div></div>`;
+      let aiFail = false;
+      const ai = {};
+      try {
+        const sys = 'صنف كل ملف: مبيعات أو مشتريات أو أخرى، واستخرج المبلغ لو مكتوب في الاسم. اكتب سطرًا لكل ملف بالشكل: رقم|sales|purch|other|المبلغ أو - بدون أي شرح.';
+        const list = cand.map((f, i) => (i + 1) + '. ' + f.file_name).join('\n');
+        const txt = await Promise.race([
+          window.Groq.chat(DB, [{ role: 'system', content: sys }, { role: 'user', content: list }], { maxTokens: 500 }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('T')), 12000))
+        ]);
+        txt.split('\n').forEach((ln) => {
+          const m = ln.match(/(\d+)\s*\|\s*(sales|purch|other)\s*\|\s*([\d.]+|-)/i);
+          if (m) ai[+m[1]] = { kind: m[2].toLowerCase() === 'purch' ? 'purch' : (m[2].toLowerCase() === 'sales' ? 'sales' : 'other'), amount: m[3] === '-' ? null : +m[3] };
+        });
+      } catch (e) { aiFail = true; }
+      const rows = cand.map((f, i) => {
+        const meta = f.meta || {};
+        const guess = ai[i + 1] || {};
+        const kind = meta.inv_kind || guess.kind || invKindOf(f.file_name);
+        const amount = meta.inv_amount != null ? meta.inv_amount : (guess.amount != null ? guess.amount : invAmountOf(f.file_name));
+        return { f, kind, amount };
+      });
+      const render = () => {
+        const tot = (k) => rows.filter((r) => r.kind === k && r.amount != null && r.amount !== '').reduce((n, r) => n + (+r.amount || 0), 0);
+        out.innerHTML = `${aiFail ? `<div class="secure-note" style="margin-bottom:8px">⚠️ ${t('invAiFail')}</div>` : ''}
+        <div class="cmp-grid" style="margin-bottom:10px">
+          <div class="cmp-card"><div class="cmp-name">📈 ${t('invSales')}</div><div style="font-size:1.4rem;font-weight:800;color:var(--green,#16a34a)">${numLoc(tot('sales'))}</div></div>
+          <div class="cmp-card"><div class="cmp-name">📉 ${t('invPurch')}</div><div style="font-size:1.4rem;font-weight:800;color:#dc2626">${numLoc(tot('purch'))}</div></div>
+        </div>
+        <div class="file-list">
+        ${rows.map((r, i) => `<div class="reminder-row">
+          <div class="rem-ico">🧾</div>
+          <div><div class="rem-title" style="cursor:pointer;text-decoration:underline" data-inv-open="${i}">${esc(r.f.file_name)}</div></div>
+          <select class="input" style="width:auto;padding:6px 10px;font-size:.8rem" data-inv-kind="${i}">
+            <option value="sales"${r.kind === 'sales' ? ' selected' : ''}>${t('invSalesOne')}</option>
+            <option value="purch"${r.kind === 'purch' ? ' selected' : ''}>${t('invPurchOne')}</option>
+            <option value="other"${r.kind === 'other' ? ' selected' : ''}>${t('invOther')}</option>
+          </select>
+          <input class="input" style="width:110px;padding:6px 10px;font-size:.8rem" type="number" min="0" step="any" placeholder="${t('invAmountPh')}" value="${r.amount != null ? r.amount : ''}" data-inv-amt="${i}">
+        </div>`).join('')}
+        </div>
+        <div class="call-note" style="margin-top:8px">${t('invNote')}</div>`;
+        document.querySelectorAll('[data-inv-kind]').forEach((sel) => sel.onchange = () => {
+          const r = rows[+sel.dataset.invKind]; r.kind = sel.value;
+          DB.setFileMeta(r.f.id, { meta: { ...(r.f.meta || {}), inv_kind: r.kind, inv_amount: r.amount } }).catch(() => {});
+          render();
+        });
+        document.querySelectorAll('[data-inv-amt]').forEach((inp) => inp.onchange = () => {
+          const r = rows[+inp.dataset.invAmt]; r.amount = inp.value === '' ? null : +inp.value;
+          DB.setFileMeta(r.f.id, { meta: { ...(r.f.meta || {}), inv_kind: r.kind, inv_amount: r.amount } }).catch(() => {});
+          render();
+        });
+        document.querySelectorAll('[data-inv-open]').forEach((el) => el.onclick = async () => {
+          const r = rows[+el.dataset.invOpen];
+          try { const url = await DB.getFileUrl(r.f); window.open(url, '_blank'); } catch (e) { H.toast(e.message || String(e), 'warn'); }
+        });
+      };
+      render();
+    };
+    const invSel = document.getElementById('inv-comp');
+    if (invSel) invSel.onchange = () => runInv(invSel.value);
+  }
+
+  // ---------- financial calendar ----------
+  async function calendar(shell, H) {
+    const { DB, t, esc, toast } = H;
+    const now = new Date();
+    const yr = now.getFullYear(), mo = now.getMonth();
+    const monthName = now.toLocaleDateString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' });
+    const [appts, recs, companies] = await Promise.all([DB.listAppointments(), DB.listRecurring().catch(() => []), H.loadCompanies()]);
+    const compName = (cid) => { const c = companies.find((x) => x.id === cid); return c ? c.name : ''; };
+    const dim = new Date(yr, mo + 1, 0).getDate();
+    const firstDow = new Date(yr, mo, 1).getDay(); // 0=Sun
+    const byDay = {};
+    const push = (d, html) => { (byDay[d] = byDay[d] || []).push(html); };
+    for (const a of appts) {
+      const dt = new Date(a.appt_date + 'T00:00:00');
+      if (dt.getFullYear() === yr && dt.getMonth() === mo) push(dt.getDate(), `<div class="cal-ev cal-appt">📌 ${esc(a.title)}</div>`);
+    }
+    for (const r of recs) {
+      if (r.day_of_month <= dim) push(r.day_of_month, `<div class="cal-ev cal-rec">🔁 ${esc(r.title)}${r.company_id ? ' · ' + esc(compName(r.company_id)) : ''}</div>`);
+    }
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push('<div class="cal-day cal-pad"></div>');
+    for (let d = 1; d <= dim; d++) {
+      const isToday = d === now.getDate();
+      cells.push(`<div class="cal-day${isToday ? ' cal-today' : ''}"><div class="cal-num">${d}</div>${(byDay[d] || []).join('')}</div>`);
+    }
+    shell(`
+      <div class="section-title"><span class="st-ico">📅</span> ${t('calTitle')} — ${monthName}
+        <button class="btn btn-sm btn-primary" id="rec-add">${t('addRecurring')}</button></div>
+      <div class="cal-grid">${cells.join('')}</div>
+      <div class="section-title"><span class="st-ico">🔁</span> ${t('recurringDocs')}</div>
+      <div class="file-list">${recs.length ? recs.map((r) => `
+        <div class="reminder-row">
+          <div class="rem-ico">🔁</div>
+          <div><div class="rem-title">${esc(r.title)}</div><div class="rem-date">${t('recDay')} ${r.day_of_month}${r.company_id ? ' · ' + esc(compName(r.company_id)) : ' · ' + t('recAll')}</div></div>
+          <div class="actions"><button class="icon-btn danger" data-rec-del="${r.id}" title="${t('del')}">🗑</button></div>
+        </div>`).join('') : `<div class="empty-state"><div class="t">${t('noAppts')}</div></div>`}</div>`, 'sections');
+    document.getElementById('rec-add').onclick = () => {
+      H.openModal(`<h3>${t('addRecurring')}</h3>
+        <div class="field"><label>${t('recTitle')}</label><input id="rc-title" class="input" type="text"></div>
+        <div class="field"><label>${t('recDay')}</label><input id="rc-day" class="input" type="number" min="1" max="28" value="1"></div>
+        <div class="field"><label>${t('recCompany')}</label><select id="rc-comp" class="input">
+          <option value="">${t('recAll')}</option>
+          ${companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+        </select></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="rc-save">${t('save')}</button>
+        <button class="btn btn-ghost" id="rc-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('rc-cancel').onclick = H.closeModal;
+      document.getElementById('rc-save').onclick = async () => {
+        const title = document.getElementById('rc-title').value.trim();
+        const day = Math.min(28, Math.max(1, +document.getElementById('rc-day').value || 1));
+        const cid = document.getElementById('rc-comp').value || null;
+        if (!title) { toast(t('fillAll'), 'warn'); return; }
+        await DB.addRecurring(cid, title, day, '');
+        H.closeModal(); toast(t('saved'), 'ok'); calendar(shell, H);
+      };
+    };
+    document.querySelectorAll('[data-rec-del]').forEach((b) => b.onclick = async () => {
+      await DB.delRecurring(b.dataset.recDel);
+      toast('🗑', 'ok'); calendar(shell, H);
+    });
+  }
+
+  async function admin(shell, H) {
+    const { DB, t, esc, toast } = H;
+    let apprs = [];
+    try { apprs = await DB.listPendingApprovals(); } catch (e) { /* ignore */ }
+    let acts = [];
+    try { acts = await DB.listActivity(60); } catch (e) { /* ignore */ }
+    const fmtDT = (x) => new Date(x).toLocaleString(H.T.lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const users = await DB.listUsers();
+    const companies = await H.loadCompanies();
+    const pending = users.filter((u) => u.status === 'pending');
+    const others = users.filter((u) => u.status !== 'pending');
+    const isOwner = H.S.user.role === 'admin';
+    const isProtected = (u) => !!u.protected || u.id === H.S.user.id; // the original owner (Karma) and your own account can never be demoted or removed
+    let sdRows = [];
+    if (isOwner) { try { sdRows = await DB.listSignupData(); } catch (e) { sdRows = []; } }
+    const nmOf = (u) => { if (!u) return ''; const sd = sdRows.find((r) => r.user_id === u.id); return u.full_name || (sd && sd.full_name) || (sd && sd.email) || u.id; };
+    const badge = (u) => u.role === 'admin' ? `<span class="badge badge-admin">${t('adminRole')}</span>` : u.status === 'approved' ? `<span class="badge badge-approved">${t('approve')} ✓</span>` : `<span class="badge badge-rejected">${t('reject')}</span>`;
+    const groqKey = await DB.getSetting('groq_key').catch(() => null);
+    shell(`
+      <details class="notes-box" style="padding:12px 16px">
+        <summary style="cursor:pointer;font-weight:700;color:var(--navy)">⚙️ ${t('advSettings')}</summary>
+        <div style="margin-top:10px">
+          <div class="section-title" style="margin-top:4px"><span class="st-ico">🤖</span> ${t('aiSettings')}</div>
+          <div style="font-size:.9rem;color:var(--muted);margin-bottom:8px">${groqKey ? t('aiKeySet') : t('aiKeyMissing')}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input class="input" type="password" id="groq-key" placeholder="${t('aiKeyPh')}" autocomplete="off" style="flex:1;min-width:200px">
+            <button class="btn btn-primary btn-sm" onclick="window.__groqSave()">${t('save')}</button>
+          </div>
+        </div>
+      </details>
+      <div class="section-title"><span class="st-ico">📋</span> ${t('auditTitle')} <button class="btn btn-sm btn-primary" id="audit-btn">${t('auditBtn')}</button></div>
+      <div class="section-title"><span class="st-ico">🕵️</span> ${t('actLogTitle')}</div>
+      <p class="call-note">${t('actLogSub')}</p>
+      <div class="notes-box">${acts.length ? acts.map((a) => `
+        <div class="activity-row"><span class="ac-ico">👤</span>
+        <span><b>${esc(a.actor_name || '—')}</b> · ${esc(a.action)}</span>
+        <span class="ac-time">${fmtDT(a.created_at)}</span></div>`).join('') : `<div class="empty-state"><div class="t">${t('actLogEmpty')}</div></div>`}
+      </div>
+      <div class="section-title"><span class="st-ico">✅</span> ${t('approvalsAdmin')} (${apprs.length})</div>
+      <div class="file-list">${apprs.length ? apprs.map((a) => `
+        <div class="user-row">
+          <div class="info"><div class="nm">${esc((a.files && a.files.file_name) || '-')}</div>
+          <div class="em">${esc(a.requested_by_name || '')}${a.note ? ' · ' + esc(a.note) : ''}</div></div>
+          <div class="actions">
+            <button class="btn btn-sm btn-primary" data-aa="${a.id}">${t('approve')}</button>
+            <button class="btn btn-sm btn-danger" data-ar="${a.id}">${t('reject')}</button>
+          </div>
+        </div>`).join('') : `<div class="empty-state"><div class="t">${t('noApprovals')}</div></div>`}</div>
+      <div class="section-title"><span class="st-ico">🛡️</span> ${t('adminPending')} (${pending.length})</div>
+      <div class="file-list">${pending.length ? pending.map((u) => `
+        <div class="user-row">
+          <div class="info"><div class="nm">${esc(u.full_name || '-')}</div><div class="em">${esc(u.email)}</div></div>
+          <div class="actions">
+            <button class="btn btn-sm btn-primary" data-ap="${u.id}">${t('approve')}</button>
+            <button class="btn btn-sm btn-danger" data-rj="${u.id}">${t('reject')}</button>
+            ${isOwner ? `<button class="btn btn-sm btn-ghost" data-rmuser="${u.id}" data-nm="${esc(nmOf(u))}">🗑 ${t('removeUser')}</button>` : ''}
+          </div>
+        </div>`).join('') : `<div class="empty-state"><div class="t">✓</div></div>`}</div>
+      <div class="section-title"><span class="st-ico">👥</span> ${t('adminUsers')}</div>
+      <div class="file-list">${others.map((u) => `
+        <div class="user-row">
+          <div class="info"><div class="nm">${esc(u.full_name || '-')} ${badge(u)}</div><div class="em">${esc(u.email)}</div></div>
+          <div class="actions">
+            ${u.role !== 'admin' ? `<button class="btn btn-sm btn-ghost" data-access="${u.id}">${t('access')}</button>` : ''}
+            ${isOwner && u.status === 'approved' && !isProtected(u) ? (u.role === 'admin'
+              ? `<button class="btn btn-sm btn-ghost" data-rmowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('removeCoOwner')}</button>`
+              : `<button class="btn btn-sm btn-ghost" data-mkowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('makeCoOwner')}</button>`) : ''}
+          </div>
+        </div>`).join('')}</div>`, 'admin');
+    document.querySelectorAll('[data-aa]').forEach((b) => b.onclick = async () => {
+      try {
+        await DB.decideApproval(b.dataset.aa, 'approved', '');
+        const a = apprs.find((x) => x.id === b.dataset.aa);
+        await DB.logActivity(t('msgApprovalDone', { name: (a && a.files && a.files.file_name) || '' }), '');
+        toast('✓', 'ok'); admin(shell, H);
+      } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+    document.querySelectorAll('[data-ar]').forEach((b) => b.onclick = async () => {
+      try {
+        await DB.decideApproval(b.dataset.ar, 'rejected', '');
+        toast('✓', 'ok'); admin(shell, H);
+      } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+    document.querySelectorAll('[data-mkowner]').forEach((b) => b.onclick = () => {
+      H.openModal(`<h3>👑 ${t('coOwnerTitle')}</h3>
+        <p style="line-height:1.9">${t('coOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+        <div class="modal-actions"><button class="btn btn-primary" id="co-go">${t('coOwnerGo')}</button>
+        <button class="btn btn-ghost" id="co-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('co-cancel').onclick = H.closeModal;
+      document.getElementById('co-go').onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.mkowner, 'admin', []);
+          await DB.logActivity(t('coOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+          H.closeModal(); toast(t('coOwnerDone', { name: b.dataset.nm || '' }), 'ok'); admin(shell, H);
+        } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+      };
+    });
+    document.querySelectorAll('[data-rmowner]').forEach((b) => b.onclick = () => {
+      H.openModal(`<h3>👑 ${t('removeCoOwner')}</h3>
+        <p style="line-height:1.9">${t('removeCoOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+        <div class="modal-actions"><button class="btn btn-danger" id="rco-go">${t('removeCoOwner')}</button>
+        <button class="btn btn-ghost" id="rco-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('rco-cancel').onclick = H.closeModal;
+      document.getElementById('rco-go').onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.rmowner, 'user', []);
+          await DB.logActivity(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+          H.closeModal(); toast(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), 'ok'); admin(shell, H);
+        } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+      };
+    });
+    const ab = document.getElementById('audit-btn');
+    if (ab) ab.onclick = async () => {
+      try {
+        let grants2 = [], logs2 = [], sd2 = [];
+        try { grants2 = await DB.listGrants(); } catch (e) { /* ignore */ }
+        try { logs2 = await DB.listIdViewLogs(); } catch (e) { /* ignore */ }
+        try { sd2 = await DB.listSignupData(); } catch (e) { /* ignore */ }
+        const nmOf2 = (u) => { if (!u) return '-'; const sd = sd2.find((r) => r.user_id === u.id); return u.full_name || (sd && sd.full_name) || (sd && sd.email) || u.id; };
+        const act = grants2.filter((g) => !g.revoked_at && new Date(g.expires_at) > new Date());
+        const ownerU = users.find((u) => u.role === 'admin');
+        const assistants = users.filter((u) => u.role === 'assistant');
+        const pend = users.filter((u) => u.status === 'pending');
+        const L = [];
+        L.push('📋 ' + t('auditTitle') + ' — ' + new Date().toLocaleString('en-GB'));
+        L.push('');
+        L.push(t('auditUsers') + ': ' + users.length + ' (' + t('adminPending') + ': ' + pend.length + ')');
+        L.push(t('ownerRole') + ': ' + nmOf2(ownerU));
+        L.push(t('assistantRole') + ': ' + (assistants.length ? assistants.map((u) => nmOf2(u) + ' [' + ((u.permissions || []).join(', ') || '-') + ']').join(' | ') : '-'));
+        L.push(t('activeGrants') + ': ' + (act.length ? act.map((g) => { const gu = users.find((x) => x.id === g.grantee); return (gu ? nmOf2(gu) : g.grantee) + ' → ' + g.permission + ' ' + t('grantUntil') + ' ' + H.fmtDate(g.expires_at); }).join(' | ') : '-'));
+        L.push(t('idViewsLog') + ': ' + logs2.length + (logs2.length ? ' — ' + logs2.slice(0, 10).map((l) => (l.viewer_name || '-') + ' ' + H.fmtDate(l.viewed_at)).join(' | ') : ''));
+        const txt = L.join('\n');
+        H.openModal(`<h3>📋 ${t('auditTitle')}</h3><pre style="white-space:pre-wrap;font-size:.85rem;background:#f8fafc;padding:12px;border-radius:10px;max-height:50vh;overflow:auto">${esc(txt)}</pre>
+          <div class="modal-actions"><button class="btn btn-primary" id="audit-copy">${t('copyBtn')}</button>
+          <button class="btn btn-ghost" id="audit-close">${t('close')}</button></div>`);
+        document.getElementById('audit-close').onclick = H.closeModal;
+        document.getElementById('audit-copy').onclick = async () => {
+          try { await navigator.clipboard.writeText(txt); H.toast('✓', 'ok'); }
+          catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); H.toast('✓', 'ok'); }
+        };
+      } catch (e) { H.toast(e.message || String(e), 'warn'); }
+    };
+    window.__groqSave = async () => {
+      const k = document.getElementById('groq-key').value.trim();
+      if (!k) return;
+      await DB.setSetting('groq_key', k);
+      toast(t('saved'), 'ok');
+      admin(shell, H);
+    };
+    document.querySelectorAll('[data-ap]').forEach((b) => b.onclick = async () => {
+      await DB.setUserStatus(b.dataset.ap, 'approved');
+      const u = users.find((x) => x.id === b.dataset.ap);
+      await DB.logActivity(t('msgApproved', { name: (u && u.full_name) || '' }), '');
+      toast('✓', 'ok'); admin(shell, H);
+    });
+    document.querySelectorAll('[data-rj]').forEach((b) => b.onclick = async () => {
+      await DB.setUserStatus(b.dataset.rj, 'rejected');
+      toast('✓', 'ok'); admin(shell, H);
+    });
+    document.querySelectorAll('[data-access]').forEach((b) => b.onclick = async () => {
+      const uid = b.dataset.access;
+      const current = await DB.getUserAccess(uid);
+      const all = current.length === 0;
+      H.openModal(`<h3>${t('access')}</h3>
+        <div class="field"><label><input type="checkbox" id="ac-all" ${all ? 'checked' : ''}> ${t('accessAll')}</label></div>
+        <div id="ac-list" style="${all ? 'opacity:.4;pointer-events:none' : ''}">
+          ${companies.map((c) => `<div class="field"><label><input type="checkbox" class="ac-c" value="${c.id}" ${current.includes(c.id) ? 'checked' : ''}> ${esc(c.name)}</label></div>`).join('')}
+        </div>
+        <div class="modal-actions"><button class="btn btn-primary" id="ac-save">${t('save')}</button>
+        <button class="btn btn-ghost" id="ac-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('ac-all').onchange = (e) => {
+        document.getElementById('ac-list').style.opacity = e.target.checked ? '.4' : '1';
+        document.getElementById('ac-list').style.pointerEvents = e.target.checked ? 'none' : 'auto';
+      };
+      document.getElementById('ac-save').onclick = async () => {
+        const allChecked = document.getElementById('ac-all').checked;
+        const ids = allChecked ? [] : [...document.querySelectorAll('.ac-c:checked')].map((x) => x.value);
+        await DB.setUserAccess(uid, ids);
+        H.closeModal(); toast(t('saved'), 'ok');
+      };
+      document.getElementById('ac-cancel').onclick = H.closeModal;
+    });
+  }
+
+
+  async function employees(shell, H) {
+    const { DB, t, esc, toast } = H;
+    const isOwner = H.S.user.role === 'admin';
+    const isProtected = (u) => !!u.protected || u.id === H.S.user.id; // the original owner (Karma) and your own account can never be demoted or removed from the team page
+    const users = await DB.listUsers();
+    let grants = [], sdRows = [];
+    if (isOwner) { try { grants = await DB.listGrants(); } catch (e) { grants = []; } try { sdRows = await DB.listSignupData(); } catch (e) { sdRows = []; } }
+    const nmOf = (u) => { if (!u) return ''; const sd = sdRows.find((r) => r.user_id === u.id); return u.full_name || (sd && sd.full_name) || (sd && sd.email) || u.id; };
+    const activeGrants = grants.filter((g) => !g.revoked_at && new Date(g.expires_at) > new Date());
+    const owners = users.filter((u) => u.role === 'admin');
+    const emps = users.filter((u) => u.role !== 'admin');
+    const pending = emps.filter((u) => u.status === 'pending');
+    const active = emps.filter((u) => u.status !== 'pending');
+    const badge = (u) => u.role === 'assistant'
+      ? `<span class="badge badge-admin">🤝 ${t('assistantRole')}</span>`
+      : u.role === 'auditor' ? `<span class="badge badge-pending">🔍 ${t('auditorRole')}</span>`
+      : u.status === 'approved' ? `<span class="badge badge-approved">${t('approve')} ✓</span>` : `<span class="badge badge-rejected">${t('reject')}</span>`;
+    shell(`
+      ${owners.map((o) => `<div class="user-row owner-row">
+        <div class="info"><div class="nm">${esc(nmOf(o) || '-')} <span class="badge badge-admin">👑 ${o.gender === 'male' ? t('ownerRoleM') : t('ownerRole')}</span></div><div class="em">${esc(o.email || '')}</div></div>
+        ${isOwner && !isProtected(o) ? `<div class="actions"><button class="btn btn-sm btn-ghost" data-rmowner="${o.id}" data-nm="${esc(nmOf(o))}">👑 ${t('removeCoOwner')}</button></div>` : ''}
+      </div>`).join('')}
+      ${isOwner ? `<div class="section-title"><span class="st-ico">➕</span> ${t('addEmployee')}
+        <button class="btn btn-sm btn-primary" id="emp-add">${t('addEmployee')}</button></div>` : ''}
+      <div class="section-title"><span class="st-ico">⏳</span> ${t('adminPending')} (${pending.length})</div>
+      <div class="file-list">${pending.length ? pending.map((u) => `
+        <div class="user-row">
+          <div class="info"><div class="nm">${esc(u.full_name || '-')} <span class="badge badge-pending">⏳</span></div><div class="em">${esc(u.email)}</div></div>
+          <div class="actions">
+            <button class="btn btn-sm btn-primary" data-ap="${u.id}">${t('approve')}</button>
+            <button class="btn btn-sm btn-danger" data-rj="${u.id}">${t('reject')}</button>
+          </div>
+        </div>`).join('') : `<div class="empty-state"><div class="t">✓</div></div>`}</div>
+      <div class="section-title"><span class="st-ico">👥</span> ${t('navEmployees')} (${active.length})</div>
+      <div class="file-list">${active.length ? active.map((u) => `
+        <div class="user-row">
+          <div class="info"><div class="nm">${esc(u.full_name || '-')} ${badge(u)}</div><div class="em">${esc(u.email)}</div></div>
+          <div class="actions">
+            ${isOwner && u.status === 'approved' && !isProtected(u) ? (u.role === 'admin'
+              ? `<button class="btn btn-sm btn-ghost" data-rmowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('removeCoOwner')}</button>`
+              : u.role === 'assistant'
+              ? `<button class="btn btn-sm btn-ghost" data-perms="${u.id}">${t('permsBtn')}</button>
+                 <button class="btn btn-sm btn-ghost" data-tg-temp="${u.id}">⏳ ${t('tempGrant')}</button>
+                 <button class="btn btn-sm btn-ghost" data-rmassist="${u.id}">${t('removeAssistant')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('makeCoOwner')}</button>`
+              : u.role === 'auditor'
+              ? `<button class="btn btn-sm btn-ghost" data-rmauditor="${u.id}">${t('removeAuditor')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('makeCoOwner')}</button>`
+              : `<button class="btn btn-sm btn-ghost" data-perms="${u.id}">${t('permsBtn')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkassist="${u.id}">${t('makeAssistant')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkauditor="${u.id}">🔍 ${t('makeAuditor')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('makeCoOwner')}</button>`) : ''}
+            ${isOwner && !isProtected(u) ? `<button class="btn btn-sm btn-ghost" data-act-log="${u.id}">${t('empActivity')}</button>
+            <button class="btn btn-sm btn-ghost" data-rmuser="${u.id}" data-nm="${esc(nmOf(u))}">🗑 ${t('removeUser')}</button>` : ''}
+          </div>
+        </div>
+        ${isOwner ? `<div id="emp-log-${u.id}" class="notes-box" style="display:none"></div>` : ''}`).join('') : `<div class="empty-state"><div class="t">${t('noEmployees')}</div></div>`}</div>
+      ${isOwner ? `<div class="section-title"><span class="st-ico">⏳</span> ${t('activeGrants')} (${activeGrants.length})</div>
+      <div class="file-list">${activeGrants.length ? activeGrants.map((g) => { const gu = users.find((x) => x.id === g.grantee); return `
+        <div class="user-row">
+          <div class="info"><div class="nm">${esc(gu ? nmOf(gu) : g.grantee)} <span class="badge badge-pending">🪪</span></div><div class="em">${t('grantUntil')} ${H.fmtDate(g.expires_at)}</div></div>
+          <div class="actions"><button class="btn btn-sm btn-danger" data-rg="${g.id}">${t('grantRevoke')}</button></div>
+        </div>`; }).join('') : `<div class="empty-state"><div class="t">${t('noGrants')}</div></div>`}</div>` : ''}`, 'employees');
+
+    if (isOwner) {
+      document.getElementById('emp-add').onclick = () => {
+        H.openModal(`<h3>${t('addEmployee')}</h3>
+          <div class="field"><label>${t('fullName')}</label><input id="em-name" class="input" type="text"></div>
+          <div class="field"><label>${t('email')}</label><input id="em-email" class="input" type="email" dir="ltr"></div>
+          <div class="field"><label>${t('password')}</label><input id="em-pass" class="input" type="password" dir="ltr"></div>
+          <div class="modal-actions"><button class="btn btn-primary" id="em-save">${t('save')}</button>
+          <button class="btn btn-ghost" id="em-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('em-cancel').onclick = H.closeModal;
+        document.getElementById('em-save').onclick = async () => {
+          const nm = document.getElementById('em-name').value.trim();
+          const em = document.getElementById('em-email').value.trim();
+          const pw = document.getElementById('em-pass').value;
+          if (!nm || !em || pw.length < 6) { toast(t('fillAll'), 'warn'); return; }
+          try {
+            await DB.addEmployee(em, pw, nm);
+            H.closeModal(); toast(t('msgEmployeeAdded'), 'ok'); employees(shell, H);
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+      };
+      document.querySelectorAll('[data-mkassist]').forEach((b) => b.onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.mkassist, 'assistant', ['approve_users']);
+          const u = users.find((x) => x.id === b.dataset.mkassist);
+          await DB.logActivity(t('msgAssistantSet', { name: (u && u.full_name) || '' }), '');
+          toast('✓', 'ok'); employees(shell, H);
+        } catch (e) { toast(e.message || String(e), 'warn'); }
+      });
+      document.querySelectorAll('[data-mkauditor]').forEach((b) => b.onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.mkauditor, 'auditor', []);
+          const u = users.find((x) => x.id === b.dataset.mkauditor);
+          await DB.logActivity(t('msgAuditorSet', { name: (u && u.full_name) || '' }), '');
+          toast('✓', 'ok'); employees(shell, H);
+        } catch (e) { toast(e.message || String(e), 'warn'); }
+      });
+      document.querySelectorAll('[data-rmauditor]').forEach((b) => b.onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.rmauditor, 'user', []);
+          toast('✓', 'ok'); employees(shell, H);
+        } catch (e) { toast(e.message || String(e), 'warn'); }
+      });
+      document.querySelectorAll('[data-perms]').forEach((b) => b.onclick = () => {
+        const u = users.find((x) => x.id === b.dataset.perms);
+        if (!u) return;
+        const perms = (u.permissions || []);
+        const boxes = [['view_ids', t('permViewIds')], ['share_links', t('permShareLinks')], ['no_download', t('permNoDownload')]];
+        H.openModal(`<h3>${t('permsTitle', { name: esc(nmOf(u)) })}</h3>
+          <div class="tx-list">${boxes.map(([k, label]) => `<label class="chk-row"><input type="checkbox" class="pm-cb" value="${k}" ${perms.indexOf(k) !== -1 ? 'checked' : ''}> <span>${label}</span></label>`).join('')}</div>
+          <div class="modal-actions"><button class="btn btn-primary" id="pm-save">${t('save')}</button>
+          <button class="btn btn-ghost" id="pm-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('pm-cancel').onclick = H.closeModal;
+        document.getElementById('pm-save').onclick = async () => {
+          const next = [...document.querySelectorAll('.pm-cb:checked')].map((x) => x.value);
+          const base = (u.role === 'assistant' && next.indexOf('approve_users') === -1 && (u.permissions || []).indexOf('approve_users') !== -1) ? ['approve_users', ...next] : next;
+          try {
+            await DB.setUserRole(u.id, u.role, base);
+            await DB.logActivity(t('permsTitle', { name: nmOf(u) }), base.join(', ') || '-').catch(() => {});
+            H.closeModal(); toast(t('permsSaved'), 'ok'); employees(shell, H);
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.querySelectorAll('[data-rmuser]').forEach((b) => b.onclick = () => {
+        const nm = b.dataset.nm || '';
+        H.openModal(`<h3>🗑 ${t('removeUserTitle')}</h3>
+          <div class="secure-note" style="margin-bottom:12px">⚠️ ${t('removeUserWarn', { name: esc(nm) })}</div>
+          <div class="modal-actions"><button class="btn btn-danger" id="rm-go">${t('removeUserGo')}</button>
+          <button class="btn btn-ghost" id="rm-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('rm-cancel').onclick = H.closeModal;
+        document.getElementById('rm-go').onclick = async () => {
+          try {
+            await DB.deleteUser(b.dataset.rmuser);
+            await DB.logActivity(t('removeUserDone', { name: nm }), '');
+            H.closeModal(); toast(t('removeUserDone', { name: nm }), 'ok'); employees(shell, H);
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.querySelectorAll('[data-tg-temp]').forEach((b) => b.onclick = () => {
+        const u = users.find((x) => x.id === b.dataset.tgTemp);
+        H.openModal(`<h3>⏳ ${t('tempGrantTitle')}</h3>
+          <div style="margin-bottom:10px;color:var(--muted)">${t('tempGrantFor', { name: esc(u ? nmOf(u) : '') })}</div>
+          <div class="modal-actions" style="flex-direction:column;gap:8px">
+            <button class="btn btn-primary" data-dur="24">${t('dur24')}</button>
+            <button class="btn btn-primary" data-dur="72">${t('dur72')}</button>
+            <button class="btn btn-primary" data-dur="168">${t('dur168')}</button>
+            <button class="btn btn-ghost" id="tg-cancel">${t('cancel')}</button>
+          </div>`);
+        document.getElementById('tg-cancel').onclick = H.closeModal;
+        document.querySelectorAll('[data-dur]').forEach((db2) => db2.onclick = async () => {
+          try {
+            await DB.grantTemp(b.dataset.tgTemp, 'view_ids', Number(db2.dataset.dur));
+            await DB.logActivity(t('tempGrantTitle') + ': ' + (u ? nmOf(u) : '') + ' (' + db2.dataset.dur + 'h)', '');
+            H.closeModal(); toast('✓', 'ok'); employees(shell, H);
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        });
+      });
+      document.querySelectorAll('[data-rg]').forEach((b) => b.onclick = async () => {
+        try { await DB.revokeGrant(b.dataset.rg); toast('✓', 'ok'); employees(shell, H); }
+        catch (e) { toast(e.message || String(e), 'warn'); }
+      });
+      document.querySelectorAll('[data-mkowner]').forEach((b) => b.onclick = () => {
+        H.openModal(`<h3>👑 ${t('coOwnerTitle')}</h3>
+          <p style="line-height:1.9">${t('coOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+          <div class="modal-actions"><button class="btn btn-primary" id="co-go">${t('coOwnerGo')}</button>
+          <button class="btn btn-ghost" id="co-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('co-cancel').onclick = H.closeModal;
+        document.getElementById('co-go').onclick = async () => {
+          try {
+            await DB.setUserRole(b.dataset.mkowner, 'admin', []);
+            await DB.logActivity(t('coOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+            H.closeModal(); toast(t('coOwnerDone', { name: b.dataset.nm || '' }), 'ok'); employees(shell, H);
+          } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.querySelectorAll('[data-rmowner]').forEach((b) => b.onclick = () => {
+        H.openModal(`<h3>👑 ${t('removeCoOwner')}</h3>
+          <p style="line-height:1.9">${t('removeCoOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+          <div class="modal-actions"><button class="btn btn-danger" id="rco-go">${t('removeCoOwner')}</button>
+          <button class="btn btn-ghost" id="rco-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('rco-cancel').onclick = H.closeModal;
+        document.getElementById('rco-go').onclick = async () => {
+          try {
+            await DB.setUserRole(b.dataset.rmowner, 'user', []);
+            await DB.logActivity(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+            H.closeModal(); toast(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), 'ok'); employees(shell, H);
+          } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.querySelectorAll('[data-rmassist]').forEach((b) => b.onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.rmassist, 'user', []);
+          const u = users.find((x) => x.id === b.dataset.rmassist);
+          await DB.logActivity(t('msgAssistantRemoved', { name: (u && u.full_name) || '' }), '');
+          toast('✓', 'ok'); employees(shell, H);
+        } catch (e) { toast(e.message || String(e), 'warn'); }
+      });
+      document.querySelectorAll('[data-act-log]').forEach((b) => b.onclick = async () => {
+        const box = document.getElementById('emp-log-' + b.dataset.actLog);
+        if (box.style.display === 'none') {
+          box.style.display = '';
+          box.innerHTML = `<div class="empty-state"><div class="t">…</div></div>`;
+          const rows = await DB.activityFor(b.dataset.actLog, 50);
+          box.innerHTML = rows.length ? rows.map((a) => `
+            <div class="activity-row"><span class="ac-ico">•</span><span>${esc(a.action)}${a.detail ? ' — ' + esc(a.detail) : ''}</span><span class="ac-time">${H.fmtDate(a.created_at)}</span></div>`).join('')
+            : `<div class="empty-state"><div class="t">${t('noActivity')}</div></div>`;
+        } else { box.style.display = 'none'; }
+      });
+    }
+    document.querySelectorAll('[data-ap]').forEach((b) => b.onclick = async () => {
+      try {
+        await DB.setUserStatus(b.dataset.ap, 'approved');
+        const u = emps.find((x) => x.id === b.dataset.ap);
+        await DB.logActivity(t('msgApproved', { name: (u && u.full_name) || '' }), '');
+        toast('✓', 'ok'); employees(shell, H);
+      } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+    document.querySelectorAll('[data-rj]').forEach((b) => b.onclick = async () => {
+      try {
+        await DB.setUserStatus(b.dataset.rj, 'rejected');
+        toast('✓', 'ok'); employees(shell, H);
+      } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+  }
+
+  function linkify(raw, esc) {
+    const re = /(https?:\/\/[^\s<>"']+)/g;
+    let out = '', lastIdx = 0, mm;
+    while ((mm = re.exec(raw)) !== null) {
+      out += esc(raw.slice(lastIdx, mm.index));
+      const u = mm[1];
+      out += `<a class="wa-link" href="${esc(u)}" target="_blank" rel="noopener">${esc(u.length > 42 ? u.slice(0, 40) + '…' : u)}</a>`;
+      lastIdx = mm.index + u.length;
+    }
+    out += esc(raw.slice(lastIdx));
+    return out;
+  }
+
+  function presenceText(lastSeen, t) {
+    if (!lastSeen) return '';
+    const ms = Date.parse(lastSeen);
+    if (!ms) return '';
+    const diff = Date.now() - ms;
+    if (diff < 120000) return t('online');
+    const d = (lastSeen || '').slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
+    const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const time = new Date(ms).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    if (d === today) return t('lastSeen') + ' ' + time;
+    if (d === yest) return t('lastSeen') + ' ' + t('yesterday') + ' ' + time;
+    return t('lastSeen') + ' ' + new Date(ms).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+  }
+
+  async function dm(shell, H) {
+    // WhatsApp-style chat home: group entry + DM entries, avatars, previews, unread badges
+    const { DB, t, esc, toast } = H;
+    let items = [];
+    try { items = await DB.listChatHome(); } catch (e) { toast(e.message || String(e), 'warn'); }
+    const prefs0 = (H.S.user && H.S.user.chatPrefs) || {};
+    const pinned = new Set(prefs0.pinned || []);
+    const muted = Object.assign({}, prefs0.muted || {});
+    const savePrefs = async () => {
+      const p2 = Object.assign({}, (H.S.user && H.S.user.chatPrefs) || {}, { pinned: [...pinned], muted });
+      H.S.user.chatPrefs = p2;
+      try { await DB.setChatPrefs(p2); } catch (e) { /* ignore */ }
+    };
+    items = [...items].sort((a, b) => (pinned.has(b.id) ? 1 : 0) - (pinned.has(a.id) ? 1 : 0));
+    const rows = items.map((it) => {
+      const last = it.last ? (it.last.kind === 'text' ? it.last.body : it.last.kind === 'image' ? '📷 ' + t('attachPhoto') : it.last.kind === 'voice' ? '🎙️ ' + t('voiceMsg') : '🌟 ' + t('stickers')) : '';
+      const pinIco = pinned.has(it.id) ? ' <span class="dm-pin">📌</span>' : '';
+      const muteIco = muted[it.id] ? ' <span class="dm-mute">🔇</span>' : '';
+      const unread = it.unread ? `<span class="unread-badge${muted[it.id] ? ' muted' : ''}">${it.unread > 99 ? '99+' : it.unread}</span>` : '';
+      const ava = it.avatar ? `<span class="dm-ava" data-ava="${esc(it.avatar)}">👤</span>` : `<span class="dm-ava">${it.kind === 'group' ? '👥' : '👤'}</span>`;
+      const sub = it.kind === 'dm' ? `<span class="dm-presence">${esc(presenceText(it.lastSeen, t))}</span>` : '';
+      const time = it.last ? `<span class="dm-time">${esc(H.fmtTime(it.last.created_at))}</span>` : '';
+      return `<button class="dm-row" data-kind="${it.kind}" data-id="${esc(it.id)}">
+        ${ava}
+        <span class="dm-main"><span class="dm-name">${esc(it.kind === 'group' ? t('chatTitle') : it.name)}${pinIco}${muteIco}</span><span class="dm-last">${esc(String(last).slice(0, 60))}</span>${sub}</span>
+        <span class="dm-side">${time}${unread}</span>
+      </button>`;
+    }).join('');
+    shell(`
+      <div class="wa-list-head">
+        <div class="wa-head-row">
+          <button class="wa-ios-back" onclick="location.hash='#/sections'" title="${t('back')}">›</button>
+          <span style="flex:1"></span>
+          <button class="dm-ava me-ava" id="me-ava" title="${t('setAvatar')}">👤</button>
+          <button class="icon-btn wa-ios-act" id="dm-starred" title="${t('starredTitle')}">⭐</button>
+          <button class="icon-btn wa-ios-act" id="dm-new" title="${t('newChat')}">✎</button>
+        </div>
+        <div class="wa-list-title">${t('chats')}</div>
+      </div>
+      <div class="dm-list">${rows || `<div class="empty-state"><div class="t">${t('dmEmpty')}</div></div>`}</div>
+      <input type="file" id="me-ava-in" accept="image/*" style="display:none">`, 'sections', { full: true });
+    if (H.S.user && H.S.user.avatar) {
+      DB.getFileUrl({ storage_path: H.S.user.avatar }).then((url) => {
+        const el = document.getElementById('me-ava');
+        if (el) el.innerHTML = `<img src="${url}" alt="">`;
+      }).catch(() => {});
+    }
+    document.getElementById('me-ava').onclick = () => document.getElementById('me-ava-in').click();
+    document.getElementById('me-ava-in').onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      try {
+        const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+        const path = await DB.uploadChatFile(f, 'avatars', ext, f.type);
+        await DB.setAvatar(path);
+        H.S.user.avatar = path;
+        document.getElementById('me-ava').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`;
+        toast(t('saved') + ' ✓', 'ok');
+      } catch (e2) { toast(e2.message || String(e2), 'warn'); }
+    };
+    document.querySelectorAll('.dm-row').forEach((b) => {
+      b.onclick = () => { location.hash = b.dataset.kind === 'group' ? '#/room/group' : '#/room/' + b.dataset.id; };
+      const rowMenu = (x, y) => {
+        const id = b.dataset.id;
+        const isPinned = pinned.has(id);
+        const isMuted = !!muted[id];
+        const old = document.getElementById('msg-menu'); if (old) old.remove();
+        const menu = document.createElement('div');
+        menu.id = 'msg-menu'; menu.className = 'msg-menu';
+        menu.innerHTML = `<button data-act="pin">${isPinned ? '📌 ' + t('unpin') : '📌 ' + t('pin')}</button><button data-act="mute">${isMuted ? '🔔 ' + t('unmute') : '🔇 ' + t('mute')}</button>`;
+        menu.style.left = Math.min(x, innerWidth - 180) + 'px';
+        menu.style.top = Math.min(y, innerHeight - 160) + 'px';
+        document.body.appendChild(menu);
+        menu.querySelectorAll('button').forEach((btn) => btn.onclick = async (ev) => {
+          ev.stopPropagation(); menu.remove();
+          if (btn.dataset.act === 'pin') { if (pinned.has(id)) pinned.delete(id); else pinned.add(id); }
+          else { if (muted[id]) delete muted[id]; else muted[id] = true; }
+          await savePrefs();
+          dm(shell, H);
+        });
+        setTimeout(() => document.addEventListener('click', () => menu.remove(), { once: true }), 10);
+      };
+      b.addEventListener('contextmenu', (e) => { e.preventDefault(); rowMenu(e.clientX, e.clientY); });
+      let lpt = null;
+      b.addEventListener('touchstart', (e) => { const tc = e.touches[0]; lpt = setTimeout(() => { e.preventDefault(); rowMenu(tc.clientX, tc.clientY); }, 500); }, { passive: false });
+      b.addEventListener('touchend', () => clearTimeout(lpt));
+      b.addEventListener('touchmove', () => clearTimeout(lpt));
+    });
+    document.getElementById('dm-starred').onclick = async () => {
+      let list = [];
+      try { list = await DB.listStarred(); } catch (e) { /* ignore */ }
+      const html = list.filter((m) => !m.deleted).map((m) => {
+        const body = m.kind === 'text' ? m.body : m.kind === 'image' ? '📷 ' + t('attachPhoto') : m.kind === 'voice' ? '🎙️ ' + t('voiceMsg') : '🌟 ' + t('stickers');
+        return `<button class="dm-row star-jump" data-tid="${m.thread_id || 'group'}"><span class="dm-ava">⭐</span><span class="dm-main"><span class="dm-name">${esc(m.sender_name || '')}</span><span class="dm-last">${esc(String(body || '').slice(0, 60))}</span></span></button>`;
+      }).join('') || `<div class="empty-state"><div class="t">${t('dmEmpty')}</div></div>`;
+      H.openModal(`<h3>${t('starredTitle')}</h3>` + html);
+      document.querySelectorAll('.star-jump').forEach((b2) => {
+        b2.onclick = () => { H.closeModal(); location.hash = b2.dataset.tid === 'group' ? '#/room/group' : '#/room/' + b2.dataset.tid; };
+      });
+    };
+    items.forEach(async (it) => {
+      if (!it.avatar) return;
+      try {
+        const url = await DB.getFileUrl({ storage_path: it.avatar });
+        const el = document.querySelector(`.dm-row[data-id="${it.id}"] .dm-ava`);
+        if (el) el.innerHTML = `<img src="${url}" alt="">`;
+      } catch (e) { /* ignore */ }
+    });
+    document.getElementById('dm-new').onclick = async () => {
+      try {
+        const members = (await DB.listMembers()).filter((m) => m.id !== H.S.user.id);
+        if (!members.length) { toast(t('dmEmpty'), 'warn'); return; }
+        H.openModal(`<h3>${t('dmPick')}</h3>` + members.map((m) => `<button class="dm-row dm-pick" data-uid="${m.id}"><span class="dm-ava">👤</span><span class="dm-main"><span class="dm-name">${esc(m.full_name)}</span></span></button>`).join(''));
+        document.querySelectorAll('.dm-pick').forEach((b) => {
+          b.onclick = async () => {
+            try {
+              const tid = await DB.getOrCreateThread(b.dataset.uid);
+              H.closeModal();
+              location.hash = '#/room/' + tid;
+            } catch (e) { toast(e.message || String(e), 'warn'); }
+          };
+        });
+      } catch (e) { toast(e.message || String(e), 'warn'); }
+    };
+  }
+
+  async function chat(shell, H, threadId, threadTitle) {
+    const { DB, t, esc, toast, openModal, closeModal, confirmModal } = H;
+    const myId = H.S.user.id;
+    let live = true;
+    let threadRows = null;
+    if (threadId) { try { threadRows = await DB.listThreads(); } catch (e) { /* optional */ } }
+    if (threadId && !threadTitle && threadRows) {
+      const th = threadRows.find((x) => x.id === threadId);
+      if (th) threadTitle = th.otherName;
+    }
+    const rtoken = (window.__chatRt = (window.__chatRt || 0) + 1);
+    const rxOf = (m) => JSON.stringify(m.reactions || {});
+    const reactionsHtml = (m) => {
+      const r = m.reactions || {};
+      const chips = Object.keys(r).filter((e) => (r[e] || []).length).map((e) => {
+        const n = r[e].length; const mine = r[e].includes(myId);
+        return `<button class="rx-chip${mine ? ' mine' : ''}" data-rx="${m.id}" data-e="${esc(e)}">${esc(e)}${n > 1 ? ' ' + n : ''}</button>`;
+      }).join('');
+      return `<div class="rx-row" data-rxrow="${m.id}">${chips}<button class="rx-add" data-rxadd="${m.id}">😊</button></div>`;
+    };
+    const msgHtml = async (m) => {
+      const mine = m.sender === myId;
+      let content = '';
+      let bare = false;
+      if (m.kind === 'voice' && m.audio_path) {
+        const url = await DB.getFileUrl({ storage_path: m.audio_path });
+        content = `<audio controls preload="none" src="${url}" style="max-width:220px"></audio>`;
+      } else if (m.kind === 'image' && m.audio_path) {
+        const url = await DB.getFileUrl({ storage_path: m.audio_path });
+        content = `<img class="chat-img" src="${url}" loading="lazy" alt="">`;
+      } else if (m.kind === 'sticker') {
+        bare = true;
+        if (m.audio_path) {
+          const url = await DB.getFileUrl({ storage_path: m.audio_path });
+          content = `<img class="chat-sticker" src="${url}" loading="lazy" alt="">`;
+        } else {
+          content = `<div class="chat-sticker-emoji">${esc(m.body)}</div>`;
+        }
+      } else content = linkify(m.body || '', esc);
+      const ts = Date.parse(m.created_at) || 0;
+      const day = (m.created_at || '').slice(0, 10);
+      if (m.deleted || m.kind === 'deleted') {
+        return `<div class="chat-row ${mine ? 'mine' : ''}" data-mid="${m.id}" data-ts="${ts}" data-day="${day}">
+          <div class="wa-bubble wa-deleted">🚫 ${t('deletedMsg')}</div>
+        </div>`;
+      }
+      const readMark = mine && threadId && otherReadMs && otherReadMs >= ts;
+      const ticks = mine ? `<span class="wa-ticks${readMark ? ' read' : ''}">${readMark || !threadId ? '✓✓' : '✓'}</span>` : '';
+      const editedMark = m.edited_at ? ` <span class="wa-edited">${t('edited')}</span>` : '';
+      const starMark = starIds.has(m.id) ? '<span class="wa-star">⭐</span>' : '';
+      const meta = `<span class="wa-meta">${H.fmtTime(m.created_at)}${editedMark}${starMark}${ticks}</span>`;
+      const fwdRow = m.forwarded ? `<div class="wa-fwd">↪︎ ${t('forwarded')}</div>` : '';
+      const senderRow = (!mine && !threadId) ? `<div class="chat-sender" onclick="event.stopPropagation();window.__profile('${esc(m.sender)}')">${esc(m.sender_name || '')}</div>` : '';
+      const avaCell = (!mine && !threadId)
+        ? `<span class="wa-msg-ava" onclick="event.stopPropagation();window.__profile('${esc(m.sender)}')" style="cursor:pointer">${avaUrlOf[m.sender] ? `<img src="${esc(avaUrlOf[m.sender])}" alt="">` : '👤'}</span>`
+        : '';
+      let quote = '';
+      if (m.reply_to && byId[m.reply_to]) {
+        const q = byId[m.reply_to];
+        const qBody = q.kind === 'text' ? q.body : q.kind === 'image' ? '📷' : q.kind === 'voice' ? '🎙️' : q.kind === 'sticker' ? '🌟' : (q.body || '');
+        quote = `<div class="wa-quote" data-qto="${q.id}"><div class="wa-quote-name">${esc(q.sender_name || '')}</div><div class="wa-quote-body">${esc(String(qBody).slice(0, 80))}</div></div>`;
+      }
+      if (bare) {
+        return `<div class="chat-row ${mine ? 'mine' : ''}" data-mid="${m.id}" data-ts="${ts}" data-day="${day}">
+          <div class="wa-msgline">${avaCell}<div class="chat-sticker-wrap">${fwdRow}${senderRow}${quote}${content}
+          <div class="wa-meta wa-meta-bare">${H.fmtTime(m.created_at)}${editedMark}${starMark}</div>${reactionsHtml(m)}</div></div>
+        </div>`;
+      }
+      return `<div class="chat-row ${mine ? 'mine' : ''}" data-mid="${m.id}" data-ts="${ts}" data-day="${day}">
+        <div class="wa-msgline">${avaCell}<div class="wa-bubble">${fwdRow}${senderRow}${quote}${content}${meta}</div></div>${reactionsHtml(m)}
+      </div>`;
+    };
+    const prefs = (H.S.user && H.S.user.chatPrefs) || {};
+    let otherReadMs = null;
+    const msgs = await DB.listChat(30, threadId || null);
+    if (rtoken !== window.__chatRt) return; // a newer render superseded this one
+    if (threadId) {
+      try { const ra = await DB.threadOtherReadAt(threadId); otherReadMs = ra ? Date.parse(ra) : null; } catch (e) { /* ignore */ }
+      DB.markThreadRead(threadId).catch(() => {});
+    } else {
+      DB.markGroupRead().catch(() => {});
+    }
+    const seen = new Set(msgs.map((m) => m.id));
+    const byId = {};
+    msgs.forEach((m) => { byId[m.id] = m; });
+    // room header data (avatar + presence) for DMs
+    let roomAva = threadId ? '👤' : '💬', roomStatus = '', roomOtherId = null;
+    if (threadId) {
+      try {
+        const ths = threadRows || [];
+        const th = ths.find((x) => x.id === threadId);
+        if (th) {
+          roomOtherId = th.otherId;
+          threadTitle = th.otherName;
+          if (th.otherAvatar) {
+            roomAva = 'IMG:' + th.otherAvatar;
+          }
+          roomStatus = presenceText(th.lastSeen, t);
+        }
+      } catch (e) { /* optional */ }
+    }
+    // members + avatars (for group sender avatars, profile popups, forward targets)
+    const avaUrlOf = {};
+    const memberOf = {};
+    try {
+      const mems = await DB.listMembers();
+      mems.forEach((m) => { memberOf[m.id] = m; });
+      const withAva = mems.filter((m) => m.avatar_path);
+      const urls = await Promise.all(withAva.map((m) => DB.getFileUrl({ storage_path: m.avatar_path }).catch(() => null)));
+      withAva.forEach((m, i) => { if (urls[i]) avaUrlOf[m.id] = urls[i]; });
+    } catch (e) { /* optional */ }
+    let starIds = new Set();
+    try { starIds = await DB.listStarIds(); } catch (e) { /* optional */ }
+    const roleLabel = (r) => r === 'admin' ? t('adminRole') : r === 'assistant' ? t('assistantRole') : t('userRole');
+    window.__profile = (uid) => {
+      const m = memberOf[uid];
+      if (!m) return;
+      const ava = avaUrlOf[uid] ? `<img src="${avaUrlOf[uid]}" alt="">` : '👤';
+      openModal(`<h3>${t('profileTitle')}</h3>
+        <div class="profile-pop">
+          <span class="profile-pop-ava">${ava}</span>
+          <div class="profile-pop-name">${esc(m.full_name || '')}</div>
+          <div class="profile-pop-role">${esc(roleLabel(m.role))}</div>
+          <div class="profile-pop-seen">${esc(presenceText(m.last_seen, t))}</div>
+          ${uid !== myId ? `<button class="btn btn-primary" id="pp-dm">💬 ${t('sendDm')}</button>` : ''}
+        </div>`);
+      const b = document.getElementById('pp-dm');
+      if (b) b.onclick = async () => {
+        try {
+          const tid = await DB.getOrCreateThread(uid);
+          closeModal();
+          location.hash = '#/room/' + tid;
+        } catch (e) { toast(e.message || String(e), 'warn'); }
+      };
+    };
+    const dayOf = (iso) => (iso || '').slice(0, 10);
+    const dateLabel = (iso) => {
+      const d = dayOf(iso);
+      const today = dayOf(new Date().toISOString());
+      const yest = dayOf(new Date(Date.now() - 86400000).toISOString());
+      if (d === today) return t('today');
+      if (d === yest) return t('yesterday');
+      return H.fmtDate(iso);
+    };
+    const sepHtml = (iso) => `<div class="wa-date"><span>${dateLabel(iso)}</span></div>`;
+    const parts = [];
+    let prevDay = '';
+    for (const m of msgs) {
+      if (dayOf(m.created_at) !== prevDay) { prevDay = dayOf(m.created_at); parts.push(sepHtml(m.created_at)); }
+      parts.push(await msgHtml(m));
+    }
+    const topBar = `<div class="wa-topbar">
+      <button class="icon-btn" onclick="location.hash='#/chat'" style="font-size:1.5rem">›</button>
+      <span class="wa-top-ava" id="room-ava" ${roomOtherId ? `onclick="window.__profile('${esc(roomOtherId)}')" style="cursor:pointer"` : ''}>${roomAva.startsWith('IMG:') ? '👤' : roomAva}</span>
+      <div class="wa-top-info" ${roomOtherId ? `onclick="window.__profile('${esc(roomOtherId)}')" style="cursor:pointer"` : ''}>
+        <div class="wa-top-name">${esc(threadId ? (threadTitle || t('tabPrivate')) : t('chatTitle'))}</div>
+        <div class="wa-top-status" id="room-status">${esc(roomStatus)}</div>
+      </div>
+      <button class="icon-btn" id="room-search-btn" title="🔍">🔍</button>
+      <button class="icon-btn" id="chat-theme" title="${t('themeTitle')}">🎨</button>
+      ${threadId ? '' : '<button class="icon-btn" id="call-start" onclick="window.__callStart()" title="' + t('callStart') + '">📞</button>'}
+    </div>`;
+    shell(`
+      ${topBar}
+      <div id="room-search" style="display:none"><input class="input" id="room-search-in" placeholder="${t('searchPh')}"></div>
+      ${threadId ? '' : `<div id="call-banner"></div>
+      <div id="call-overlay"></div>`}
+      <div class="chat-box" id="chat-box">${parts.join('') || `<div class="empty-state"><div class="t">${t('chatEmpty')}</div></div>`}</div>
+      <div class="chat-composer-wrap">
+        <div id="reply-bar" style="display:none"></div>
+        <div id="emoji-slot"></div>
+        <div class="chat-composer">
+          <button class="icon-btn" id="chat-emoji" title="😊" onclick="window.__chatEmoji()">😊</button>
+          <button class="icon-btn" id="chat-attach" title="${t('sendPhoto')}">📎</button>
+          <input class="input" id="chat-in" placeholder="${t('chatPh')}" onkeydown="if(event.key==='Enter')window.__chatSend()">
+          <button class="btn-send" id="rc-act" title="${t('voiceMsg')}" data-mode="mic">🎙️</button>
+        </div>
+      </div>
+      <input type="file" id="chat-img-in" accept="image/*" style="display:none">`, 'sections', { full: true });
+    if (roomAva.startsWith('IMG:')) {
+      DB.getFileUrl({ storage_path: roomAva.slice(4) }).then((u) => { const el = document.getElementById('room-ava'); if (el) el.innerHTML = `<img src="${u}" alt="">`; }).catch(() => {});
+    }
+    document.getElementById('room-search-btn').onclick = () => {
+      const sr = document.getElementById('room-search');
+      const show = sr.style.display === 'none';
+      sr.style.display = show ? 'block' : 'none';
+      if (show) { document.getElementById('room-search-in').focus(); }
+      else {
+        document.getElementById('room-search-in').value = '';
+        box.querySelectorAll('.chat-row,.wa-date').forEach((el) => { el.style.display = ''; });
+      }
+    };
+    document.getElementById('room-search-in').addEventListener('input', (e) => {
+      const q = (e.target.value || '').trim().toLowerCase();
+      box.querySelectorAll('.chat-row').forEach((row) => {
+        if (!q) { row.style.display = ''; return; }
+        const m = byId[row.dataset.mid];
+        row.style.display = (m && (m.body || '').toLowerCase().includes(q)) ? '' : 'none';
+      });
+      box.querySelectorAll('.wa-date').forEach((el) => { el.style.display = q ? 'none' : ''; });
+    });
+    const box = document.getElementById('chat-box');
+    box.scrollTop = box.scrollHeight;
+    const applyPrefs = async () => {
+      const p = (H.S.user && H.S.user.chatPrefs) || {};
+      box.style.setProperty('--wa-mine', p.mine || '#d9fdd3');
+      if (p.wallpaper === 'WHITE') {
+        box.style.backgroundImage = '';
+        box.classList.add('bg-white');
+        box.classList.remove('has-wallpaper');
+      } else if (p.wallpaper) {
+        box.classList.remove('bg-white');
+        try {
+          const url = await DB.getFileUrl({ storage_path: p.wallpaper });
+          box.style.backgroundImage = `url("${url}")`;
+          box.classList.add('has-wallpaper');
+        } catch (e) { box.style.backgroundImage = ''; }
+      } else {
+        box.style.backgroundImage = '';
+        box.classList.remove('has-wallpaper', 'bg-white');
+      }
+    };
+    applyPrefs();
+    const refreshTicks = () => {
+      box.querySelectorAll('.chat-row.mine .wa-ticks').forEach((el) => {
+        const ts = +(el.closest('.chat-row').dataset.ts || 0);
+        const rd = otherReadMs && otherReadMs >= ts;
+        el.classList.toggle('read', !!rd);
+        el.textContent = rd || !threadId ? '✓✓' : '✓';
+      });
+    };
+    document.getElementById('chat-theme').onclick = () => {
+      const p = (H.S.user && H.S.user.chatPrefs) || {};
+      const colors = ['#d9fdd3', '#cfe9ff', '#ffe3ec', '#fff3c4', '#e8defc', '#ffd9c2'];
+      H.openModal(`<h3>${t('themeTitle')}</h3>
+        <div class="theme-lbl">${t('themeBubble')}</div>
+        <div class="theme-swatches">${colors.map((c) => `<button class="theme-sw${(p.mine || '#d9fdd3') === c ? ' on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
+        <div class="theme-lbl">${t('themeBg')}</div>
+        <div class="theme-bgs">
+          <button class="btn btn-ghost btn-sm" data-bg="">${t('themeBgDefault')}</button>
+          <button class="btn btn-ghost btn-sm" data-bg="white">${t('themeBgWhite')}</button>
+          <button class="btn btn-ghost btn-sm" id="theme-bg-up">${t('themeBgPhoto')}</button>
+          <input type="file" id="theme-bg-in" accept="image/*" style="display:none">
+        </div>
+        <div class="theme-lbl">${t('toneLbl')}</div>
+        <div class="theme-bgs">
+          <button class="btn btn-ghost btn-sm" data-tone="ding">🔔 Ding</button>
+          <button class="btn btn-ghost btn-sm" data-tone="pop">🫧 Pop</button>
+          <button class="btn btn-ghost btn-sm" data-tone="chime">🎵 Chime</button>
+          <button class="btn btn-ghost btn-sm" data-tone="off">${t('toneOff')}</button>
+        </div>
+        <div class="modal-actions"><button class="btn btn-ghost" id="theme-reset">${t('themeReset')}</button></div>`);
+      let sel = p.mine || '#d9fdd3';
+      document.querySelectorAll('.theme-sw').forEach((b) => {
+        b.onclick = async () => {
+          sel = b.dataset.c;
+          document.querySelectorAll('.theme-sw').forEach((x) => x.classList.toggle('on', x === b));
+          const np = { ...(H.S.user.chatPrefs || {}), mine: sel };
+          H.S.user.chatPrefs = np;
+          try { await DB.setChatPrefs(np); applyPrefs(); } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.querySelectorAll('[data-bg]').forEach((b) => {
+        b.onclick = async () => {
+          const np = { ...(H.S.user.chatPrefs || {}) };
+          if (b.dataset.bg === 'white') np.wallpaper = 'WHITE';
+          else delete np.wallpaper;
+          H.S.user.chatPrefs = np;
+          try { await DB.setChatPrefs(np); applyPrefs(); } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.querySelectorAll('[data-tone]').forEach((b) => {
+        b.onclick = async () => {
+          const np = { ...(H.S.user.chatPrefs || {}), tone: b.dataset.tone };
+          H.S.user.chatPrefs = np;
+          if (b.dataset.tone !== 'off' && window.Tones) window.Tones.play(b.dataset.tone);
+          try { await DB.setChatPrefs(np); } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.getElementById('theme-bg-up').onclick = () => document.getElementById('theme-bg-in').click();
+      document.getElementById('theme-bg-in').onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+          const path = await DB.uploadChatFile(f, 'wallpapers', ext, f.type);
+          const np = { ...(H.S.user.chatPrefs || {}), wallpaper: path };
+          H.S.user.chatPrefs = np;
+          await DB.setChatPrefs(np);
+          applyPrefs();
+          toast(t('saved') + ' ✓', 'ok');
+        } catch (e2) { toast(e2.message || String(e2), 'warn'); }
+      };
+      document.getElementById('theme-reset').onclick = async () => {
+        H.S.user.chatPrefs = {};
+        try { await DB.setChatPrefs({}); applyPrefs(); H.closeModal(); } catch (e) { toast(e.message || String(e), 'warn'); }
+      };
+    };
+    const lastRx = new Map(msgs.map((m) => [m.id, rxOf(m)]));
+    // v132: older messages load on demand instead of all up front
+    let oldestTs = msgs.length ? msgs[0].created_at : null;
+    if (msgs.length >= 30) {
+      const firstSep = box.querySelector('.wa-date');
+      const olderBtn = document.createElement('button');
+      olderBtn.className = 'btn btn-ghost btn-sm';
+      olderBtn.id = 'chat-older';
+      olderBtn.style.cssText = 'display:block;margin:4px auto 8px';
+      olderBtn.textContent = '⬆ ' + t('showMore');
+      box.insertBefore(olderBtn, box.firstChild);
+      olderBtn.onclick = async () => {
+        olderBtn.disabled = true;
+        try {
+          const older = await DB.listChat(30, threadId || null, oldestTs);
+          if (!older.length) { olderBtn.remove(); return; }
+          const prevH = box.scrollHeight;
+          const firstDay = msgs.length ? dayOf(msgs[0].created_at) : '';
+          const html = [];
+          let pd = '';
+          for (const m of older) {
+            if (seen.has(m.id)) continue;
+            seen.add(m.id); byId[m.id] = m; lastRx.set(m.id, rxOf(m));
+            const d = dayOf(m.created_at);
+            if (d !== pd) { pd = d; html.push(sepHtml(m.created_at)); }
+            html.push(await msgHtml(m));
+          }
+          olderBtn.insertAdjacentHTML('afterend', html.join(''));
+          if (firstSep && firstSep.isConnected && dayOf(older[older.length - 1].created_at) === firstDay) firstSep.remove();
+          msgs.unshift(...older);
+          oldestTs = older[0].created_at;
+          box.scrollTop = box.scrollHeight - prevH + olderBtn.offsetHeight;
+          if (older.length < 30) olderBtn.remove(); else olderBtn.disabled = false;
+        } catch (e) { olderBtn.disabled = false; }
+      };
+    }
+    const refreshRx = async (mid) => {
+      try {
+        const m = await DB.getChatMessage(mid);
+        if (!m) return;
+        byId[mid] = m;
+        lastRx.set(mid, rxOf(m));
+        const rowEl = box.querySelector(`[data-rxrow="${mid}"]`);
+        if (rowEl) rowEl.outerHTML = reactionsHtml(m);
+      } catch (e) { /* ignore */ }
+    };
+    box.addEventListener('click', async (e) => {
+      const pick = e.target.closest('[data-rxpick]');
+      const chip = e.target.closest('[data-rx]');
+      const add = e.target.closest('[data-rxadd]');
+      if (pick) {
+        const mid = pick.dataset.rxpick;
+        const bar = box.querySelector(`[data-rxbar="${mid}"]`); if (bar) bar.remove();
+        try { await DB.toggleReaction(mid, pick.dataset.e); await refreshRx(mid); } catch (e2) { toast(e2.message || String(e2), 'warn'); }
+        return;
+      }
+      if (chip) {
+        try { await DB.toggleReaction(chip.dataset.rx, chip.dataset.e); await refreshRx(chip.dataset.rx); } catch (e2) { toast(e2.message || String(e2), 'warn'); }
+        return;
+      }
+      if (add) {
+        const mid = add.dataset.rxadd;
+        const had = box.querySelector(`[data-rxbar="${mid}"]`);
+        box.querySelectorAll('.rx-bar').forEach((b) => b.remove());
+        if (had) return;
+        const row = box.querySelector(`[data-mid="${mid}"]`);
+        if (!row) return;
+        row.insertAdjacentHTML('beforeend', `<div class="rx-bar" data-rxbar="${mid}">${['❤️', '👍', '😂', '😮', '😢', '🙏'].map((em) => `<button class="rx-chip" data-rxpick="${mid}" data-e="${em}">${em}</button>`).join('')}</div>`);
+      }
+    });
+    const appendMsg = async (m) => {
+      if (rtoken !== window.__chatRt) return;
+      if (seen.has(m.id)) return;
+      if (m.sender !== myId) {
+        const p = (H.S.user && H.S.user.chatPrefs) || {};
+        const tone = p.tone || 'ding';
+        const mutedHere = p.muted && p.muted[threadId || 'group'];
+        if (tone !== 'off' && !mutedHere && window.Tones) window.Tones.play(tone);
+      }
+      seen.add(m.id);
+      byId[m.id] = m;
+      lastRx.set(m.id, rxOf(m));
+      const emp = box.querySelector('.empty-state'); if (emp) emp.remove();
+      const day = dayOf(m.created_at);
+      const rows = box.querySelectorAll('.chat-row');
+      const lastDay = rows.length ? (rows[rows.length - 1].dataset.day || '') : '';
+      if (day !== lastDay) box.insertAdjacentHTML('beforeend', sepHtml(m.created_at));
+      box.insertAdjacentHTML('beforeend', await msgHtml(m));
+      box.scrollTop = box.scrollHeight;
+    };
+    const unsub = DB.subscribeChat((m) => { if (live && rtoken === window.__chatRt) appendMsg(m); }, threadId || null);
+    // polling fallback so messages arrive even if realtime is unavailable
+    // v132: 20s cadence (was 4s), 25-message window (was 60), skipped while the tab is hidden,
+    // read-receipt writes only when something actually arrived
+    const poll = setInterval(async () => {
+      if (!live || rtoken !== window.__chatRt) { clearInterval(poll); return; }
+      if (document.hidden) return;
+      try {
+        let gotNew = false;
+        (await DB.listChat(25, threadId || null)).forEach((m) => {
+          if (!seen.has(m.id)) { appendMsg(m); gotNew = true; return; }
+          if (lastRx.get(m.id) !== rxOf(m)) {
+            lastRx.set(m.id, rxOf(m));
+            const rowEl = box.querySelector(`[data-rxrow="${m.id}"]`);
+            if (rowEl) rowEl.outerHTML = reactionsHtml(m);
+          }
+        });
+        if (gotNew) {
+          if (threadId) DB.markThreadRead(threadId).catch(() => {});
+          else DB.markGroupRead().catch(() => {});
+        }
+        if (threadId) {
+          DB.threadOtherReadAt(threadId).then((ra) => {
+            const ms = ra ? Date.parse(ra) : null;
+            if (ms !== otherReadMs) { otherReadMs = ms; refreshTicks(); }
+          }).catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
+    }, 20000);
+    window.addEventListener('hashchange', () => { live = false; clearInterval(poll); clearInterval(incTimer); endCallLocal(true); unsub(); }, { once: true });
+    // ---------- reply state + message actions menu (long-press / right-click) ----------
+    let replyTo = null;
+    window.__chatReplyClear = () => {
+      replyTo = null;
+      const rb = document.getElementById('reply-bar');
+      if (rb) { rb.style.display = 'none'; rb.innerHTML = ''; }
+    };
+    const kindBody = (m) => m.kind === 'text' ? (m.body || '') : m.kind === 'image' ? '📷 ' + t('attachPhoto') : m.kind === 'voice' ? '🎙️ ' + t('voiceMsg') : m.kind === 'sticker' ? (m.body || '🌟') : (m.body || '');
+    const setReply = (m) => {
+      replyTo = m.id;
+      const rb = document.getElementById('reply-bar');
+      if (!rb) return;
+      rb.innerHTML = `<div class="wa-replybar"><div class="wa-quote"><div class="wa-quote-name">${esc(m.sender_name || '')}</div><div class="wa-quote-body">${esc(kindBody(m).slice(0, 80))}</div></div><button class="icon-btn" onclick="window.__chatReplyClear()">✕</button></div>`;
+      rb.style.display = 'block';
+      const inp = document.getElementById('chat-in'); if (inp) inp.focus();
+    };
+    const closeMenu = () => { const mm = document.getElementById('msg-menu'); if (mm) mm.remove(); };
+    const RX_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
+    const openRxBar = (m, x, y) => {
+      closeMenu();
+      const bar = document.createElement('div');
+      bar.id = 'msg-menu'; bar.className = 'msg-menu rx-bar';
+      bar.innerHTML = RX_EMOJIS.map((em) => `<button data-em="${em}">${em}</button>`).join('');
+      bar.style.left = Math.min(x, innerWidth - 240) + 'px';
+      bar.style.top = Math.max(8, y - 50) + 'px';
+      document.body.appendChild(bar);
+      bar.querySelectorAll('button').forEach((b) => b.onclick = async (ev) => {
+        ev.stopPropagation(); closeMenu();
+        const em = b.dataset.em;
+        const cur = (m.reactions || {})[myId];
+        m.reactions = m.reactions || {};
+        if (cur === em) { delete m.reactions[myId]; } else { m.reactions[myId] = em; }
+        lastRx.set(m.id, rxOf(m));
+        const rowEl = box.querySelector(`[data-rxrow="${m.id}"]`);
+        if (rowEl) rowEl.outerHTML = reactionsHtml(m);
+        try { await DB.toggleReaction(m.id, em); } catch (e) { /* ignore */ }
+      });
+      setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 10);
+    };
+    const openMenu = (m, x, y) => {
+      if (m.deleted) return;
+      closeMenu();
+      const mine = m.sender === myId;
+      const menu = document.createElement('div');
+      menu.id = 'msg-menu'; menu.className = 'msg-menu';
+      const starred = starIds.has(m.id);
+      const items = [
+        `<button data-act="reply">↩️ ${t('reply')}</button>`,
+        `<button data-act="react">😊 ${t('react')}</button>`,
+        `<button data-act="star">${starred ? '⭐ ' + t('unstar') : '☆ ' + t('star')}</button>`,
+        m.kind === 'text' ? `<button data-act="copy">📋 ${t('copy')}</button>` : '',
+        `<button data-act="fwd">↪︎ ${t('forward')}</button>`,
+        (mine && m.kind === 'text') ? `<button data-act="edit">✏️ ${t('edit')}</button>` : '',
+        mine ? `<button data-act="del" class="danger">🗑️ ${t('del')}</button>` : ''
+      ];
+      menu.innerHTML = items.join('');
+      menu.style.left = Math.min(x, innerWidth - 180) + 'px';
+      menu.style.top = Math.min(y, innerHeight - 220) + 'px';
+      document.body.appendChild(menu);
+      menu.querySelectorAll('button').forEach((b) => b.onclick = async (ev) => {
+        ev.stopPropagation();
+        const act = b.dataset.act;
+        closeMenu();
+        if (act === 'reply') setReply(m);
+        else if (act === 'react') openRxBar(m, x, y);
+        else if (act === 'copy') { try { await navigator.clipboard.writeText(m.body || ''); toast('✓', 'ok'); } catch (e) { /* ignore */ } }
+        else if (act === 'star') {
+          const on = !starIds.has(m.id);
+          if (on) starIds.add(m.id); else starIds.delete(m.id);
+          DB.starMessage(m.id, on).catch(() => {});
+          const row = box.querySelector(`[data-mid="${m.id}"]`);
+          if (row) row.outerHTML = await msgHtml(m);
+        }
+        else if (act === 'fwd') window.__forward(m);
+        else if (act === 'edit') {
+          editing = m;
+          const rb = document.getElementById('reply-bar');
+          if (rb) {
+            rb.innerHTML = `<div class="wa-replybar"><div class="wa-quote"><div class="wa-quote-name">✏️ ${t('editBar')}</div><div class="wa-quote-body">${esc((m.body || '').slice(0, 80))}</div></div><button class="icon-btn" onclick="window.__chatEditClear()">✕</button></div>`;
+            rb.style.display = 'block';
+          }
+          const inp = document.getElementById('chat-in');
+          if (inp) { inp.value = m.body || ''; inp.focus(); setMode(); }
+        }
+        else if (act === 'del') {
+          const ok = await confirmModal(t('del') + '؟');
+          if (!ok) return;
+          try {
+            await DB.deleteChatMessage(m.id);
+            m.deleted = true; m.kind = 'deleted';
+            const row = box.querySelector(`[data-mid="${m.id}"]`);
+            if (row) row.outerHTML = await msgHtml(m);
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        }
+      });
+      setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 10);
+    };
+    box.addEventListener('contextmenu', (e) => {
+      const row = e.target.closest('.chat-row');
+      if (!row || !row.dataset.mid) return;
+      e.preventDefault();
+      const m = byId[row.dataset.mid];
+      if (m) openMenu(m, e.clientX, e.clientY);
+    });
+    let lpTimer = null;
+    box.addEventListener('touchstart', (e) => {
+      const row = e.target.closest('.chat-row');
+      if (!row || !row.dataset.mid) return;
+      const tch = e.touches[0];
+      lpTimer = setTimeout(() => {
+        const m = byId[row.dataset.mid];
+        if (m) { e.preventDefault(); openMenu(m, tch.clientX, tch.clientY); }
+      }, 500);
+    }, { passive: false });
+    box.addEventListener('touchend', () => clearTimeout(lpTimer));
+    box.addEventListener('touchmove', () => clearTimeout(lpTimer));
+    // tap a quote to jump to the original message
+    box.addEventListener('click', (e) => {
+      const q = e.target.closest('.wa-quote[data-qto]');
+      if (!q) return;
+      const target = box.querySelector(`[data-mid="${q.dataset.qto}"]`);
+      if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.classList.add('flash'); setTimeout(() => target.classList.remove('flash'), 900); }
+    });
+
+    // ---------- typing indicator (broadcast) ----------
+    const typKey = threadId || 'group';
+    let typChan = null, typLast = 0;
+    try {
+      typChan = DB.typingChannel((p) => {
+        if (!p || p.u === myId || p.t !== typKey) return;
+        const el = document.getElementById('room-status');
+        if (el) {
+          el.textContent = (p.n ? p.n + ' ' : '') + t('typing');
+          clearTimeout(window.__typTo);
+          window.__typTo = setTimeout(() => {
+            const el2 = document.getElementById('room-status');
+            if (el2) el2.textContent = roomStatus;
+          }, 3500);
+        }
+      });
+    } catch (e) { typChan = null; }
+    const typingPing = () => {
+      const now = Date.now();
+      if (typChan && now - typLast > 3000) { typLast = now; try { typChan.send(typKey); } catch (e) { /* ignore */ } }
+    };
+
+    // ---------- edit state + forward ----------
+    let editing = null;
+    window.__chatEditClear = () => {
+      editing = null;
+      const rb = document.getElementById('reply-bar');
+      if (rb) { rb.style.display = 'none'; rb.innerHTML = ''; }
+      const inp = document.getElementById('chat-in');
+      if (inp) { inp.value = ''; setMode(); }
+    };
+    window.__forward = (m) => {
+      const others = Object.values(memberOf).filter((x) => x.id !== myId);
+      openModal(`<h3>${t('forwardTo')}</h3>
+        <button class="dm-row dm-pick" data-fwd-group="1"><span class="dm-ava">👥</span><span class="dm-main"><span class="dm-name">${t('chatTitle')}</span></span></button>
+        ${others.map((x) => `<button class="dm-row dm-pick" data-fwd-uid="${x.id}"><span class="dm-ava">👤</span><span class="dm-main"><span class="dm-name">${esc(x.full_name || '')}</span></span></button>`).join('')}`);
+      document.querySelectorAll('[data-fwd-group],[data-fwd-uid]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            const tid = b.dataset.fwdGroup ? null : await DB.getOrCreateThread(b.dataset.fwdUid);
+            await DB.sendChat(m.kind, m.body, m.audio_path, tid, null, true);
+            closeModal();
+            toast('✓', 'ok');
+            if (tid === (threadId || null) || (!tid && !threadId)) { const nm = await DB.listChat(1, threadId || null); if (nm[0]) appendMsg(nm[0]); }
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+      });
+    };
+
+    // ---------- composer: mic/send toggle ----------
+    const rcBtn = document.getElementById('rc-act');
+    const inpEl = document.getElementById('chat-in');
+    const setMode = () => {
+      const has = (inpEl.value || '').trim().length > 0;
+      rcBtn.dataset.mode = has ? 'send' : 'mic';
+      rcBtn.textContent = has ? '➤' : '🎙️';
+    };
+    inpEl.addEventListener('input', () => { setMode(); typingPing(); });
+    rcBtn.onclick = () => { if (rcBtn.dataset.mode === 'send') window.__chatSend(); else window.__chatMic(); };
+    setMode();
+
+    // ---------- attach menu ----------
+    document.getElementById('chat-attach').onclick = (e) => {
+      closeMenu();
+      const menu = document.createElement('div');
+      menu.id = 'msg-menu'; menu.className = 'msg-menu attach-menu';
+      menu.innerHTML = `<button data-act="photo">📷 ${t('attachPhoto')}</button><button data-act="stk">🌟 ${t('attachSticker')}</button>`;
+      const r = e.target.getBoundingClientRect();
+      menu.style.left = Math.min(r.left, innerWidth - 190) + 'px';
+      menu.style.top = Math.max(8, r.top - 110) + 'px';
+      document.body.appendChild(menu);
+      menu.querySelectorAll('button').forEach((b) => b.onclick = (ev) => {
+        ev.stopPropagation(); closeMenu();
+        if (b.dataset.act === 'photo') document.getElementById('chat-img-in').click();
+        else window.__chatStickers();
+      });
+      setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 10);
+    };
+
+    window.__chatSend = async () => {
+      const inp = document.getElementById('chat-in');
+      const v = (inp.value || '').trim();
+      if (!v) return;
+      inp.value = '';
+      setMode();
+      if (editing) {
+        const em = editing;
+        window.__chatEditClear();
+        try {
+          await DB.editChatMessage(em.id, v);
+          em.body = v;
+          em.edited_at = new Date().toISOString();
+          const row = box.querySelector(`[data-mid="${em.id}"]`);
+          if (row) row.outerHTML = await msgHtml(em);
+        } catch (e) { toast(e.message || String(e), 'warn'); }
+        return;
+      }
+      const rt = replyTo;
+      window.__chatReplyClear();
+      try { const m = await DB.sendChat('text', v, null, threadId || null, rt); appendMsg(m); } catch (e) { toast(e.message || String(e), 'warn'); }
+    };
+    window.__chatImage = () => document.getElementById('chat-img-in').click();
+    document.getElementById('chat-img-in').onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      try {
+        const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+        const path = await DB.uploadChatMedia(f, ext, f.type);
+        const rt = replyTo; window.__chatReplyClear();
+        const m = await DB.sendChat('image', '', path, threadId || null, rt);
+        appendMsg(m);
+      } catch (e2) { toast(e2.message || String(e2), 'warn'); }
+    };
+    window.__chatStickers = () => {
+      window.Stickers.open(DB, {
+        t, esc, toast, title: t('stickers'),
+        onPick: async (p) => {
+          try {
+            const m = p.type === 'image' ? await DB.sendChat('sticker', '', p.path, threadId || null) : await DB.sendChat('sticker', p.emoji, null, threadId || null);
+            appendMsg(m);
+          } catch (e2) { toast(e2.message || String(e2), 'warn'); }
+        }
+      });
+    };
+    let emojiOpen = false;
+    window.__chatEmoji = () => {
+      const slot = document.getElementById('emoji-slot');
+      if (emojiOpen) { slot.innerHTML = ''; emojiOpen = false; return; }
+      slot.innerHTML = '';
+      slot.appendChild(window.Stickers.emojiPanel((em) => {
+        const inp = document.getElementById('chat-in');
+        const s = inp.selectionStart || inp.value.length, en = inp.selectionEnd || inp.value.length;
+        inp.value = inp.value.slice(0, s) + em + inp.value.slice(en);
+        inp.focus();
+        inp.selectionStart = inp.selectionEnd = s + em.length;
+      }));
+      emojiOpen = true;
+    };
+    // voice messages: tap to start, tap again to stop and send
+    let rec = null, chunks = [];
+    window.__chatMic = async () => {
+      const btn = document.getElementById('rc-act');
+      if (rec && rec.state === 'recording') { rec.stop(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        rec = new MediaRecorder(stream);
+        rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        rec.onstop = async () => {
+          btn.classList.remove('recording');
+          stream.getTracks().forEach((tr) => tr.stop());
+          if (!chunks.length) return;
+          try {
+            const blob = new Blob(chunks, { type: 'audio/webm' });
+            const path = await DB.uploadVoice(blob);
+            const m = await DB.sendChat('voice', '', path, threadId || null);
+            appendMsg(m);
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
+        rec.start();
+        btn.classList.add('recording');
+        toast(t('recording'), 'ok');
+      } catch (e) { toast(t('micDenied'), 'warn'); }
+    };
+
+    // ---------- voice calls (WebRTC mesh + Supabase table signaling, free STUN) ----------
+    let callId = null, pcs = {}, localStream = null, muted = false, lastSig = 0, sigTimer = null, partTimer = null, incTimer = null, inCall = false;
+    const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+    const renderOverlay = () => {
+      const o = document.getElementById('call-overlay'); if (!o) return;
+      if (!inCall) { o.innerHTML = ''; return; }
+      DB.callParticipants(callId).then((ps) => {
+        const o2 = document.getElementById('call-overlay'); if (!o2 || !inCall) return;
+        o2.innerHTML = `<div class="call-live">
+          <span class="call-dot"></span> <b>${t('callActive', { n: ps.length })}</b>
+          <button class="btn btn-ghost btn-sm" onclick="window.__callMute()">${muted ? t('callUnmute') : t('callMute')}</button>
+          <button class="btn btn-primary btn-sm" onclick="window.__callEnd()">${t('callEnd')}</button>
+        </div>`;
+      }).catch(() => {});
+    };
+    const mkPeer = (other) => {
+      const pc = new RTCPeerConnection(RTC_CFG); pcs[other] = pc;
+      localStream.getTracks().forEach((tr) => pc.addTrack(tr, localStream));
+      pc.onicecandidate = (e) => { if (e.candidate) DB.sendSignal(callId, other, 'cand', e.candidate.toJSON()).catch(() => {}); };
+      pc.ontrack = (e) => {
+        let a = document.getElementById('call-aud-' + other);
+        if (!a) { a = document.createElement('audio'); a.id = 'call-aud-' + other; a.autoplay = true; document.body.appendChild(a); }
+        a.srcObject = e.streams[0];
+      };
+      return pc;
+    };
+    const endCallLocal = async (remote) => {
+      const cid = callId;
+      inCall = false; callId = null;
+      clearInterval(sigTimer); clearInterval(partTimer);
+      Object.values(pcs).forEach((pc) => { try { pc.close(); } catch (e) { /* ignore */ } }); pcs = {};
+      document.querySelectorAll('[id^="call-aud-"]').forEach((a) => a.remove());
+      if (localStream) { localStream.getTracks().forEach((tr) => tr.stop()); localStream = null; }
+      renderOverlay();
+      if (!remote && cid) {
+        try {
+          await DB.leaveCall(cid);
+          const ps = await DB.callParticipants(cid);
+          if (!ps.length) await DB.endCall(cid);
+        } catch (e) { /* ignore */ }
+      }
+    };
+    const pollSigs = async () => {
+      if (!callId) return;
+      try {
+        const rows = await DB.fetchSignals(callId, lastSig, myId);
+        for (const r of rows) {
+          lastSig = Math.max(lastSig, r.id);
+          const from = r.from_user;
+          try {
+            if (r.kind === 'offer') {
+              const pc = mkPeer(from);
+              await pc.setRemoteDescription({ type: 'offer', sdp: r.payload.sdp });
+              const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
+              await DB.sendSignal(callId, from, 'answer', { sdp: ans.sdp });
+            } else if (r.kind === 'answer' && pcs[from]) {
+              await pcs[from].setRemoteDescription({ type: 'answer', sdp: r.payload.sdp });
+            } else if (r.kind === 'cand' && pcs[from]) {
+              await pcs[from].addIceCandidate(r.payload).catch(() => {});
+            }
+          } catch (e) { /* a bad signal shouldn't kill the call */ }
+        }
+        const c = await DB.getCall(callId);
+        if (!c || c.ended) endCallLocal(true);
+      } catch (e) { /* keep polling */ }
+    };
+    const startTimers = () => { sigTimer = setInterval(pollSigs, 1500); partTimer = setInterval(renderOverlay, 3000); };
+    const getMic = async () => {
+      try { localStream = await navigator.mediaDevices.getUserMedia({ audio: true }); return true; }
+      catch (e) { toast(t('micDenied'), 'warn'); return false; }
+    };
+    window.__callStart = async () => {
+      if (inCall) return;
+      if (!(await getMic())) return;
+      try {
+        const c = await DB.startCall(); callId = c.id; lastSig = 0; inCall = true;
+        await DB.joinCall(callId);
+        startTimers(); renderOverlay(); toast(t('callStarted'), 'ok');
+      } catch (e) { toast(e.message || String(e), 'warn'); endCallLocal(true); }
+    };
+    window.__callJoin = async () => {
+      if (inCall) return;
+      let c = null;
+      try { c = await DB.getActiveCall(); } catch (e) { /* ignore */ }
+      if (!c) { toast(t('callNone'), 'warn'); return; }
+      if (!(await getMic())) return;
+      try {
+        callId = c.id; lastSig = 0; inCall = true;
+        const ps = await DB.callParticipants(callId);
+        await DB.joinCall(callId);
+        for (const p of ps) {
+          if (p.user_id === myId) continue;
+          const pc = mkPeer(p.user_id);
+          const off = await pc.createOffer(); await pc.setLocalDescription(off);
+          await DB.sendSignal(callId, p.user_id, 'offer', { sdp: off.sdp });
+        }
+        startTimers(); renderOverlay();
+      } catch (e) { toast(e.message || String(e), 'warn'); endCallLocal(true); }
+    };
+    window.__callMute = () => {
+      muted = !muted;
+      if (localStream) localStream.getAudioTracks().forEach((tr) => { tr.enabled = !muted; });
+      renderOverlay();
+    };
+    window.__callEnd = () => { endCallLocal(false); };
+    // incoming-call banner: poll for an active call I'm not in
+    const checkIncoming = async () => {
+      if (!live || inCall) return;
+      try {
+        const c = await DB.getActiveCall();
+        const b = document.getElementById('call-banner'); if (!b) return;
+        if (c && c.started_by !== myId) {
+          const ps = await DB.callParticipants(c.id);
+          if (!ps.some((p) => p.user_id === myId)) {
+            if (!b.querySelector('.call-incoming')) b.innerHTML = `<div class="call-incoming">📞 ${t('callIncoming')}
+              <button class="btn btn-primary btn-sm" onclick="window.__callJoin()">${t('callJoin')}</button>
+              <button class="btn btn-ghost btn-sm" onclick="this.closest('.call-incoming').remove()">${t('callDismiss')}</button></div>`;
+            return;
+          }
+        }
+        if (b.innerHTML) b.innerHTML = '';
+      } catch (e) { /* ignore */ }
+    };
+    incTimer = setInterval(checkIncoming, 3000); checkIncoming();
+  }
+
+  // ---------- signup data (owner + permitted assistants only) ----------
+  function signupData(shell, H) {
+    const t = H.t, esc = H.esc, DB = H.DB, S = H.S;
+    (async () => {
+      let rows = [], logs = [];
+      try { rows = await DB.listSignupData(); } catch (e) { rows = []; }
+      if (S.user.role === 'admin') { try { logs = await DB.listIdViewLogs(); } catch (e) { logs = []; } }
+      shell(`
+        <div class="section-title"><span class="st-ico">🪪</span> ${t('signdataTitle')} (${rows.length})</div>
+        <div class="file-list">${rows.length ? rows.map((r) => `
+          <div class="user-row">
+            <div class="info"><div class="nm">${esc(r.full_name || '-')}</div><div class="em">${esc(r.email || '')} · ${esc(r.phone || '-')} · ${H.fmtDate(r.created_at)}</div></div>
+            <div class="actions"><button class="btn btn-sm btn-primary" data-view-id="${r.user_id}" data-path="${esc(r.national_id_path || '')}">${t('idViewBtn')}</button></div>
+          </div>`).join('') : `<div class="empty-state"><div class="t">${t('signdataEmpty')}</div></div>`}</div>
+        ${S.user.role === 'admin' ? `<div class="section-title"><span class="st-ico">🧾</span> ${t('idViewsLog')} (${logs.length})</div>
+        <div class="file-list">${logs.length ? logs.map((l) => `
+          <div class="user-row"><div class="info"><div class="nm">${esc(l.viewer_name || '-')}</div><div class="em">${H.fmtDate(l.viewed_at)}</div></div></div>`).join('') : `<div class="empty-state"><div class="t">✓</div></div>`}</div>` : ''}
+      `, 'employees');
+      document.querySelectorAll('[data-view-id]').forEach((b) => b.onclick = async () => {
+        try {
+          const url = await DB.viewNationalId(b.dataset.viewId, b.dataset.path);
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('fetch ' + res.status);
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          const viewer = (S.user && (S.user.name || S.user.email)) || '';
+          const stamp = new Date();
+          const stampTxt = stamp.toLocaleString('en-GB');
+          const wmTxt = `${viewer} · ${stampTxt} · ${t('idWmTxt')}`;
+          const img = await new Promise((res2, rej) => { const im = new Image(); im.onload = () => res2(im); im.onerror = rej; im.src = objUrl; });
+          const maxW = 720;
+          const sc = Math.min(1, maxW / img.width);
+          const cw = Math.round(img.width * sc), ch = Math.round(img.height * sc);
+          const cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          const cx = cv.getContext('2d');
+          cx.drawImage(img, 0, 0, cw, ch);
+          cx.save();
+          cx.globalAlpha = 0.28;
+          cx.fillStyle = '#0f172a';
+          cx.font = Math.max(14, Math.round(cw / 34)) + 'px sans-serif';
+          cx.translate(cw / 2, ch / 2);
+          cx.rotate(-Math.PI / 6);
+          const stepY = Math.max(56, Math.round(ch / 7));
+          for (let y = -ch; y <= ch; y += stepY) { cx.fillText(wmTxt, -cw, y); cx.fillText(wmTxt, 0, y + Math.round(stepY / 2)); }
+          cx.restore();
+          try {
+            const qr = qrcode(0, 'M');
+            qr.addData(`KHAZNA-ID-VIEW|${viewer}|${stamp.toISOString()}|${t('idWmTxt')}`);
+            qr.make();
+            const qimg = await new Promise((res2, rej) => { const im = new Image(); im.onload = () => res2(im); im.onerror = rej; im.src = qr.createDataURL(4, 2); });
+            const qs = Math.max(72, Math.round(cw / 5));
+            cx.globalAlpha = 0.92;
+            cx.fillStyle = '#ffffff';
+            cx.fillRect(cw - qs - 12, ch - qs - 12, qs + 8, qs + 8);
+            cx.drawImage(qimg, cw - qs - 8, ch - qs - 8, qs, qs);
+            cx.globalAlpha = 1;
+          } catch (qe) { /* QR optional */ }
+          URL.revokeObjectURL(objUrl);
+          cv.style.maxWidth = '100%'; cv.style.borderRadius = '12px';
+          cv.oncontextmenu = (ev) => { ev.preventDefault(); return false; };
+          cv.ondragstart = () => false;
+          H.openModal(`<h3>🪪 ${t('idPhotoLabel')}</h3><div class="wm-wrap" id="id-cv-wrap"></div>
+            <div style="font-size:.82rem;color:#64748b;margin-top:6px">${t('idWmNote')}</div>
+            <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
+          const wrap = document.getElementById('id-cv-wrap');
+          if (wrap) wrap.appendChild(cv);
+          if (S.user.role === 'admin') setTimeout(() => signupData(shell, H), 800);
+        } catch (e) { H.toast(e.message || String(e), 'warn'); }
+      });
+    })();
+  }
+
+  // ---------- your access page (all roles) ----------
+  function access(shell, H) {
+    const t = H.t, esc = H.esc, DB = H.DB;
+    const role = (H.S.user && H.S.user.role) || 'user';
+    const comp = t('allCompanies');
+    const lines = { admin: ['accessL1', 'accessL2', 'accessL3'], assistant: ['accessA1', 'accessA2'], user: ['accessU1', 'accessU2'] }[role] || [];
+    shell(`
+      <div class="section-title"><span class="st-ico">🔑</span> ${t('accessTitle')}</div>
+      <div class="notes-box">
+        <div style="margin-bottom:8px"><b>${t('accessYourRole')}:</b> ${esc(t(role === 'admin' ? 'adminRole' : role === 'assistant' ? 'assistantRole' : 'userRole'))}</div>
+        <ul style="margin:0 18px;line-height:2">${lines.map((k) => `<li>${esc(t(k, { company: comp }))}</li>`).join('')}</ul>
+      </div>
+      ${role === 'user' ? `<div style="margin-top:12px"><button class="btn btn-primary" id="ac-req2">${t('accessReq')}</button></div>` : ''}
+    `, 'account');
+    const rq = document.getElementById('ac-req2');
+    if (rq) rq.onclick = async () => {
+      const nm = (H.S.user && (H.S.user.name || H.S.user.email)) || '';
+      try { await DB.notifyAdmins(t('accessReqTitle'), t('accessReqBody', { name: nm, company: comp })); H.toast('📨 ✓', 'ok'); }
+      catch (e) { try { await DB.logActivity(t('accessReqBody', { name: nm, company: comp }), ''); H.toast('📨 ✓', 'ok'); } catch (e2) { H.toast(e2.message || String(e2), 'warn'); } }
+    };
+  }
+
+  // ---------- global file search (names + inside content) ----------
+  async function search(shell, H, query) {
+    const { DB, t, esc } = H;
+    shell(`
+      <div class="section-title"><span class="st-ico">🔍</span> ${t('searchTitle')}</div>
+      <div class="field"><input class="input" id="g-search" placeholder="${t('searchPh2')}" value="${esc(query || '')}" autofocus></div>
+      <div id="g-out"></div>`, 'sections');
+    const inp = document.getElementById('g-search');
+    const out = document.getElementById('g-out');
+    let timer = null, seq = 0;
+    const run = async () => {
+      const q = inp.value.trim();
+      const my = ++seq;
+      if (q.length < 2) { out.innerHTML = `<div class="empty-state"><div class="t">${t('searchMin')}</div></div>`; return; }
+      out.innerHTML = `<div class="empty-state"><div class="big">⏳</div></div>`;
+      let rows = null;
+      try { rows = await DB.searchFiles(q); } catch (e) { rows = null; }
+      if (my !== seq) return;
+      if (rows === null) { out.innerHTML = `<div class="empty-state"><div class="t">${t('searchErr')}</div></div>`; return; }
+      const comps = await H.loadCompanies().catch(() => []);
+      if (my !== seq) return;
+      const nameOf = {}; (comps || []).forEach((c) => { nameOf[c.id] = c.name; });
+      const ql = q.toLowerCase();
+      const snip = (f) => {
+        const ct = f.content_text || '';
+        const i = ct.toLowerCase().indexOf(ql);
+        if (i < 0) return '';
+        const s = Math.max(0, i - 45), e = Math.min(ct.length, i + ql.length + 75);
+        return `<div class="file-meta" style="white-space:normal;line-height:1.7">…${esc(ct.slice(s, i))}<mark>${esc(ct.slice(i, i + ql.length))}</mark>${esc(ct.slice(i + ql.length, e))}…</div>`;
+      };
+      out.innerHTML = rows.length ? `<div class="file-list">${rows.map((f) => {
+        const ic = H.fileIcon(f.mime_type, f.file_name);
+        const inName = (f.file_name || '').toLowerCase().includes(ql);
+        return `<div class="file-row" data-go="#/doc/${f.id}" style="cursor:pointer">
+          <div class="file-ico ${ic.c}">${ic.i}</div>
+          <div style="min-width:0">
+            <div class="file-name">${esc(f.file_name)} ${inName ? '' : `<span class="badge badge-suggest">${t('searchInContent')}</span>`}</div>
+            <div class="file-meta">${esc(nameOf[f.company_id] || '')} · ${t(f.section)} · ${H.fmtSize(f.size_bytes)} · ${H.fmtDate(f.created_at)}</div>
+            ${snip(f)}
+          </div>
+        </div>`;
+      }).join('')}</div>` : `<div class="empty-state"><div class="big">🔍</div><div class="t">${t('searchNoRes')}</div></div>`;
+      H.bindGo();
+    };
+    inp.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 350); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { clearTimeout(timer); run(); } };
+    if ((query || '').trim().length >= 2) run();
+  }
+
+  // ---------- document requests ----------
+  async function requests(shell, H) {
+    const { DB, t, esc, toast } = H;
+    const me = H.S.user;
+    const isAdmin = me && (me.role === 'admin' || me.role === 'assistant');
+    const [reqs, comps] = await Promise.all([DB.listDocRequests().catch(() => []), H.loadCompanies().catch(() => [])]);
+    const nameOf = {}; (comps || []).forEach((c) => { nameOf[c.id] = c.name; });
+    let members = [];
+    if (isAdmin) { try { members = await DB.listMembers(); } catch (e) { members = []; } }
+    const mine = (reqs || []).filter((r) => r.requested_from === me.id && r.status === 'pending');
+    const badge = (s) => s === 'fulfilled' ? `<span class="badge badge-approved">${t('reqFulfilled')}</span>` : s === 'cancelled' ? `<span class="badge badge-rejected">${t('reqCancelled')}</span>` : `<span class="badge badge-pending">${t('reqPending')}</span>`;
+    const row = (r, actionable) => `
+      <div class="notes-box" style="margin-bottom:10px">
+        <div><b>📄 ${esc(r.title)}</b> ${badge(r.status)}
+          <div class="file-meta" style="margin-top:4px">${esc(nameOf[r.company_id] || '')} · ${t('reqFrom')} ${esc(r.requested_by_name || '')} · ${H.fmtDate(r.created_at)}</div>
+          ${r.note ? `<div class="file-meta">${esc(r.note)}</div>` : ''}
+        </div>
+        ${actionable ? `<div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+          <select class="input" id="rq-sec-${r.id}" style="max-width:150px">
+            <option value="founding">${t('founding')}</option><option value="tax" selected>${t('tax')}</option><option value="audit">${t('audit')}</option>
+          </select>
+          <button class="btn btn-sm btn-primary" id="rq-up-${r.id}">📤 ${t('reqUpload')}</button>
+        </div>` : ''}
+        ${isAdmin && r.status === 'pending' ? `<div style="margin-top:8px"><button class="btn btn-sm btn-ghost" id="rq-cancel-${r.id}">${t('reqCancel')}</button></div>` : ''}
+      </div>`;
+    shell(`
+      <div class="section-title"><span class="st-ico">📄</span> ${t('reqTitle')}</div>
+      ${isAdmin ? `<div style="margin-bottom:14px"><button class="btn btn-primary btn-sm" id="rq-new">＋ ${t('reqNew')}</button></div>` : ''}
+      ${mine.length ? `<div class="section-title" style="font-size:.95rem"><span class="st-ico">📥</span> ${t('reqMine')}</div>${mine.map((r) => row(r, true)).join('')}` : ''}
+      ${isAdmin ? `<div class="section-title" style="font-size:.95rem"><span class="st-ico">📋</span> ${t('reqAll')}</div>
+        ${(reqs || []).length ? reqs.map((r) => row(r, false)).join('') : `<div class="empty-state"><div class="t">${t('reqNone')}</div></div>`}` :
+        (!mine.length ? `<div class="empty-state"><div class="big">📄</div><div class="t">${t('reqNone')}</div></div>` : '')}
+      <input type="file" id="rq-file" style="display:none">`, 'sections');
+    const fileIn = document.getElementById('rq-file');
+    let curReq = null;
+    mine.forEach((r) => {
+      const b = document.getElementById('rq-up-' + r.id);
+      if (b) b.onclick = () => { curReq = r; fileIn.value = ''; fileIn.click(); };
+    });
+    fileIn.onchange = async () => {
+      const r = curReq;
+      if (!r || !fileIn.files || !fileIn.files[0]) return;
+      const secSel = document.getElementById('rq-sec-' + r.id);
+      const section = secSel ? secSel.value : 'tax';
+      const f = fileIn.files[0];
+      try {
+        toast('⏳', 'ok');
+        const up = await DB.uploadFile(f, { companyId: r.company_id, section, fileName: f.name });
+        await DB.fulfillDocRequest(r.id, up.id);
+        try { await DB.logActivity(t('reqDoneLog', { title: r.title }), f.name); } catch (e) { /* ignore */ }
+        toast(t('reqDone'), 'ok');
+        requests(shell, H);
+      } catch (e) { toast(e.message || String(e), 'err'); }
+    };
+    (reqs || []).forEach((r) => {
+      const cb = document.getElementById('rq-cancel-' + r.id);
+      if (cb) cb.onclick = async () => {
+        const ok = await H.confirmModal(t('reqCancelSure'));
+        if (!ok) return;
+        try { await DB.cancelDocRequest(r.id); toast(t('saved'), 'ok'); requests(shell, H); } catch (e) { toast(e.message || String(e), 'err'); }
+      };
+    });
+    const nb = document.getElementById('rq-new');
+    if (nb) nb.onclick = () => {
+      H.openModal(`<h3>＋ ${t('reqNew')}</h3>
+        <div class="field"><label>${t('reqPickEmp')}</label><select class="input" id="rq-emp">${members.filter((m) => m.id !== me.id).map((m) => `<option value="${m.id}">${esc(m.full_name || '')}</option>`).join('')}</select></div>
+        <div class="field"><label>${t('reqPickCompany')}</label><select class="input" id="rq-comp">${(comps || []).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>${t('reqDocTitle')}</label><input class="input" id="rq-title" placeholder="${t('reqDocTitlePh')}"></div>
+        <div class="field"><label>${t('reqNote')}</label><input class="input" id="rq-note"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="rq-send">${t('reqSend')}</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+      document.getElementById('rq-send').onclick = async () => {
+        const emp = document.getElementById('rq-emp').value;
+        const comp = document.getElementById('rq-comp').value;
+        const title = document.getElementById('rq-title').value.trim();
+        const note = document.getElementById('rq-note').value.trim();
+        if (!emp || !comp || !title) { toast(t('fillAll'), 'err'); return; }
+        try {
+          await DB.createDocRequest(comp, emp, title, note);
+          H.closeModal(); toast(t('reqSent'), 'ok'); requests(shell, H);
+        } catch (e) { toast(e.message || String(e), 'err'); }
+      };
+    };
+  }
+
+  async function storage(shell, H) {
+    const { DB, t, esc } = H;
+    const [usage, comps] = await Promise.all([DB.storageUsage().catch(() => ({ total: 0, byCompany: {}, count: 0 })), H.loadCompanies().catch(() => [])]);
+    const CAP = 10 * 1024 * 1024 * 1024;
+    const pct = usage.total ? Math.min(100, Math.round((usage.total / CAP) * 1000) / 10) : 0;
+    const color = pct >= 90 ? '#dc2626' : pct >= 80 ? '#d97706' : '#059669';
+    const left = Math.max(0, CAP - usage.total);
+    const nameOf = {}; (comps || []).forEach((c) => { nameOf[c.id] = c.name; });
+    const rows = Object.keys(usage.byCompany).map((cid) => ({ cid, size: usage.byCompany[cid] })).sort((a, b) => b.size - a.size);
+    const maxC = rows.length ? rows[0].size : 1;
+    shell(`
+      <div class="section-title"><span class="st-ico">💾</span> ${t('storageTitle')}</div>
+      <div class="notes-box">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b>${t('storageTotal')}</b><span class="file-meta">${H.fmtSize(usage.total)} / 10 GB (${pct}%)</span></div>
+        <div style="height:12px;background:#e5e7eb;border-radius:8px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.max(1, pct)}%;background:${color};border-radius:8px;transition:width .4s"></div></div>
+        <div class="file-meta" style="margin-top:6px">${t('storageFiles', { n: usage.count })} · ${t('storageLeft')}: ${H.fmtSize(left)}</div>
+        ${pct >= 80 ? `<div style="margin-top:10px;padding:10px;border-radius:10px;background:${pct >= 90 ? '#fef2f2' : '#fffbeb'};color:${color};font-size:.9rem">${pct >= 90 ? '🚨 ' + t('storageWarn90', { p: pct }) : '⚠️ ' + t('storageWarn80', { p: pct })}</div>` : ''}
+      </div>
+      <div class="section-title" style="margin-top:16px;font-size:.95rem"><span class="st-ico">🏢</span> ${t('storagePerCompany')}</div>
+      ${rows.length ? rows.map((r) => `
+        <div class="notes-box" style="margin-bottom:8px;padding:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span><b>${esc(nameOf[r.cid] || '—')}</b></span><span class="file-meta">${H.fmtSize(r.size)} · ${Math.round((r.size / (usage.total || 1)) * 100)}%</span></div>
+          <div style="height:8px;background:#e5e7eb;border-radius:6px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.max(1, Math.round((r.size / maxC) * 100))}%;background:var(--primary,#059669);border-radius:6px"></div></div>
+        </div>`).join('') : `<div class="empty-state"><div class="big">💾</div><div class="t">${t('storageEmpty')}</div></div>`}
+      `, 'sections');
+  }
+
+  async function custody(id, shell, H) {
+    const { DB, t, esc, fmtDate, toast, bindGo } = H;
+    const companies = await H.loadCompanies();
+    const c = companies.find((x) => x.id === id);
+    if (!c) { location.hash = '#/home'; return; }
+    const [files, rows] = await Promise.all([DB.listFiles({ companyId: id }), DB.custodyList(id).catch(() => [])]);
+    const live = (files || []).filter((f) => !f.deleted_at);
+    const brand = (window.APP_CONFIG && window.APP_CONFIG.BRAND && window.APP_CONFIG.BRAND[H.T.lang]) || 'خزنة';
+    const row = (r) => `<div class="activity-row">
+      <span class="ac-ico">${r.action === 'out' ? '📤' : '📥'}</span>
+      <span><b>${esc(r.file_name)}</b> — ${r.action === 'out' ? t('custodyOut') : t('custodyIn')}: <b>${esc(r.holder)}</b>
+        <span class="file-meta">${r.created_by_name ? esc(r.created_by_name) + ' · ' : ''}${fmtDate(r.created_at)}${r.note ? ' · ' + esc(r.note) : ''}</span></span>
+      <button class="icon-btn" data-cpr="${r.id}" title="${t('custodyReceipt')}">🖨</button>
+    </div>`;
+    shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> ‹ <a href="#/company/${id}">${esc(c.name)}</a> ‹ <b>${t('custodyTitle')}</b></div>
+      <div class="company-head"><div class="folder-ico">📋</div><h1>${t('custodyTitle')} — ${esc(c.name)}</h1></div>
+      <div class="notes-box">
+        <h3>➕ ${t('custodyAdd')}</h3>
+        <div style="display:grid;gap:10px;margin-top:8px">
+          <select class="input" id="cu-file"><option value="">${t('custodyPick')}</option>${live.map((f) => `<option value="${f.id}" data-n="${esc(f.file_name)}">${esc(f.file_name)}${f.archive_no ? ' (KHZ-' + String(f.archive_no).padStart(6, '0') + ')' : ''}</option>`).join('')}</select>
+          <input class="input" id="cu-holder" placeholder="${t('custodyHolderPh')}">
+          <select class="input" id="cu-action"><option value="out">${t('custodyOutOpt')}</option><option value="in">${t('custodyInOpt')}</option></select>
+          <input class="input" id="cu-note" placeholder="${t('custodyNotePh')}">
+          <div style="text-align:end"><button class="btn btn-primary" id="cu-add">${t('custodySave')}</button></div>
+        </div>
+      </div>
+      <div class="notes-box" id="cu-list">${rows.length ? rows.map(row).join('') : `<div class="empty-state"><div class="t">${t('custodyEmpty')}</div></div>`}</div>
+    `, 'home');
+    bindGo();
+    const printReceipt = (r) => {
+      const arc = r.archive_no || (r.file_id && (live.find((f) => f.id === r.file_id) || {}).archive_no);
+      const w = window.open('', '_blank');
+      if (!w) return;
+      w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${t('custodyReceipt')}</title><style>body{font-family:sans-serif;padding:30px;max-width:640px;margin:auto}h1{font-size:1.25rem;text-align:center}.box{border:2px dashed #333;border-radius:12px;padding:20px;margin-top:16px;line-height:2.1}.sigs{display:flex;justify-content:space-between;margin-top:70px}.sig{text-align:center}.line{border-top:1px solid #333;width:190px;margin-top:44px;padding-top:6px}</style></head><body>
+        <h1>${t('custodyReceipt')} — ${esc(brand)}</h1>
+        <div class="box">
+          <div><b>${t('custodyCompany')}:</b> ${esc(c.name)}</div>
+          <div><b>${t('custodyFile')}:</b> ${esc(r.file_name)}${arc ? ' (KHZ-' + String(arc).padStart(6, '0') + ')' : ''}</div>
+          <div><b>${t('custodyAction')}:</b> ${r.action === 'out' ? t('custodyOut') : t('custodyIn')} — ${esc(r.holder)}</div>
+          <div><b>${t('custodyDate')}:</b> ${fmtDate(r.created_at)}</div>
+          ${r.note ? `<div><b>${t('custodyNote')}:</b> ${esc(r.note)}</div>` : ''}
+        </div>
+        <div class="sigs"><div class="sig"><div class="line">${t('custodySig1')}</div></div><div class="sig"><div class="line">${t('custodySig2')}</div></div></div>
+        <script>window.onload=function(){window.print();}<\/script></body></html>`);
+      w.document.close();
+    };
+    document.querySelectorAll('[data-cpr]').forEach((b) => { b.onclick = () => { const r = rows.find((x) => x.id === b.dataset.cpr); if (r) printReceipt(r); }; });
+    document.getElementById('cu-add').onclick = async () => {
+      const sel = document.getElementById('cu-file');
+      const holder = document.getElementById('cu-holder').value.trim();
+      if (!sel.value) { toast(t('custodyErrFile')); return; }
+      if (!holder) { toast(t('custodyErrHolder')); return; }
+      const opt = sel.options[sel.selectedIndex];
+      try {
+        await DB.custodyAdd({ companyId: id, fileId: sel.value, fileName: opt.dataset.n || opt.textContent, holder, action: document.getElementById('cu-action').value, note: document.getElementById('cu-note').value.trim() });
+        toast(t('custodyDone'));
+        custody(id, shell, H);
+      } catch (e) { toast(t('err') || 'Error'); }
+    };
+  }
+
+  let pdfLibP = null;
+  function loadPdfLib() {
+    if (window.PDFLib) return Promise.resolve(window.PDFLib);
+    if (!pdfLibP) pdfLibP = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+      sc.onload = () => window.PDFLib ? res(window.PDFLib) : rej(new Error('pdflib missing'));
+      sc.onerror = () => { pdfLibP = null; rej(new Error('pdflib load failed')); };
+      document.head.appendChild(sc);
+    });
+    return pdfLibP;
+  }
+  async function fetchPdfBytes(DB, row) {
+    const url = await DB.getFileUrl(row);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('fetch failed');
+    return await res.arrayBuffer();
+  }
+  function parseRanges(txt, max) {
+    const pages = new Set();
+    (txt || '').split(/[\u060C,]/).forEach((part) => {
+      const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+      if (!m) return;
+      let a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) : a;
+      if (a > b) { const tmp = a; a = b; b = tmp; }
+      for (let i = a; i <= b; i++) if (i >= 1 && i <= max) pages.add(i - 1);
+    });
+    return [...pages].sort((x, y) => x - y);
+  }
+  async function pdfToolModal(f, c, H, refresh) {
+    const { DB, t, esc, toast, openModal } = H;
+    const isPdf = (x) => ((x.mime_type || '').includes('pdf') || (x.file_name || '').toLowerCase().endsWith('.pdf'));
+    const all = await DB.listFiles({ companyId: f.company_id }).catch(() => []);
+    const others = (all || []).filter((x) => x.id !== f.id && !x.deleted_at && isPdf(x));
+    openModal(`<h3>🧩 ${t('pdfToolTitle')} — ${esc(f.file_name)}</h3>
+      <div class="notes-box" style="margin-top:10px">
+        <h3>✂️ ${t('pdfSplit')}</h3>
+        <div class="muted" id="pt-count">${t('pdfLoading')}</div>
+        <input class="input" id="pt-range" placeholder="${t('pdfRangePh')}" style="margin-top:8px" dir="auto">
+        <input class="input" id="pt-name" style="margin-top:8px" placeholder="${t('pdfNamePh')}">
+        <div style="text-align:end;margin-top:8px"><button class="btn btn-primary btn-sm" id="pt-split">✂️ ${t('pdfSplitGo')}</button></div>
+      </div>
+      <div class="notes-box">
+        <h3>🔗 ${t('pdfMerge')}</h3>
+        ${others.length ? `<div style="max-height:170px;overflow:auto;display:grid;gap:6px;margin:8px 0">${others.map((o) => `<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-mpdf="${o.id}"><span>${esc(o.file_name)} <span class="file-meta">· ${t(o.section)}</span></span></label>`).join('')}</div>
+        <input class="input" id="pt-mname" style="margin-bottom:8px" placeholder="${t('pdfNamePh')}">
+        <div style="text-align:end"><button class="btn btn-primary btn-sm" id="pt-merge">🔗 ${t('pdfMergeGo')}</button></div>` : `<div class="muted">${t('pdfNoOthers')}</div>`}
+      </div>
+      <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+    let srcDoc = null;
+    const ensureSrc = async (PL) => {
+      if (!srcDoc) srcDoc = await PL.PDFDocument.load(await fetchPdfBytes(DB, f), { ignoreEncryption: true });
+      return srcDoc;
+    };
+    loadPdfLib().then(async (PL) => {
+      const d = await ensureSrc(PL);
+      const el = document.getElementById('pt-count');
+      if (el) el.textContent = t('pdfPages', { n: d.getPageCount() });
+    }).catch(() => { const el = document.getElementById('pt-count'); if (el) el.textContent = t('pdfLoadErr'); });
+    document.getElementById('pt-split').onclick = async () => {
+      const btn = document.getElementById('pt-split');
+      btn.disabled = true; btn.textContent = '⏳';
+      try {
+        const PL = await loadPdfLib();
+        const d = await ensureSrc(PL);
+        const pages = parseRanges(document.getElementById('pt-range').value, d.getPageCount());
+        if (!pages.length) { toast(t('pdfRangeErr')); btn.disabled = false; btn.textContent = '✂️ ' + t('pdfSplitGo'); return; }
+        const out = await PL.PDFDocument.create();
+        (await out.copyPages(d, pages)).forEach((pg) => out.addPage(pg));
+        const bytes = await out.save();
+        let name = document.getElementById('pt-name').value.trim() || (f.file_name.replace(/\.pdf$/i, '') + '-صفحات-' + document.getElementById('pt-range').value.trim());
+        if (!/\.pdf$/i.test(name)) name += '.pdf';
+        await DB.uploadFile(new File([bytes], name, { type: 'application/pdf' }), { companyId: f.company_id, section: f.section, fileName: name });
+        try { DB.logActivity(t('pdfSplit'), f.file_name); } catch (e) { /* ignore */ }
+        toast(t('pdfDone'));
+        document.getElementById('modal-root').innerHTML = '';
+        refresh();
+      } catch (e) { toast(t('pdfErr')); btn.disabled = false; btn.textContent = '✂️ ' + t('pdfSplitGo'); }
+    };
+    const mbtn = document.getElementById('pt-merge');
+    if (mbtn) mbtn.onclick = async () => {
+      mbtn.disabled = true; mbtn.textContent = '⏳';
+      try {
+        const ids = [...document.querySelectorAll('[data-mpdf]:checked')].map((x) => x.dataset.mpdf);
+        if (!ids.length) { toast(t('pdfPickErr')); mbtn.disabled = false; mbtn.textContent = '🔗 ' + t('pdfMergeGo'); return; }
+        const PL = await loadPdfLib();
+        const out = await PL.PDFDocument.create();
+        const first = await ensureSrc(PL);
+        (await out.copyPages(first, first.getPageIndices())).forEach((pg) => out.addPage(pg));
+        for (const id of ids) {
+          const row = others.find((o) => o.id === id);
+          const dd = await PL.PDFDocument.load(await fetchPdfBytes(DB, row), { ignoreEncryption: true });
+          (await out.copyPages(dd, dd.getPageIndices())).forEach((pg) => out.addPage(pg));
+        }
+        const bytes = await out.save();
+        let name = document.getElementById('pt-mname').value.trim() || ('مدموج-' + new Date().toISOString().slice(0, 10));
+        if (!/\.pdf$/i.test(name)) name += '.pdf';
+        await DB.uploadFile(new File([bytes], name, { type: 'application/pdf' }), { companyId: f.company_id, section: f.section, fileName: name });
+        try { DB.logActivity(t('pdfMerge'), f.file_name); } catch (e) { /* ignore */ }
+        toast(t('pdfDone'));
+        document.getElementById('modal-root').innerHTML = '';
+        refresh();
+      } catch (e) { toast(t('pdfErr')); mbtn.disabled = false; mbtn.textContent = '🔗 ' + t('pdfMergeGo'); }
+    };
+  }
+
+  function drawStampCv(cv, text) {
+    const ctx = cv.getContext('2d');
+    const W = cv.width, Hh = cv.height;
+    ctx.clearRect(0, 0, W, Hh);
+    ctx.strokeStyle = '#1d4ed8'; ctx.fillStyle = '#1d4ed8';
+    ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(W / 2, Hh / 2, W / 2 - 10, 0, 7); ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(W / 2, Hh / 2, W / 2 - 22, 0, 7); ctx.stroke();
+    const maxW = W - 70;
+    let fs = 30;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    do { ctx.font = 'bold ' + fs + 'px sans-serif'; fs -= 2; } while (ctx.measureText(text).width > maxW && fs > 10);
+    ctx.fillText(text, W / 2, Hh / 2);
+  }
+  async function applyMark(f, dataUrl, pos, pageSel, size, suffix, H, refresh) {
+    const { DB, t, toast } = H;
+    const PL = await loadPdfLib();
+    const doc = await PL.PDFDocument.load(await fetchPdfBytes(DB, f), { ignoreEncryption: true });
+    const png = await doc.embedPng(dataUrl);
+    const n = doc.getPageCount();
+    const idxs = pageSel === 'all' ? doc.getPageIndices() : [pageSel === 'first' ? 0 : n - 1];
+    for (const i of idxs) {
+      const page = doc.getPage(i);
+      const pw = page.getSize().width, ph = page.getSize().height;
+      const w = size.w, h = size.h, m = 34;
+      const x = pos === 'br' || pos === 'tr' ? pw - w - m : m;
+      const y = pos === 'br' || pos === 'bl' ? m : ph - h - m;
+      page.drawImage(png, { x, y, width: w, height: h });
+    }
+    const bytes = await doc.save();
+    let name = f.file_name.replace(/\.pdf$/i, '') + suffix;
+    if (!/\.pdf$/i.test(name)) name += '.pdf';
+    await DB.uploadFile(new File([bytes], name, { type: 'application/pdf' }), { companyId: f.company_id, section: f.section, fileName: name });
+    try { DB.logActivity(t('stampBtn'), f.file_name); } catch (e) { /* ignore */ }
+    toast(t('stampDone'));
+    document.getElementById('modal-root').innerHTML = '';
+    refresh();
+  }
+  function stampModal(f, c, H, refresh) {
+    const { t, esc, toast, openModal } = H;
+    const posOpts = ['br', 'bl', 'tr', 'tl'].map((p) => `<option value="${p}">${t('pos_' + p)}</option>`).join('');
+    openModal(`<h3>🖊️ ${t('stampTitle')} — ${esc(f.file_name)}</h3>
+      <div class="notes-box" style="margin-top:10px">
+        <h3>🏵️ ${t('stampText')}</h3>
+        <input class="input" id="st-text" value="${esc(c.name)}" placeholder="${t('stampTextPh')}">
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <select class="input" id="st-pos" style="flex:1">${posOpts}</select>
+          <select class="input" id="st-pages" style="flex:1"><option value="all">${t('stampAllPages')}</option><option value="last">${t('stampLastPage')}</option><option value="first">${t('stampFirstPage')}</option></select>
+        </div>
+        <div style="text-align:center;margin:10px 0"><canvas id="st-cv" width="190" height="190"></canvas></div>
+        <div style="text-align:end"><button class="btn btn-primary btn-sm" id="st-go">🏵️ ${t('stampGo')}</button></div>
+      </div>
+      <div class="notes-box">
+        <h3>✍️ ${t('sigTitle')}</h3>
+        <canvas id="sg-cv" width="340" height="130" style="border:1.5px dashed #999;border-radius:10px;background:#fff;touch-action:none;width:100%"></canvas>
+        <div style="display:flex;gap:10px;margin-top:8px;align-items:center">
+          <select class="input" id="sg-pos" style="flex:1">${posOpts}</select>
+          <select class="input" id="sg-page" style="flex:1"><option value="last">${t('stampLastPage')}</option><option value="first">${t('stampFirstPage')}</option><option value="all">${t('stampAllPages')}</option></select>
+          <button class="btn btn-ghost btn-sm" id="sg-clear">${t('sigClear')}</button>
+        </div>
+        <div style="text-align:end;margin-top:8px"><button class="btn btn-primary btn-sm" id="sg-go">✍️ ${t('sigGo')}</button></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+    const stCv = document.getElementById('st-cv');
+    const stIn = document.getElementById('st-text');
+    drawStampCv(stCv, stIn.value.trim() || 'خزنة');
+    stIn.oninput = () => drawStampCv(stCv, stIn.value.trim() || 'خزنة');
+    document.getElementById('st-go').onclick = async () => {
+      const btn = document.getElementById('st-go');
+      btn.disabled = true; btn.textContent = '⏳';
+      try {
+        await applyMark(f, stCv.toDataURL('image/png'), document.getElementById('st-pos').value, document.getElementById('st-pages').value, { w: 92, h: 92 }, '-مختوم', H, refresh);
+      } catch (e) { toast(t('stampErr')); btn.disabled = false; btn.textContent = '🏵️ ' + t('stampGo'); }
+    };
+    const sgCv = document.getElementById('sg-cv');
+    const sg = sgCv.getContext('2d');
+    sg.strokeStyle = '#111827'; sg.lineWidth = 2.6; sg.lineCap = 'round'; sg.lineJoin = 'round';
+    let drawing = false, drawn = false;
+    const ppos = (e) => { const r = sgCv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (sgCv.width / r.width), y: (e.clientY - r.top) * (sgCv.height / r.height) }; };
+    sgCv.onpointerdown = (e) => { drawing = true; drawn = true; sgCv.setPointerCapture(e.pointerId); const p = ppos(e); sg.beginPath(); sg.moveTo(p.x, p.y); };
+    sgCv.onpointermove = (e) => { if (!drawing) return; const p = ppos(e); sg.lineTo(p.x, p.y); sg.stroke(); };
+    sgCv.onpointerup = () => { drawing = false; };
+    document.getElementById('sg-clear').onclick = () => { sg.clearRect(0, 0, sgCv.width, sgCv.height); drawn = false; };
+    document.getElementById('sg-go').onclick = async () => {
+      const btn = document.getElementById('sg-go');
+      if (!drawn) { toast(t('sigEmptyErr')); return; }
+      btn.disabled = true; btn.textContent = '⏳';
+      try {
+        await applyMark(f, sgCv.toDataURL('image/png'), document.getElementById('sg-pos').value, document.getElementById('sg-page').value, { w: 130, h: 50 }, '-موقّع', H, refresh);
+      } catch (e) { toast(t('stampErr')); btn.disabled = false; btn.textContent = '✍️ ' + t('sigGo'); }
+    };
+  }
+
+  // ---------- video meetings: own WebRTC mesh + Supabase Realtime signaling (free, no external accounts) ----------
+  async function meet(id, shell, H) {
+    const { t, esc } = H;
+    const companies = await H.loadCompanies();
+    const c = companies.find((x) => x.id === id);
+    if (!c) { location.hash = '#/home'; return; }
+    const me = H.S.user || {};
+    const myName = me.name || me.email || '';
+    shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> &lsaquo; <a href="#/company/${id}">${esc(c.name)}</a> &lsaquo; <b>${t('meetBtn')}</b></div>
+      <div class="company-head"><div class="folder-ico">📹</div><h1>${t('meetBtn')} — ${esc(c.name)}</h1></div>
+      <div class="notes-box" style="text-align:center" id="meet-intro">
+        <div class="muted" style="margin-bottom:12px">${t('meetHint')}</div>
+        <button class="btn btn-primary" id="meet-join">🎥 ${t('meetJoin')}</button>
+      </div>
+      <div id="meet-live" style="display:none;position:fixed;inset:0;z-index:1200;background:#0b1220;direction:rtl">
+        <style>
+          .meet-tiles{display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center;height:100%;padding:54px 8px 88px;box-sizing:border-box;overflow:auto}
+          .meet-tile{position:relative;background:#111c30;border-radius:14px;overflow:hidden;flex:1 1 240px;max-width:520px;min-width:130px;aspect-ratio:4/3}
+          .meet-tile video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+          .meet-tile.me video{transform:scaleX(-1)}
+          .meet-nm{position:absolute;bottom:6px;inset-inline-start:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.75rem;padding:2px 10px;border-radius:999px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+          .meet-top{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;color:#cbd5e1;font-size:.85rem;background:linear-gradient(rgba(11,18,32,.9),transparent);z-index:2}
+          .meet-bar{position:absolute;bottom:0;left:0;right:0;padding:14px;display:flex;justify-content:center;gap:14px;background:linear-gradient(transparent,rgba(11,18,32,.95));z-index:2}
+          .meet-bar button{width:52px;height:52px;border-radius:50%;border:none;font-size:1.25rem;cursor:pointer;background:#1e293b;color:#fff;position:relative}
+          .meet-bar button.off{background:#7f1d1d}
+          .meet-bar button.meet-leave{background:#dc2626;transform:rotate(135deg)}
+          .meet-badge{position:absolute;top:-2px;inset-inline-end:-2px;background:#ef4444;color:#fff;border-radius:999px;font-size:.65rem;min-width:18px;height:18px;line-height:18px;display:none}
+          .meet-chat{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(340px,100%);background:#0f172a;display:flex;flex-direction:column;z-index:3;border-inline-start:1px solid #1e293b}
+          .meet-chat-head{padding:12px;color:#e2e8f0;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+          .meet-chat-head button{background:none;border:none;color:#94a3b8;font-size:1rem;cursor:pointer}
+          .meet-chat-note{padding:0 12px 8px;color:#64748b;font-size:.72rem}
+          .meet-chat-list{flex:1;overflow:auto;padding:0 12px;display:flex;flex-direction:column;gap:8px}
+          .meet-msg{background:#1e293b;color:#e2e8f0;border-radius:12px;padding:6px 10px;font-size:.85rem;max-width:88%;align-self:flex-start;word-break:break-word}
+          .meet-msg.mine{background:#0d9488;align-self:flex-end}
+          .meet-msg b{display:block;font-size:.7rem;color:#94a3b8;margin-bottom:2px}
+          .meet-msg.mine b{color:#ccfbf1}
+          .meet-msg span.mtime{opacity:.6;font-size:.68rem}
+          .meet-chat-in{display:flex;gap:8px;padding:10px;border-top:1px solid #1e293b}
+          .meet-chat-in input{flex:1;background:#1e293b;border:none;border-radius:999px;padding:9px 14px;color:#fff;font-family:inherit}
+          .meet-chat-in button{background:#0d9488;color:#fff;border:none;border-radius:999px;padding:0 18px;cursor:pointer;font-family:inherit}
+        </style>
+        <div class="meet-top"><span>📹 ${esc(c.name)}</span><span id="meet-count"></span></div>
+        <div class="meet-tiles" id="meet-tiles"></div>
+        <div class="meet-bar">
+          <button id="meet-mute" title="${t('callMute')}">🎙️</button>
+          <button id="meet-cam" title="${t('meetCamOff')}">📷</button>
+          <button id="meet-chatbtn" title="${t('meetChatTitle')}">💬<span class="meet-badge" id="meet-badge"></span></button>
+          <button id="meet-leave" class="meet-leave" title="${t('meetLeave')}">📞</button>
+        </div>
+        <div class="meet-chat" id="meet-chat" style="display:none">
+          <div class="meet-chat-head"><span>💬 ${t('meetChatTitle')}</span><button id="meet-chat-x">✕</button></div>
+          <div class="meet-chat-note">${t('meetChatNote')}</div>
+          <div class="meet-chat-list" id="meet-chat-list"></div>
+          <div class="meet-chat-in"><input id="meet-chat-txt" maxlength="500" placeholder="${t('chatPh')}"><button id="meet-chat-send">${t('send')}</button></div>
+        </div>
+      </div>
+    `, 'home');
+
+    let room = null, chatOpen = false, unread = 0, muted = false, camOff = false, inMeet = false;
+    const liveEl = document.getElementById('meet-live');
+    const tilesEl = document.getElementById('meet-tiles');
+    const listEl = document.getElementById('meet-chat-list');
+
+    function addTile(pid, name, isMe) {
+      let d = document.getElementById('tile-' + pid);
+      if (d) return d.querySelector('video');
+      d = document.createElement('div');
+      d.className = 'meet-tile' + (isMe ? ' me' : '');
+      d.id = 'tile-' + pid;
+      d.innerHTML = `<video autoplay playsinline ${isMe ? 'muted' : ''}></video><span class="meet-nm">${esc(name)}</span>`;
+      tilesEl.appendChild(d);
+      return d.querySelector('video');
+    }
+    function dropTile(pid) { const d = document.getElementById('tile-' + pid); if (d) d.remove(); }
+    function addMsg(m, mine) {
+      const d = document.createElement('div');
+      d.className = 'meet-msg' + (mine ? ' mine' : '');
+      const time = new Date(m.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      d.innerHTML = `${mine ? '' : `<b>${esc(m.name || '')}</b>`}${esc(m.text || '')} <span class="mtime">${time}</span>`;
+      listEl.appendChild(d);
+      listEl.scrollTop = listEl.scrollHeight;
+      if (!chatOpen && !mine) { unread++; const b = document.getElementById('meet-badge'); b.style.display = 'block'; b.textContent = unread; }
+    }
+    function setChat(open) {
+      chatOpen = open; unread = 0;
+      document.getElementById('meet-badge').style.display = 'none';
+      document.getElementById('meet-chat').style.display = open ? 'flex' : 'none';
+      if (open) listEl.scrollTop = listEl.scrollHeight;
+    }
+    async function leaveMeet(toastIt) {
+      inMeet = false;
+      if (room) { const r = room; room = null; try { await r.leave(); } catch (e) { /* ignore */ } }
+      liveEl.style.display = 'none';
+      tilesEl.innerHTML = ''; listEl.innerHTML = '';
+      document.getElementById('meet-intro').style.display = 'block';
+      const btn = document.getElementById('meet-join');
+      if (btn) { btn.disabled = false; btn.textContent = '🎥 ' + t('meetJoin'); }
+      if (toastIt) H.toast(t('meetEnded'), 'ok');
+    }
+    const onHash = () => {
+      if (location.hash.indexOf('#/meet/') !== 0 && inMeet) { leaveMeet(false); window.removeEventListener('hashchange', onHash); }
+    };
+    window.addEventListener('hashchange', onHash);
+
+    document.getElementById('meet-join').onclick = async () => {
+      const btn = document.getElementById('meet-join');
+      btn.disabled = true; btn.textContent = '⏳ ' + t('meetLoading');
+      try {
+        room = new window.KhaznaRTC.Room(window.__KHAZNA_SB, id, { id: me.id || '', name: myName }, {
+          onStream: (pid, stream, name) => { const v = addTile(pid, name, false); v.srcObject = stream; try { const p = v.play(); if (p) p.catch(() => {}); } catch (e) { /* ignore */ } },
+          onPeerLeave: (pid) => dropTile(pid),
+          onChat: (m) => addMsg(m, false),
+          onCount: (n) => { const el = document.getElementById('meet-count'); if (el) el.textContent = t('meetPeople', { n: n }); },
+        });
+        await room.join();
+        window.__meetRoom = room;
+        inMeet = true;
+        document.getElementById('meet-intro').style.display = 'none';
+        liveEl.style.display = 'block';
+        const lv = addTile('local', t('you'), true);
+        lv.srcObject = room.local;
+        setChat(false);
+      } catch (e) {
+        if (room) { try { await room.leave(); } catch (e2) { /* ignore */ } room = null; }
+        btn.disabled = false; btn.textContent = '🎥 ' + t('meetJoin');
+        H.toast(e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError') ? t('meetErrPerm') : t('meetErr'), 'warn');
+      }
+    };
+    document.getElementById('meet-mute').onclick = () => {
+      if (!room) return;
+      muted = !muted; room.toggleMute(muted);
+      const b = document.getElementById('meet-mute');
+      b.textContent = muted ? '🔇' : '🎙️'; b.classList.toggle('off', muted);
+      b.title = muted ? t('callUnmute') : t('callMute');
+    };
+    document.getElementById('meet-cam').onclick = () => {
+      if (!room) return;
+      camOff = !camOff; room.toggleCam(camOff);
+      const b = document.getElementById('meet-cam');
+      b.textContent = camOff ? '🚫' : '📷'; b.classList.toggle('off', camOff);
+      b.title = camOff ? t('meetCamOn') : t('meetCamOff');
+    };
+    document.getElementById('meet-chatbtn').onclick = () => setChat(!chatOpen);
+    document.getElementById('meet-chat-x').onclick = () => setChat(false);
+    document.getElementById('meet-leave').onclick = () => leaveMeet(true);
+    const sendMeetChat = () => {
+      if (!room) return;
+      const inp = document.getElementById('meet-chat-txt');
+      const val = (inp.value || '').trim(); if (!val) return;
+      inp.value = '';
+      addMsg(room.sendChat(val), true);
+    };
+    document.getElementById('meet-chat-send').onclick = sendMeetChat;
+    document.getElementById('meet-chat-txt').onkeydown = (e) => { if (e.key === 'Enter') sendMeetChat(); };
+  }
+
+  const TAG_PRESETS = [
+    { k: 'important', c: '#dc2626' },
+    { k: 'urgent', c: '#ea580c' },
+    { k: 'review', c: '#2563eb' },
+    { k: 'secret', c: '#7c3aed' },
+    { k: 'follow', c: '#059669' },
+  ];
+  function tagColor(n) {
+    const p = TAG_PRESETS.find((x) => x.k === n);
+    return p ? p.c : '#6b7280';
+  }
+  function tagLabel(n, t) {
+    return TAG_PRESETS.some((x) => x.k === n) ? t('tag_' + n) : n;
+  }
+  function tagChip(n, t, esc) {
+    const c = tagColor(n);
+    return `<span style="background:${c}14;color:${c};border:1px solid ${c}55;border-radius:999px;padding:0 8px;font-size:.72rem;white-space:nowrap">${esc(tagLabel(n, t))}</span>`;
+  }
+  function tagBtnStyle(c, on) {
+    return `border:1.5px solid ${c};color:${on ? '#fff' : c};background:${on ? c : 'transparent'};border-radius:999px;padding:4px 14px;font-size:.8rem;cursor:pointer`;
+  }
+  function tagModal(f, H, refresh) {
+    const { DB, t, esc, toast, openModal } = H;
+    let tags = (f.tags || []).slice();
+    const renderLists = () => {
+      document.querySelectorAll('[data-tpk]').forEach((b) => {
+        const on = tags.indexOf(b.dataset.tpk) !== -1;
+        b.setAttribute('style', tagBtnStyle(tagColor(b.dataset.tpk), on));
+      });
+      const cust = tags.filter((n) => !TAG_PRESETS.some((x) => x.k === n));
+      document.getElementById('tg-custom').innerHTML = cust.map((n) => `<span style="${tagBtnStyle('#6b7280', false)};display:inline-flex;gap:6px;align-items:center">${esc(n)} <b data-tdel="${esc(n)}" style="cursor:pointer">✕</b></span>`).join('');
+      document.querySelectorAll('[data-tdel]').forEach((b) => { b.onclick = () => { tags = tags.filter((x) => x !== b.dataset.tdel); renderLists(); }; });
+    };
+    openModal(`<h3>🏷 ${t('tagsTitle')} — ${esc(f.file_name)}</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+        ${TAG_PRESETS.map((x) => `<button data-tpk="${x.k}">${t('tag_' + x.k)}</button>`).join('')}
+      </div>
+      <div id="tg-custom" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <div style="display:flex;gap:8px"><input class="input" id="tg-in" placeholder="${t('tagCustomPh')}" style="flex:1"><button class="btn btn-ghost btn-sm" id="tg-add">➕</button></div>
+      <div class="modal-actions"><button class="btn btn-primary" id="tg-save">${t('save')}</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`);
+    document.querySelectorAll('[data-tpk]').forEach((b) => { b.onclick = () => { const k = b.dataset.tpk; tags = tags.indexOf(k) !== -1 ? tags.filter((x) => x !== k) : tags.concat(k); renderLists(); }; });
+    const addCustom = () => {
+      const v = document.getElementById('tg-in').value.trim().replace(/\|/g, '').slice(0, 30);
+      if (v && tags.indexOf(v) === -1) tags = tags.concat(v);
+      document.getElementById('tg-in').value = '';
+      renderLists();
+    };
+    document.getElementById('tg-add').onclick = addCustom;
+    document.getElementById('tg-in').onkeydown = (e) => { if (e.key === 'Enter') addCustom(); };
+    renderLists();
+    document.getElementById('tg-save').onclick = async () => {
+      const btn = document.getElementById('tg-save');
+      btn.disabled = true;
+      try {
+        await DB.setFileMeta(f.id, { tags });
+        try { DB.logActivity(t('tagsBtn'), f.file_name); } catch (e) { /* ignore */ }
+        toast(t('saved'));
+        document.getElementById('modal-root').innerHTML = '';
+        refresh();
+      } catch (e) { toast(t('tagErr')); btn.disabled = false; }
+    };
+  }
+
+  // Bulk company import (idea 4): paste/upload a list, review duplicates, create folders
+  async function importCompanies(shell, H) {
+    const { DB, t, esc, toast } = H;
+    const companies = await H.loadCompanies();
+    const norm = (n) => (n || '').toLowerCase().replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064a').replace(/\s+/g, ' ').trim();
+    const clean = (n) => (n || '').replace(/\s+/g, ' ').trim();
+    const existing = new Set(companies.map((c) => norm(c.name)));
+    let rows = null;
+
+    const parseList = (text) => {
+      const seen = new Set();
+      const out = [];
+      (text || '').split(/[\n\r\u060c,;]+/).map(clean).filter(Boolean).forEach((nm) => {
+        const k = norm(nm);
+        if (!k) return;
+        let st = 'new';
+        if (existing.has(k)) st = 'exists';
+        else if (seen.has(k)) st = 'dup';
+        else seen.add(k);
+        out.push({ name: nm, st, on: st === 'new' });
+      });
+      return out;
+    };
+
+    function paint() {
+      const willAdd = rows ? rows.filter((r) => r.on).length : 0;
+      shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> \u2039 <b>${t('impTitle')}</b></div>
+      <div class="company-head"><div class="folder-ico">\ud83d\udce5</div><h1>${t('impTitle')}</h1></div>
+      <p style="color:var(--muted);margin-bottom:14px">${t('impSub')}</p>
+      <div class="notes-box">
+        <textarea class="input" id="imp-text" rows="6" placeholder="${t('impPh')}" style="width:100%;resize:vertical"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-ghost btn-sm" id="imp-pick">\ud83d\udcc4 ${t('impPick')}</button>
+          <input type="file" id="imp-file" accept=".txt,.csv,text/plain,text/csv" style="display:none">
+          <button class="btn btn-primary btn-sm" id="imp-preview">\ud83d\udd0d ${t('impPreview')}</button>
+        </div>
+      </div>
+      ${rows ? `<div class="section-title" style="margin-top:16px"><span class="st-ico">\ud83d\udd0d</span> ${t('impReview')}</div>
+      <div class="notes-box">
+        ${rows.length ? rows.map((r, i) => `
+        <div class="activity-row" style="gap:10px">
+          <input type="checkbox" data-i="${i}" class="imp-chk" ${r.on ? 'checked' : ''} ${r.st !== 'new' ? 'disabled' : ''}>
+          <input class="input imp-name" data-i="${i}" value="${esc(r.name)}" style="flex:1" ${r.st === 'exists' ? 'disabled' : ''}>
+          <span class="badge ${r.st === 'new' ? 'badge-approved' : 'badge-pending'}">${t(r.st === 'new' ? 'impNew' : r.st === 'exists' ? 'impExists' : 'impDup')}</span>
+        </div>`).join('') : `<div class="empty-state"><div class="t">${t('impEmpty')}</div></div>`}
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap">
+        <button class="btn btn-primary" id="imp-create" ${willAdd ? '' : 'disabled'}>\u2705 ${t('impCreate', { n: willAdd })}</button>
+        <a class="btn btn-ghost" href="#/home">${t('cancel')}</a>
+      </div>` : ''}`, 'sections');
+      const ta = document.getElementById('imp-text');
+      document.getElementById('imp-pick').onclick = () => document.getElementById('imp-file').click();
+      document.getElementById('imp-file').onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        ta.value = await f.text();
+      };
+      document.getElementById('imp-preview').onclick = () => { rows = parseList(ta.value); paint(); };
+      if (rows) {
+        document.querySelectorAll('.imp-chk').forEach((c) => { c.onchange = () => { rows[+c.dataset.i].on = c.checked; paint(); }; });
+        document.querySelectorAll('.imp-name').forEach((inp) => {
+          inp.onchange = () => {
+            const r = rows[+inp.dataset.i];
+            r.name = clean(inp.value) || r.name;
+            const k = norm(r.name);
+            r.st = existing.has(k) ? 'exists' : 'new';
+            if (r.st !== 'new') r.on = false;
+            paint();
+          };
+        });
+        const createBtn = document.getElementById('imp-create');
+        if (createBtn && willAdd) createBtn.onclick = async () => {
+          const picked = rows.filter((r) => r.on);
+          createBtn.disabled = true; createBtn.textContent = '\u23f3';
+          const taken = new Set(existing);
+          let done = 0, failed = 0;
+          for (const r of picked) {
+            const k = norm(r.name);
+            if (!k || taken.has(k)) { failed++; continue; }
+            taken.add(k);
+            try { await DB.addCompany(r.name); done++; } catch (e) { failed++; }
+          }
+          if (done) await DB.logActivity(t('impLog', { n: done }), '');
+          await H.loadCompanies();
+          toast(t('impDone', { n: done }) + (failed ? ' — ' + t('zipFailed', { n: failed }) : ''), done ? 'ok' : 'warn');
+          location.hash = '#/home';
+        };
+      }
+    }
+    paint();
+  }
+
+  // Meeting minutes per company (idea 3): decisions and who owns each step
+  async function minutes(companyId, shell, H) {
+    const { DB, t, esc, toast, confirmModal, fmtDate } = H;
+    const companies = await H.loadCompanies();
+    const c = companies.find((x) => x.id === companyId);
+    if (!c) { location.hash = '#/home'; return; }
+    let list = await DB.listMinutes(companyId);
+    let edit = null;
+    let editItems = [];
+    let showEditor = false;
+    const isAdmin = H.S.user && H.S.user.role === 'admin';
+    const arr = (x) => (Array.isArray(x) ? x : []);
+
+    function syncFromDom() {
+      if (!showEditor) return;
+      const gv = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+      edit = edit || {};
+      edit.title = gv('me-title');
+      edit.meeting_date = gv('me-date');
+      edit.notes = gv('me-notes');
+      document.querySelectorAll('#me-items .me-row').forEach((row, i) => {
+        if (!editItems[i]) return;
+        editItems[i].kind = row.querySelector('.me-kind').value;
+        editItems[i].text = row.querySelector('.me-text').value;
+        editItems[i].owner = row.querySelector('.me-owner').value;
+      });
+    }
+
+    function itemRows() {
+      return editItems.map((it, i) => `
+        <div class="activity-row me-row" style="gap:8px;margin-bottom:6px">
+          <select class="input me-kind" style="width:auto">
+            <option value="decision" ${it.kind === 'decision' ? 'selected' : ''}>📌 ${t('minDecision')}</option>
+            <option value="task" ${it.kind === 'task' ? 'selected' : ''}>✅ ${t('minTask')}</option>
+          </select>
+          <input class="input me-text" style="flex:1" placeholder="${t('minItemPh')}" value="${esc(it.text || '')}">
+          <input class="input me-owner" style="width:130px" placeholder="${t('minOwnerPh')}" value="${esc(it.owner || '')}">
+          <button class="icon-btn danger me-rm" data-i="${i}" title="${t('del')}">🗑</button>
+        </div>`).join('');
+    }
+
+    function paint() {
+      shell(`
+      <div class="breadcrumb"><a href="#/home">${t('navHome')}</a> \u2039 <a href="#/company/${companyId}">${esc(c.name)}</a> \u2039 <b>${t('minTitle')}</b></div>
+      <div class="company-head"><div class="folder-ico">📝</div><h1>${t('minTitle')}</h1></div>
+      <p style="color:var(--muted);margin-bottom:14px">${esc(c.name)} — ${t('minSub')}</p>
+      ${!showEditor ? `<div style="text-align:center;margin-bottom:14px"><button class="btn btn-primary" id="min-add">📝 ${t('minAdd')}</button></div>` : ''}
+      ${showEditor ? `<div class="notes-box" style="margin-bottom:14px">
+        <input class="input" id="me-title" placeholder="${t('minName')}" value="${esc(edit && edit.title || '')}" style="width:100%;margin-bottom:8px">
+        <input class="input" id="me-date" type="date" value="${edit && edit.meeting_date ? edit.meeting_date : new Date().toISOString().slice(0, 10)}" style="width:100%;margin-bottom:8px">
+        <textarea class="input" id="me-notes" rows="3" placeholder="${t('minNotes')}" style="width:100%;margin-bottom:8px;resize:vertical">${esc(edit && edit.notes || '')}</textarea>
+        <div class="section-title"><span class="st-ico">📌</span> ${t('minItems')}</div>
+        <div id="me-items">${itemRows()}</div>
+        <button class="btn btn-ghost btn-sm" id="me-additem">${t('minAddItem')}</button>
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:center">
+          <button class="btn btn-primary" id="me-save">💾 ${t('save')}</button>
+          <button class="btn btn-ghost" id="me-cancel">${t('cancel')}</button>
+        </div>
+      </div>` : ''}
+      ${list.length ? list.map((m) => {
+        const items = arr(m.items);
+        const open = items.filter((i) => i.kind === 'task' && !i.done).length;
+        return `<div class="notes-box" style="margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="flex:1">${esc(m.title)}</b>
+            <span style="color:var(--muted);font-size:.85em">${esc(fmtDate(m.meeting_date))}</span>
+            <button class="icon-btn" data-edit="${m.id}" title="✏️">✏️</button>
+            ${isAdmin ? `<button class="icon-btn danger" data-del="${m.id}" title="${t('del')}">🗑</button>` : ''}
+          </div>
+          ${m.notes ? `<div style="color:var(--muted);margin-top:6px;white-space:pre-wrap">${esc(m.notes)}</div>` : ''}
+          ${open ? `<div style="margin-top:6px"><span class="badge badge-pending">⏳ ${t('minTasksOpen', { n: open })}</span></div>` : ''}
+          ${items.length ? `<div style="margin-top:8px">${items.map((it, ix) => `
+            <div class="activity-row" style="gap:8px">
+              ${it.kind === 'task' ? `<input type="checkbox" class="min-done" data-m="${m.id}" data-ix="${ix}" ${it.done ? 'checked' : ''}>` : `<span>📌</span>`}
+              <span style="flex:1;${it.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(it.text)}</span>
+              <span class="badge ${it.kind === 'task' ? 'badge-pending' : 'badge-approved'}">${t(it.kind === 'task' ? 'minTask' : 'minDecision')}</span>
+              ${it.owner ? `<span style="color:var(--muted);font-size:.85em">👤 ${esc(it.owner)}</span>` : ''}
+            </div>`).join('')}</div>` : ''}
+        </div>`;
+      }).join('') : (!showEditor ? `<div class="empty-state"><div class="t">${t('minNone')}</div></div>` : '')}`, 'sections');
+
+      const addBtn = document.getElementById('min-add');
+      if (addBtn) addBtn.onclick = () => { edit = {}; editItems = [{ kind: 'decision', text: '', owner: '' }]; showEditor = true; paint(); };
+      if (showEditor) {
+        document.getElementById('me-additem').onclick = () => { syncFromDom(); editItems.push({ kind: 'task', text: '', owner: '' }); paint(); };
+        document.querySelectorAll('.me-rm').forEach((b) => { b.onclick = () => { syncFromDom(); editItems.splice(+b.dataset.i, 1); paint(); }; });
+        document.getElementById('me-cancel').onclick = () => { showEditor = false; edit = null; paint(); };
+        document.getElementById('me-save').onclick = async () => {
+          syncFromDom();
+          const title = (edit.title || '').trim();
+          if (!title) { toast(t('fillAll'), 'warn'); return; }
+          const items = editItems.map((it) => ({ kind: it.kind === 'task' ? 'task' : 'decision', text: (it.text || '').trim(), owner: (it.owner || '').trim(), done: !!it.done })).filter((it) => it.text);
+          const row = { company_id: companyId, title, meeting_date: edit.meeting_date || new Date().toISOString().slice(0, 10), notes: (edit.notes || '').trim(), items };
+          try {
+            if (edit.id) { await DB.updateMinute(edit.id, row); toast(t('minUpdated'), 'ok'); }
+            else { await DB.addMinute(Object.assign({}, row, { created_by: H.S.user.id })); await DB.logActivity(t('minLog', { name: title }), ''); toast(t('minAdded'), 'ok'); }
+          } catch (e) { toast(e.message || 'Error', 'warn'); return; }
+          showEditor = false; edit = null;
+          list = await DB.listMinutes(companyId);
+          paint();
+        };
+      }
+      document.querySelectorAll('[data-edit]').forEach((b) => {
+        b.onclick = () => { const m = list.find((x) => x.id === b.dataset.edit); if (!m) return; edit = m; editItems = arr(m.items).map((it) => Object.assign({}, it)); showEditor = true; paint(); };
+      });
+      document.querySelectorAll('[data-del]').forEach((b) => {
+        b.onclick = async () => {
+          if (!(await confirmModal(t('minDelSure')))) return;
+          try { await DB.delMinute(b.dataset.del); toast(t('minDeleted'), 'ok'); } catch (e) { toast(e.message || 'Error', 'warn'); return; }
+          list = await DB.listMinutes(companyId);
+          paint();
+        };
+      });
+      document.querySelectorAll('.min-done').forEach((cb) => {
+        cb.onchange = async () => {
+          const m = list.find((x) => x.id === cb.dataset.m);
+          if (!m) return;
+          const items = arr(m.items).map((it) => Object.assign({}, it));
+          items[+cb.dataset.ix].done = cb.checked;
+          m.items = items;
+          try { await DB.updateMinute(m.id, { items }); } catch (e) { toast(e.message || 'Error', 'warn'); }
+          paint();
+        };
+      });
+    }
+    paint();
+  }
+
+  return { company, section, custody, meet, checklist, templates, dates, board, admin, employees, chat, dm, calendar, compare, closing, notifications, work, signupData, access, search, requests, storage, importCompanies, minutes };
+})();
