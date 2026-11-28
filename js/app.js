@@ -878,7 +878,7 @@ window.App = (function () {
     setInterval(() => { if (S.user) DB.pingSeen().catch(() => {}); }, 60000);
     window.__refreshBell = refreshBell;
     S.user = await DB.getSession();
-    if (!DEMO) DB.onAuthChange((u, evt) => { const prev = S.user && S.user.id; S.user = u; if (u && prev === u.id) return; route(); });
+    if (!DEMO) DB.onAuthChange((u, evt) => { if (evt === 'PASSWORD_RECOVERY') { renderRecoverySet(); return; } const prev = S.user && S.user.id; S.user = u; if (u && prev === u.id) return; route(); });
     await route();
     refreshBell();
   }
