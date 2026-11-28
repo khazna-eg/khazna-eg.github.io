@@ -402,6 +402,7 @@ window.Engines = (function () {
     const out = [];
     const night = {};
     const bursts = {};
+    const dls = {};
     for (const a of acts) {
       const who = a.actor_name || a.actor || '?';
       const ts = new Date(a.created_at);
@@ -414,6 +415,12 @@ window.Engines = (function () {
       const bk = who + '|' + Math.floor(ts.getTime() / 600000);
       bursts[bk] = (bursts[bk] || 0) + 1;
       if (bursts[bk] === 12) out.push({ txt: who, sub: ts.toLocaleString('ar-EG') });
+      const act = a.action || '';
+      if (act.indexOf('حمّل ملف') === 0 || act.indexOf('Downloaded file') === 0) {
+        const dk = who + '|' + Math.floor(ts.getTime() / 600000);
+        dls[dk] = (dls[dk] || 0) + 1;
+        if (dls[dk] === 5) out.push({ txt: who, sub: '⬇×5/10min · ' + ts.toLocaleString('ar-EG') });
+      }
     }
     return out.slice(0, 5).map((u, i) => ({ txt: u.txt, sub: u.sub }));
   }

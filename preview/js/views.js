@@ -1634,10 +1634,11 @@ window.Views = (function () {
     const ab = document.getElementById('audit-btn');
     if (ab) ab.onclick = async () => {
       try {
-        let grants2 = [], logs2 = [], sd2 = [];
+        let grants2 = [], logs2 = [], sd2 = [], la2 = [];
         try { grants2 = await DB.listGrants(); } catch (e) { /* ignore */ }
         try { logs2 = await DB.listIdViewLogs(); } catch (e) { /* ignore */ }
         try { sd2 = await DB.listSignupData(); } catch (e) { /* ignore */ }
+        try { la2 = await DB.listLoginAttempts(); } catch (e) { /* ignore */ }
         const nmOf2 = (u) => { if (!u) return '-'; const sd = sd2.find((r) => r.user_id === u.id); return u.full_name || (sd && sd.full_name) || (sd && sd.email) || u.id; };
         const act = grants2.filter((g) => !g.revoked_at && new Date(g.expires_at) > new Date());
         const ownerU = users.find((u) => u.role === 'admin');
@@ -1651,6 +1652,8 @@ window.Views = (function () {
         L.push(t('assistantRole') + ': ' + (assistants.length ? assistants.map((u) => nmOf2(u) + ' [' + ((u.permissions || []).join(', ') || '-') + ']').join(' | ') : '-'));
         L.push(t('activeGrants') + ': ' + (act.length ? act.map((g) => { const gu = users.find((x) => x.id === g.grantee); return (gu ? nmOf2(gu) : g.grantee) + ' → ' + g.permission + ' ' + t('grantUntil') + ' ' + H.fmtDate(g.expires_at); }).join(' | ') : '-'));
         L.push(t('idViewsLog') + ': ' + logs2.length + (logs2.length ? ' — ' + logs2.slice(0, 10).map((l) => (l.viewer_name || '-') + ' ' + H.fmtDate(l.viewed_at)).join(' | ') : ''));
+        const la7 = la2.filter((l) => (Date.now() - new Date(l.created_at).getTime()) < 7 * 86400000);
+        L.push(t('auditFailedLogins') + ': ' + la7.length + (la7.length ? ' — ' + la7.slice(0, 10).map((l) => (l.email || '?') + ' ' + H.fmtDate(l.created_at) + ' ' + H.fmtTime(l.created_at)).join(' | ') : ''));
         const txt = L.join('\n');
         H.openModal(`<h3>📋 ${t('auditTitle')}</h3><pre style="white-space:pre-wrap;font-size:.85rem;background:#f8fafc;padding:12px;border-radius:10px;max-height:50vh;overflow:auto">${esc(txt)}</pre>
           <div class="modal-actions"><button class="btn btn-primary" id="audit-copy">${t('copyBtn')}</button>

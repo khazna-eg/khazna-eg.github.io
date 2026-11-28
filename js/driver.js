@@ -65,8 +65,16 @@ window.SupaDriver = function (cfg) {
     },
     async signIn(email, password) {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error) {
+        try { await sb.from('login_attempts').insert({ email: String(email || '').slice(0, 120) }); } catch (e2) { /* ignore */ }
+        throw error;
+      }
       return profileOf(data.user);
+    },
+    async listLoginAttempts() {
+      const { data, error } = await sb.from('login_attempts').select('*').order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data || [];
     },
     async signUp(email, password, name, gender) {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, gender: gender || '' } } });
