@@ -770,6 +770,36 @@ window.App = (function () {
     };
   }
 
+  function renderRecoverySet() {
+    document.getElementById('app').innerHTML = `
+      <div class="pending-box">
+        <div class="big">🔑</div>
+        <h2>${t('forgotSetNew')}</h2>
+        <div class="field"><label class="lbl">${t('forgotNewPass')}</label><input id="rp-pass" class="input" type="password" dir="ltr"></div>
+        <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" id="rp-go">${t('forgotGo')}</button>
+          <button class="btn btn-ghost" id="rp-back">${t('back')}</button>
+        </div>
+        <div class="err" id="rp-err" style="text-align:center"></div>
+      </div>`;
+    const err = document.getElementById('rp-err');
+    document.getElementById('rp-back').onclick = async () => { try { await DB.signOut(); } catch (e4) { /* ignore */ } S.user = null; renderAuth('login'); };
+    const go = async () => {
+      err.textContent = '';
+      const pass = document.getElementById('rp-pass').value;
+      if (pass.length < 8 || !/[A-Za-z]/.test(pass) || !/[0-9]/.test(pass)) { err.textContent = t('errPass'); return; }
+      try {
+        const u = await window.__KHAZNA_SB.auth.updateUser({ password: pass });
+        if (u.error) throw u.error;
+        S.user = await DB.profileOf((await window.__KHAZNA_SB.auth.getUser()).data.user);
+        toast(t('forgotDone'), 'ok');
+        route();
+      } catch (e4) { err.textContent = t('forgotErr'); }
+    };
+    document.getElementById('rp-go').onclick = go;
+    document.getElementById('rp-pass').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+
   function renderMfaGate() {
     document.getElementById('app').innerHTML = `
       <div class="pending-box">

@@ -17,6 +17,7 @@ window.SupaDriver = function (cfg) {
   }
 
   return {
+    profileOf,
     async getSession() {
       const { data } = await sb.auth.getSession();
       if (!data.session) return null;
