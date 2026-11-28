@@ -1262,6 +1262,11 @@ window.Views = (function () {
     const companies = await H.loadCompanies();
     const pending = users.filter((u) => u.status === 'pending');
     const others = users.filter((u) => u.status !== 'pending');
+    const isOwner = H.S.user.role === 'admin';
+    const isProtected = (u) => !!u.protected || u.id === H.S.user.id; // the original owner (Karma) and your own account can never be demoted or removed
+    let sdRows = [];
+    if (isOwner) { try { sdRows = await DB.listSignupData(); } catch (e) { sdRows = []; } }
+    const nmOf = (u) => { if (!u) return ''; const sd = sdRows.find((r) => r.user_id === u.id); return u.full_name || (sd && sd.full_name) || (sd && sd.email) || u.id; };
     const badge = (u) => u.role === 'admin' ? `<span class="badge badge-admin">${t('adminRole')}</span>` : u.status === 'approved' ? `<span class="badge badge-approved">${t('approve')} ✓</span>` : `<span class="badge badge-rejected">${t('reject')}</span>`;
     const groqKey = await DB.getSetting('groq_key').catch(() => null);
     shell(`
@@ -1308,7 +1313,12 @@ window.Views = (function () {
       <div class="file-list">${others.map((u) => `
         <div class="user-row">
           <div class="info"><div class="nm">${esc(u.full_name || '-')} ${badge(u)}</div><div class="em">${esc(u.email)}</div></div>
-          ${u.role !== 'admin' ? `<div class="actions"><button class="btn btn-sm btn-ghost" data-access="${u.id}">${t('access')}</button></div>` : ''}
+          <div class="actions">
+            ${u.role !== 'admin' ? `<button class="btn btn-sm btn-ghost" data-access="${u.id}">${t('access')}</button>` : ''}
+            ${isOwner && u.status === 'approved' && !isProtected(u) ? (u.role === 'admin'
+              ? `<button class="btn btn-sm btn-ghost" data-rmowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('removeCoOwner')}</button>`
+              : `<button class="btn btn-sm btn-ghost" data-mkowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('makeCoOwner')}</button>`) : ''}
+          </div>
         </div>`).join('')}</div>`, 'admin');
     document.querySelectorAll('[data-aa]').forEach((b) => b.onclick = async () => {
       try {
@@ -1323,6 +1333,34 @@ window.Views = (function () {
         await DB.decideApproval(b.dataset.ar, 'rejected', '');
         toast('✓', 'ok'); admin(shell, H);
       } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+    document.querySelectorAll('[data-mkowner]').forEach((b) => b.onclick = () => {
+      H.openModal(`<h3>👑 ${t('coOwnerTitle')}</h3>
+        <p style="line-height:1.9">${t('coOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+        <div class="modal-actions"><button class="btn btn-primary" id="co-go">${t('coOwnerGo')}</button>
+        <button class="btn btn-ghost" id="co-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('co-cancel').onclick = H.closeModal;
+      document.getElementById('co-go').onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.mkowner, 'admin', []);
+          await DB.logActivity(t('coOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+          H.closeModal(); toast(t('coOwnerDone', { name: b.dataset.nm || '' }), 'ok'); admin(shell, H);
+        } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+      };
+    });
+    document.querySelectorAll('[data-rmowner]').forEach((b) => b.onclick = () => {
+      H.openModal(`<h3>👑 ${t('removeCoOwner')}</h3>
+        <p style="line-height:1.9">${t('removeCoOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+        <div class="modal-actions"><button class="btn btn-danger" id="rco-go">${t('removeCoOwner')}</button>
+        <button class="btn btn-ghost" id="rco-cancel">${t('cancel')}</button></div>`);
+      document.getElementById('rco-cancel').onclick = H.closeModal;
+      document.getElementById('rco-go').onclick = async () => {
+        try {
+          await DB.setUserRole(b.dataset.rmowner, 'user', []);
+          await DB.logActivity(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+          H.closeModal(); toast(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), 'ok'); admin(shell, H);
+        } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+      };
     });
     const ab = document.getElementById('audit-btn');
     if (ab) ab.onclick = async () => {
@@ -1401,12 +1439,13 @@ window.Views = (function () {
   async function employees(shell, H) {
     const { DB, t, esc, toast } = H;
     const isOwner = H.S.user.role === 'admin';
+    const isProtected = (u) => !!u.protected || u.id === H.S.user.id; // the original owner (Karma) and your own account can never be demoted or removed from the team page
     const users = await DB.listUsers();
     let grants = [], sdRows = [];
     if (isOwner) { try { grants = await DB.listGrants(); } catch (e) { grants = []; } try { sdRows = await DB.listSignupData(); } catch (e) { sdRows = []; } }
     const nmOf = (u) => { if (!u) return ''; const sd = sdRows.find((r) => r.user_id === u.id); return u.full_name || (sd && sd.full_name) || (sd && sd.email) || u.id; };
     const activeGrants = grants.filter((g) => !g.revoked_at && new Date(g.expires_at) > new Date());
-    const owner = users.find((u) => u.role === 'admin');
+    const owners = users.filter((u) => u.role === 'admin');
     const emps = users.filter((u) => u.role !== 'admin');
     const pending = emps.filter((u) => u.status === 'pending');
     const active = emps.filter((u) => u.status !== 'pending');
@@ -1414,9 +1453,10 @@ window.Views = (function () {
       ? `<span class="badge badge-admin">🤝 ${t('assistantRole')}</span>`
       : u.status === 'approved' ? `<span class="badge badge-approved">${t('approve')} ✓</span>` : `<span class="badge badge-rejected">${t('reject')}</span>`;
     shell(`
-      ${owner ? `<div class="user-row owner-row">
-        <div class="info"><div class="nm">${esc(owner.full_name || '-')} <span class="badge badge-admin">👑 ${t('ownerRole')}</span></div><div class="em">${esc(owner.email)}</div></div>
-      </div>` : ''}
+      ${owners.map((o) => `<div class="user-row owner-row">
+        <div class="info"><div class="nm">${esc(nmOf(o) || '-')} <span class="badge badge-admin">👑 ${o.gender === 'male' ? t('ownerRoleM') : t('ownerRole')}</span></div><div class="em">${esc(o.email || '')}</div></div>
+        ${isOwner && !isProtected(o) ? `<div class="actions"><button class="btn btn-sm btn-ghost" data-rmowner="${o.id}" data-nm="${esc(nmOf(o))}">👑 ${t('removeCoOwner')}</button></div>` : ''}
+      </div>`).join('')}
       ${isOwner ? `<div class="section-title"><span class="st-ico">➕</span> ${t('addEmployee')}
         <button class="btn btn-sm btn-primary" id="emp-add">${t('addEmployee')}</button></div>` : ''}
       <div class="section-title"><span class="st-ico">⏳</span> ${t('adminPending')} (${pending.length})</div>
@@ -1433,13 +1473,17 @@ window.Views = (function () {
         <div class="user-row">
           <div class="info"><div class="nm">${esc(u.full_name || '-')} ${badge(u)}</div><div class="em">${esc(u.email)}</div></div>
           <div class="actions">
-            ${isOwner && u.status === 'approved' ? (u.role === 'assistant'
+            ${isOwner && u.status === 'approved' && !isProtected(u) ? (u.role === 'admin'
+              ? `<button class="btn btn-sm btn-ghost" data-rmowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('removeCoOwner')}</button>`
+              : u.role === 'assistant'
               ? `<button class="btn btn-sm btn-ghost" data-perms="${u.id}">${t('permsBtn')}</button>
                  <button class="btn btn-sm btn-ghost" data-tg-temp="${u.id}">⏳ ${t('tempGrant')}</button>
-                 <button class="btn btn-sm btn-ghost" data-rmassist="${u.id}">${t('removeAssistant')}</button>`
+                 <button class="btn btn-sm btn-ghost" data-rmassist="${u.id}">${t('removeAssistant')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('makeCoOwner')}</button>`
               : `<button class="btn btn-sm btn-ghost" data-perms="${u.id}">${t('permsBtn')}</button>
-                 <button class="btn btn-sm btn-ghost" data-mkassist="${u.id}">${t('makeAssistant')}</button>`) : ''}
-            ${isOwner ? `<button class="btn btn-sm btn-ghost" data-act-log="${u.id}">${t('empActivity')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkassist="${u.id}">${t('makeAssistant')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkowner="${u.id}" data-nm="${esc(nmOf(u))}">👑 ${t('makeCoOwner')}</button>`) : ''}
+            ${isOwner && !isProtected(u) ? `<button class="btn btn-sm btn-ghost" data-act-log="${u.id}">${t('empActivity')}</button>
             <button class="btn btn-sm btn-ghost" data-rmuser="${u.id}" data-nm="${esc(nmOf(u))}">🗑 ${t('removeUser')}</button>` : ''}
           </div>
         </div>
@@ -1536,6 +1580,34 @@ window.Views = (function () {
       document.querySelectorAll('[data-rg]').forEach((b) => b.onclick = async () => {
         try { await DB.revokeGrant(b.dataset.rg); toast('✓', 'ok'); employees(shell, H); }
         catch (e) { toast(e.message || String(e), 'warn'); }
+      });
+      document.querySelectorAll('[data-mkowner]').forEach((b) => b.onclick = () => {
+        H.openModal(`<h3>👑 ${t('coOwnerTitle')}</h3>
+          <p style="line-height:1.9">${t('coOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+          <div class="modal-actions"><button class="btn btn-primary" id="co-go">${t('coOwnerGo')}</button>
+          <button class="btn btn-ghost" id="co-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('co-cancel').onclick = H.closeModal;
+        document.getElementById('co-go').onclick = async () => {
+          try {
+            await DB.setUserRole(b.dataset.mkowner, 'admin', []);
+            await DB.logActivity(t('coOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+            H.closeModal(); toast(t('coOwnerDone', { name: b.dataset.nm || '' }), 'ok'); employees(shell, H);
+          } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+        };
+      });
+      document.querySelectorAll('[data-rmowner]').forEach((b) => b.onclick = () => {
+        H.openModal(`<h3>👑 ${t('removeCoOwner')}</h3>
+          <p style="line-height:1.9">${t('removeCoOwnerWarn', { name: esc(b.dataset.nm || '') })}</p>
+          <div class="modal-actions"><button class="btn btn-danger" id="rco-go">${t('removeCoOwner')}</button>
+          <button class="btn btn-ghost" id="rco-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('rco-cancel').onclick = H.closeModal;
+        document.getElementById('rco-go').onclick = async () => {
+          try {
+            await DB.setUserRole(b.dataset.rmowner, 'user', []);
+            await DB.logActivity(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), '').catch(() => {});
+            H.closeModal(); toast(t('removeCoOwnerDone', { name: b.dataset.nm || '' }), 'ok'); employees(shell, H);
+          } catch (e) { H.closeModal(); toast(e.message || String(e), 'warn'); }
+        };
       });
       document.querySelectorAll('[data-rmassist]').forEach((b) => b.onclick = async () => {
         try {

@@ -524,26 +524,97 @@ window.App = (function () {
   function renderInstall() {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const isAndroid = /android/i.test(navigator.userAgent);
-    const steps = (arr) => '<ol class="install-steps">' + arr.map(x => '<li>' + x + '</li>').join('') + '</ol>';
-    shell(`
-      <div class="section-title"><span class="st-ico">📲</span> ${t('installTitle')}</div>
-      <div class="notes-box" style="margin-bottom:14px">
+    const authed = !!S.user;
+    const GREEN = '#10a37f', INK = '#0f2f27', SOFT = '#eef4f2', MUT = '#5b6b66';
+    const PH = (inner) => `<svg viewBox="0 0 240 300" style="width:100%;max-width:170px;height:auto;display:block;margin:0 auto" role="img">
+      <rect x="55" y="10" width="130" height="280" rx="22" fill="#fff" stroke="${INK}" stroke-width="3"/>
+      <rect x="105" y="20" width="30" height="7" rx="3.5" fill="#d8e2de"/>${inner}</svg>`;
+    // iPhone illustrations
+    const ios1 = PH(`<rect x="66" y="40" width="108" height="20" rx="10" fill="${SOFT}"/>
+      <text x="120" y="54" font-size="9" text-anchor="middle" fill="${MUT}" font-family="sans-serif">khazna-eg.github.io</text>
+      <circle cx="120" cy="150" r="34" fill="${SOFT}" stroke="${GREEN}" stroke-width="2.5"/>
+      <polygon points="120,124 131,150 120,176 109,150" fill="${GREEN}"/>
+      <circle cx="120" cy="150" r="5" fill="#fff"/>`);
+    const ios2 = PH(`<rect x="66" y="240" width="108" height="34" rx="10" fill="${SOFT}"/>
+      <circle cx="120" cy="256" r="20" fill="none" stroke="${GREEN}" stroke-width="2" stroke-dasharray="4 3"/>
+      <rect x="112" y="250" width="16" height="13" rx="2.5" fill="none" stroke="${GREEN}" stroke-width="2.5"/>
+      <line x1="120" y1="259" x2="120" y2="241" stroke="${GREEN}" stroke-width="2.5"/>
+      <polygon points="120,238 114,246 126,246" fill="${GREEN}"/>`);
+    const ios3 = PH(`<rect x="66" y="96" width="108" height="178" rx="14" fill="#f7faf9" stroke="#e1e9e6"/>
+      <rect x="78" y="110" width="84" height="18" rx="6" fill="#e7eeeb"/>
+      <rect x="78" y="136" width="84" height="18" rx="6" fill="#e7eeeb"/>
+      <rect x="72" y="164" width="96" height="32" rx="8" fill="${GREEN}" opacity="0.15"/>
+      <rect x="78" y="171" width="18" height="18" rx="5" fill="#fff" stroke="${GREEN}" stroke-width="2"/>
+      <line x1="87" y1="176" x2="87" y2="184" stroke="${GREEN}" stroke-width="2"/>
+      <line x1="83" y1="180" x2="91" y2="180" stroke="${GREEN}" stroke-width="2"/>
+      <text x="162" y="184" font-size="9" text-anchor="end" fill="${INK}">إضافة إلى الشاشة الرئيسية</text>
+      <rect x="78" y="206" width="84" height="18" rx="6" fill="#e7eeeb"/>
+      <rect x="78" y="232" width="84" height="18" rx="6" fill="#e7eeeb"/>`);
+    const ios4 = PH(`<rect x="66" y="40" width="108" height="26" rx="9" fill="#f7faf9" stroke="#e1e9e6"/>
+      <circle cx="156" cy="53" r="15" fill="none" stroke="${GREEN}" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="156" y="57" font-size="10" font-weight="bold" text-anchor="middle" fill="${GREEN}">إضافة</text>
+      <rect x="96" y="130" width="48" height="48" rx="12" fill="${GREEN}"/>
+      <text x="120" y="162" font-size="24" text-anchor="middle" fill="#fff" font-weight="bold">خ</text>
+      <text x="120" y="196" font-size="10" text-anchor="middle" fill="${INK}">خزنة</text>`);
+    // Android illustrations
+    const and1 = PH(`<rect x="66" y="40" width="108" height="20" rx="10" fill="${SOFT}"/>
+      <text x="120" y="54" font-size="9" text-anchor="middle" fill="${MUT}" font-family="sans-serif">khazna-eg.github.io</text>
+      <circle cx="120" cy="150" r="32" fill="#ea4335"/>
+      <path d="M120 118 A32 32 0 0 1 147.7 134 L120 150 Z" fill="#fbbc05"/>
+      <path d="M147.7 134 A32 32 0 0 1 120 182 L120 150 Z" fill="#34a853"/>
+      <circle cx="120" cy="150" r="14" fill="#fff"/><circle cx="120" cy="150" r="11" fill="#4285f4"/>`);
+    const and2 = PH(`<circle cx="162" cy="48" r="2.6" fill="${INK}"/><circle cx="162" cy="56" r="2.6" fill="${INK}"/><circle cx="162" cy="64" r="2.6" fill="${INK}"/>
+      <circle cx="162" cy="56" r="14" fill="none" stroke="${GREEN}" stroke-width="2" stroke-dasharray="4 3"/>
+      <rect x="76" y="76" width="118" height="120" rx="12" fill="#f7faf9" stroke="#e1e9e6"/>
+      <rect x="84" y="86" width="102" height="18" rx="6" fill="#e7eeeb"/>
+      <rect x="84" y="110" width="102" height="18" rx="6" fill="#e7eeeb"/>
+      <rect x="80" y="134" width="110" height="28" rx="8" fill="${GREEN}" opacity="0.15"/>
+      <text x="182" y="152" font-size="9" text-anchor="end" fill="${INK}">إضافة إلى الشاشة الرئيسية</text>
+      <rect x="84" y="168" width="102" height="18" rx="6" fill="#e7eeeb"/>`);
+    const and3 = ios4;
+    const card = (svg, cap, n) => `<div style="min-width:150px;max-width:150px;text-align:center;background:#fff;border:1px solid #e4ece9;border-radius:16px;padding:10px 8px">
+      <div style="display:inline-block;min-width:26px;height:26px;line-height:26px;border-radius:50%;background:${GREEN};color:#fff;font-weight:700;margin-bottom:4px">${n}</div>
+      ${svg}<div style="font-size:12px;line-height:1.8;margin-top:6px">${cap}</div></div>`;
+    const gallery = (cards) => `<div style="display:flex;gap:10px;overflow-x:auto;padding:8px 2px;scrollbar-width:thin">${cards.join('')}</div>`;
+    const iosSec = `<div class="notes-box" style="margin-bottom:14px">
+        <div class="activity-row"><span class="ac-ico">🍎</span><span><b>${t('installIos')}</b></span></div>
+        ${gallery([card(ios1, t('insI1'), 1), card(ios2, t('insI2'), 2), card(ios3, t('insI3'), 3), card(ios4, t('insI4'), 4)])}
+      </div>`;
+    const andSec = `<div class="notes-box" style="margin-bottom:14px">
         <div class="activity-row"><span class="ac-ico">🤖</span><span><b>${t('installAndroid')}</b></span></div>
         <div style="padding:6px 10px">
           <button class="btn btn-gold" id="ins-android" ${S.installEvt ? '' : 'disabled'}>⬇️ ${t('installBtn')}</button>
           ${S.installEvt ? '' : `<div class="muted" style="margin-top:8px">${t('installAndroidManual')}</div>`}
         </div>
-        ${steps([t('insA1'), t('insA2'), t('insA3')])}
-      </div>
-      <div class="notes-box">
-        <div class="activity-row"><span class="ac-ico">🍎</span><span><b>${t('installIos')}</b></span></div>
-        ${steps([t('insI1'), t('insI2'), t('insI3'), t('insI4')])}
-      </div>
-      ${isIOS ? `<div class="toast" style="position:static;margin-top:12px">${t('installIosHint')}</div>` : ''}
-      ${isAndroid && !S.installEvt ? `<div class="toast" style="position:static;margin-top:12px">${t('installAndroidHint')}</div>` : ''}`, 'install');
+        ${gallery([card(and1, t('insA1'), 1), card(and2, t('insA2'), 2), card(and3, t('insA3'), 3)])}
+      </div>`;
+    const openBtn = `<a class="btn btn-gold" href="${location.origin}${location.pathname}" style="display:block;text-align:center;margin:14px 0;padding:14px;font-size:17px">📲 ${t('openSite')}</a>`;
+    const shareBox = `<div class="notes-box" style="margin-bottom:14px;text-align:center">
+        <div style="margin-bottom:8px">${t('installShareNote')}</div>
+        <button class="btn btn-ghost" id="ins-copy">🔗 ${t('copyLink')}</button>
+      </div>`;
+    const hints = `${isIOS ? `<div class="toast" style="position:static;margin-top:12px">${t('installIosHint')}</div>` : ''}
+      ${isAndroid && !S.installEvt ? `<div class="toast" style="position:static;margin-top:12px">${t('installAndroidHint')}</div>` : ''}`;
+    const body = `<div class="section-title"><span class="st-ico">📲</span> ${t('installTitle')}</div>
+      ${isAndroid ? andSec + iosSec : iosSec + andSec}${openBtn}${shareBox}${hints}`;
+    if (authed) {
+      shell(body, 'install');
+    } else {
+      document.body.innerHTML = `<div style="max-width:620px;margin:0 auto;padding:16px 14px 40px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <div style="width:44px;height:44px;border-radius:12px;background:${GREEN};color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700">خ</div>
+          <div style="font-size:22px;font-weight:800;color:${INK}">خزنة</div>
+        </div>${body}</div>`;
+    }
     const b = document.getElementById('ins-android');
     if (b) b.onclick = async () => {
       if (S.installEvt) { S.installEvt.prompt(); await S.installEvt.userChoice; S.installEvt = null; renderInstall(); }
+    };
+    const cp = document.getElementById('ins-copy');
+    if (cp) cp.onclick = async () => {
+      const link = location.origin + location.pathname + '#/install';
+      try { await navigator.clipboard.writeText(link); } catch (e) { const ta = document.createElement('textarea'); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      cp.textContent = '✓ ' + t('copied');
     };
   }
 
@@ -936,6 +1007,7 @@ window.App = (function () {
   async function route() {
     const hp = location.hash.replace(/^#\/?/, '').split('/');
     if (hp[0] === 'share' && hp[1]) return window.SharePage.view(hp[1]);
+    if (hp[0] === 'install') return renderInstall(); // public: works logged-out too, so the install link can be shared with future employees
     if (window.__khaznaRecovery && S.user) { window.__khaznaRecovery = false; renderRecoverySet(); return; }
     if (!S.user) { T.setGender(''); renderAuth('login'); return; }
     T.setGender(S.user.gender || '');
