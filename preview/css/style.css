@@ -751,3 +751,5 @@ span.radar-badge.radar-p3{background:#dbeafe;color:#1d4ed8}
 [data-theme="dark"] .cal-day{background:var(--card)}
 [data-theme="dark"] .chat-bubble.me{background:var(--primary-soft)}
 [data-theme="dark"] img{filter:none}
+[data-theme="dark"] .summary-card{background:linear-gradient(135deg,#292524,#1c1917);border-color:#a16207;color:#fef3c7}
+[data-theme="dark"] .summary-card *{color:#fde68a !important}
