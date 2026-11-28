@@ -422,3 +422,10 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - Version staleness: window.KHAZNA_V in index.html; app fetches sw.js?check= (no-store, excluded from SW interception) on boot + every 5 min + on tab focus; newer version → banner "🔄 في نسخة جديدة من خزنة — دوسي هنا للتحديث" → __khaznaReset().
 - subscribeChat hardened: removes any existing same-name channel before subscribing (rapid double navigation threw "cannot add postgres_changes callbacks after subscribe()").
 - Measured (same demo data, cloud browser): chat open 17 → 14 supabase reqs, rows 60 → 30, DOM 491 → 283; chat idle 22s 36 → 12 reqs; files open 7 → 3 reqs, row buttons 330 → 90, DOM 637 → 398.
+
+## v133 — Second free storage backend (Backblaze B2, Karma: "اه مجانا")
+- New uploads go to Backblaze B2 (free 10GB, no card on file — account structurally cannot be billed; Caps page locked at $0.00 without a card). Existing files stay on Supabase and keep working unchanged.
+- Architecture: no keys in client code. Postgres `b2_sign()` (plpgsql, verified AWS SigV4 presigning) lives in Supabase; RPCs b2_presign_put/get/delete (SECURITY DEFINER, approved-members only) issue short-lived presigned URLs. Browser PUTs/GETs/DELETEs directly to B2's S3 endpoint (us-east-005) with progress. Any failure falls back to the Supabase bucket automatically.
+- files.backend column ('supabase'|'b2') routes download/preview/delete per file. Verified live: 24MB upload via UI (progress bar), presigned GET full-byte download, delete removes both row and B2 object.
+- Bucket khazna-eg-files is private; CORS allows only khazna-eg.github.io + khazna-eg.pages.dev.
+- Non-payment safety (Backblaze policy): 30-day grace (all works) → 2 weeks no-uploads (can still download) → only then deletion risk. ~6 weeks to export before any loss.
