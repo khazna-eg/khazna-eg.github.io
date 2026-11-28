@@ -92,7 +92,7 @@ window.I18N = (function () {
       searchPh_m: 'دور على شركة أو ملف...', searchPh: 'دوري على شركة أو ملف...', noResults: 'مفيش نتائج',
       askPh: 'اسأليني عن أي ملف...', send: 'ابعت', listening: 'بسمعك...',
       trash: 'السلة', restore: 'استرجاع', deleteForever: 'مسح نهائي', preview: 'معاينة', download: 'تحميل', dataBtn: 'البيانات المستخرجة', important: 'مهم',
-      archive: 'الأرشيف', archiveBtn: 'نقل للأرشيف', unarchive: 'إخراج من الأرشيف', exportPdf: 'تصدير PDF'}, {
+      archive: 'الأرشيف', archiveBtn: 'نقل للأرشيف', unarchive: 'إخراج من الأرشيف', exportPdf: 'تصدير PDF',
       qrBtn: 'كود QR', qrTitle: 'كود QR للمستند', qrNote: 'امسحي الكود من أي موبايل — هيطلب تسجيل الدخول ويتحقق من صلاحيتك قبل فتح الملف', qrNote_m: 'امسح الكود من أي موبايل — هيطلب تسجيل الدخول ويتحقق من صلاحيتك قبل فتح الملف', docNotFound: 'الملف ده مش متاح أو مفيش صلاحية ليكي عليه', docNotFound_m: 'الملف ده مش متاح أو مفيش صلاحية ليك عليه',
       extractedTitle: 'البيانات اللي المساعد لقاها', exTax: 'أرقام ضريبية', exDates: 'تواريخ', exInv: 'أرقام فواتير', exCompany: 'أسماء شركات', exNone: 'مفيش بيانات واضحة في الملف ده',
       boardTitle: 'لوحة التحكم', urgentFiles: 'ملفات مهمة', upcoming: 'أقرب المواعيد', healthScore: 'مؤشر تنظيم الملفات',
