@@ -32,6 +32,7 @@ window.Views = (function () {
         <h1>${esc(c.name)}</h1>
         <div class="actions">
           <button class="icon-btn" id="c-excel" title="${t('exportExcel')}">⬇</button>
+          <button class="icon-btn" id="c-pdf" title="${t('exportPdf')}">🖨</button>
           <button class="icon-btn" id="c-report" title="${t('report')}">📊</button>
           <button class="icon-btn" id="c-check" title="${t('checklistTitle')}">✅</button>
           <button class="icon-btn" id="c-missing" title="${t('missingTitle')}">🔎</button>
@@ -227,6 +228,18 @@ window.Views = (function () {
       URL.revokeObjectURL(a.href);
       toast('⬇ ✓', 'ok');
     };
+    document.getElementById('c-pdf').onclick = () => {
+      const escH = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const bodyRows = files.filter((x) => !x.deleted_at).map((f) => {
+        const ex = (f.meta && f.meta.extracted) || {};
+        return `<tr><td>${escH(f.file_name)}</td><td>${escH(t(f.section))}</td><td>${escH(f.year || '')}</td><td>${Math.round((f.size_bytes || 0) / 1024)}</td><td>${escH((ex.dates || []).join(' | '))}</td><td>${escH((ex.taxNos || []).join(' | '))}</td><td>${escH((ex.invoiceNos || []).join(' | '))}</td></tr>`;
+      }).join('');
+      const w = window.open('', '_blank');
+      if (!w) { toast('✗', 'err'); return; }
+      w.document.write(`<!doctype html><html dir="${document.documentElement.dir || 'rtl'}"><head><meta charset="utf-8"><title>${escH(c.name)}</title><style>body{font-family:sans-serif;padding:24px}h1{font-size:1.3rem}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #999;padding:6px 8px;text-align:start}th{background:#eee}</style></head><body><h1>${escH(c.name)} — ${escH((window.APP_CONFIG && window.APP_CONFIG.BRAND) || 'Khazna')}</h1><table><thead><tr><th>${escH(t('colName'))}</th><th>${escH(t('colSection'))}</th><th>${escH(t('colYear'))}</th><th>${escH(t('colSizeKB'))}</th><th>${escH(t('exDates'))}</th><th>${escH(t('exTax'))}</th><th>${escH(t('exInv'))}</th></tr></thead><tbody>${bodyRows}</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>`);
+      w.document.close();
+      try { DB.logActivity(t('exportPdf'), c.name); } catch (e) { /* ignore */ }
+    };
     document.getElementById('c-report').onclick = async () => {
       const secRow = (sec) => {
         const meta = E.SECTIONS[sec];
@@ -352,6 +365,7 @@ window.Views = (function () {
     const meta = E.SECTIONS[sec];
     const allFiles = await DB.listFiles({ companyId, section: sec });
     const trash = await DB.listFiles({ companyId, section: sec, trash: true });
+    const arch = await DB.listFiles({ companyId, section: sec, archive: true });
     // version control: show only the newest version of each document chain
     const latestByRoot = {};
     for (const f of allFiles) {
@@ -390,7 +404,7 @@ window.Views = (function () {
       for (let i = 0; i < 8; i++) spans += `<div class="wm-line">${esc(txt)} &nbsp;·&nbsp; ${esc(txt)} &nbsp;·&nbsp; ${esc(txt)}</div>`;
       return `<div class="wm-layer">${spans}</div>`;
     };
-    const fileRow = (f, inTrash) => {
+    const fileRow = (f, inTrash, inArch) => {
       const ic = fileIcon(f.mime_type, f.file_name);
       const imp = E.importanceOf(f);
       const sens = E.sensitivityOf(f);
@@ -405,7 +419,9 @@ window.Views = (function () {
         <div class="file-actions">
           ${inTrash ? `
             <button class="icon-btn" data-act="restore" data-id="${f.id}" title="${t('restore')}">♻️</button>
-            <button class="icon-btn danger" data-act="del" data-id="${f.id}" title="${t('deleteForever')}">🗑</button>` : `
+            <button class="icon-btn danger" data-act="del" data-id="${f.id}" title="${t('deleteForever')}">🗑</button>` : inArch ? `
+            <button class="icon-btn" data-act="preview" data-id="${f.id}" title="${t('preview')}">👁</button>
+            <button class="icon-btn" data-act="unarchive" data-id="${f.id}" title="${t('unarchive')}">📤</button>` : `
             <button class="icon-btn" data-act="preview" data-id="${f.id}" title="${t('preview')}">👁</button>
             ${f.version > 1 ? `<button class="icon-btn" data-act="versions" data-id="${f.id}" title="${t('versions')}">🕓</button>` : ''}
             ${((f.view_only || (H.S.user.permissions || []).indexOf('no_download') !== -1) && H.S.user.role !== 'admin') ? '' : `<button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>`}
@@ -417,6 +433,7 @@ window.Views = (function () {
             ${folderHint(f) ? `<button class="icon-btn" data-act="movesec" data-id="${f.id}" title="${t('moveSection')}">↪</button>` : ''}
             <button class="icon-btn" data-act="qr" data-id="${f.id}" title="${t('qrBtn')}">🔳</button>
             <button class="icon-btn" data-act="rename" data-id="${f.id}" title="${t('rename')}">✏️</button>
+            <button class="icon-btn" data-act="archive" data-id="${f.id}" title="${t('archiveBtn')}">🗄</button>
             <button class="icon-btn danger" data-act="trash" data-id="${f.id}" title="${t('trash')}">🗑</button>`}
         </div>
       </div>`;
@@ -434,7 +451,9 @@ window.Views = (function () {
         <div class="section-title"><span class="st-ico">📅</span> ${y === '0' ? t('noYear') : t('yearGroup', { y })}</div>
         <div class="file-list">${groups[y].map((f) => fileRow(f, false)).join('')}</div>`).join('')}
       ${trash.length ? `<details class="trash-zone"><summary>${t('trash')} (${trash.length})</summary>
-        <div class="file-list">${trash.map((f) => fileRow(f, true)).join('')}</div></details>` : ''}`, 'home');
+        <div class="file-list">${trash.map((f) => fileRow(f, true)).join('')}</div></details>` : ''}
+      ${arch.length ? `<details class="trash-zone"><summary>${t('archive')} (${arch.length})</summary>
+        <div class="file-list">${arch.map((f) => fileRow(f, false, true)).join('')}</div></details>` : ''}`, 'home');
     bindGo();
     if (window.__KHAZNA_PREVIEW) {
       const applyFV = (mode) => {
@@ -454,7 +473,7 @@ window.Views = (function () {
     }
 
     const byId = {};
-    [...files, ...trash].forEach((f) => { byId[f.id] = f; });
+    [...files, ...trash, ...arch].forEach((f) => { byId[f.id] = f; });
     document.querySelectorAll('[data-act]').forEach((btn) => {
       btn.onclick = async () => {
         const f = byId[btn.dataset.id];
@@ -588,6 +607,16 @@ window.Views = (function () {
             await DB.trashFile(f.id);
             await DB.logActivity(t('trash'), f.file_name);
             toast('🗑', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'archive') {
+            await DB.archiveFile(f.id);
+            await DB.logActivity(t('archiveBtn'), f.file_name);
+            toast('🗄 ✓', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'unarchive') {
+            await DB.unarchiveFile(f.id);
+            await DB.logActivity(t('unarchive'), f.file_name);
+            toast('📤 ✓', 'ok');
             section(companyId, sec, shell, H);
           } else if (act === 'restore') {
             await DB.restoreFile(f.id);

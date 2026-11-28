@@ -155,9 +155,19 @@ window.SupaDriver = function (cfg) {
       if (opts && opts.section) q = q.eq('section', opts.section);
       if (opts && opts.trash) q = q.not('deleted_at', 'is', null);
       else q = q.is('deleted_at', null);
+      if (opts && opts.archive) q = q.not('archived_at', 'is', null);
+      else q = q.is('archived_at', null);
       const { data, error } = await q;
       if (error) throw error;
       return data;
+    },
+    async archiveFile(id) {
+      const { error } = await sb.from('files').update({ archived_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+    },
+    async unarchiveFile(id) {
+      const { error } = await sb.from('files').update({ archived_at: null }).eq('id', id);
+      if (error) throw error;
     },
     async uploadFile(file, rec) {
       // version control: same company+section+file_name continues the version chain
@@ -168,7 +178,10 @@ window.SupaDriver = function (cfg) {
           .order('version', { ascending: false }).limit(1);
         if (prev && prev.length) { rootId = prev[0].root_id || prev[0].id; version = (prev[0].version || 1) + 1; }
       } catch (e) { /* older schema without version columns */ }
-      const safeName = rec.fileName.replace(/[\/\\]/g, '-');
+      // storage keys must be ASCII-safe; the original (Arabic) name stays in file_name for display
+      const extM = rec.fileName.match(/\.[A-Za-z0-9]{1,8}$/);
+      const safeBase = rec.fileName.replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'file';
+      const safeName = (safeBase + (extM ? extM[0].toLowerCase() : '')).slice(0, 80);
       const path = `${rec.companyId}/${rec.section}/${Date.now()}_${safeName}`;
       const { error: upErr } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream' });
       if (upErr) throw upErr;
