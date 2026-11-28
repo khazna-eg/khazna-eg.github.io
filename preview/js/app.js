@@ -75,6 +75,7 @@ window.App = (function () {
   // ---------- data ----------
   async function loadCompanies() {
     S.companies = await DB.listCompanies();
+    if (window.__syncOfflineBanner) window.__syncOfflineBanner();
     return S.companies;
   }
 
@@ -980,9 +981,10 @@ window.App = (function () {
     ob.id = 'offline-banner';
     ob.style.cssText = 'display:none;position:fixed;bottom:8px;left:8px;right:8px;z-index:9999;background:#92400e;color:#fff;padding:10px 14px;border-radius:12px;font-size:.85rem;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)';
     document.body.appendChild(ob);
-    const sync = () => { ob.textContent = t('offlineBanner'); ob.style.display = navigator.onLine ? 'none' : 'block'; };
+    const sync = () => { ob.textContent = t('offlineBanner'); ob.style.display = (!navigator.onLine || window.__KHAZNA_OFFLINE_FALLBACK) ? 'block' : 'none'; };
     window.addEventListener('online', sync);
     window.addEventListener('offline', sync);
+    window.__syncOfflineBanner = sync;
     sync();
   }
 
@@ -992,7 +994,7 @@ window.App = (function () {
       try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* ignore */ }
     }
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; });
-    window.addEventListener('hashchange', async () => { await route(); refreshBell(); });
+    window.addEventListener('hashchange', async () => { await route(); if (window.__syncOfflineBanner) window.__syncOfflineBanner(); refreshBell(); });
     // notification bell badge: refresh on render + every 30s
     const refreshBell = async () => {
       try {

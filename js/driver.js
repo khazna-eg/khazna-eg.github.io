@@ -149,7 +149,7 @@ window.SupaDriver = function (cfg) {
         snap.write('companies', data);
         return data;
       } catch (e) {
-        if (isNetErr(e)) { const c = snap.read('companies'); if (c) return c; }
+        if (isNetErr(e)) { const c = snap.read('companies'); if (c) { window.__KHAZNA_OFFLINE_FALLBACK = true; return c; } }
         throw e;
       }
     },
@@ -183,7 +183,7 @@ window.SupaDriver = function (cfg) {
         snap.write(snapName, data);
         return data;
       } catch (e) {
-        if (isNetErr(e)) { const c = snap.read(snapName); if (c) return c; }
+        if (isNetErr(e)) { const c = snap.read(snapName); if (c) { window.__KHAZNA_OFFLINE_FALLBACK = true; return c; } }
         throw e;
       }
     },
