@@ -1407,7 +1407,7 @@ window.Views = (function () {
     if (isOwner) { try { grants = await DB.listGrants(); } catch (e) { grants = []; } try { sdRows = await DB.listSignupData(); } catch (e) { sdRows = []; } }
     const nmOf = (u) => { if (!u) return ''; const sd = sdRows.find((r) => r.user_id === u.id); return u.full_name || (sd && sd.full_name) || (sd && sd.email) || u.id; };
     const activeGrants = grants.filter((g) => !g.revoked_at && new Date(g.expires_at) > new Date());
-    const owner = users.find((u) => u.role === 'admin');
+    const owners = users.filter((u) => u.role === 'admin');
     const emps = users.filter((u) => u.role !== 'admin');
     const pending = emps.filter((u) => u.status === 'pending');
     const active = emps.filter((u) => u.status !== 'pending');
@@ -1415,9 +1415,10 @@ window.Views = (function () {
       ? `<span class="badge badge-admin">🤝 ${t('assistantRole')}</span>`
       : u.status === 'approved' ? `<span class="badge badge-approved">${t('approve')} ✓</span>` : `<span class="badge badge-rejected">${t('reject')}</span>`;
     shell(`
-      ${owner ? `<div class="user-row owner-row">
-        <div class="info"><div class="nm">${esc(owner.full_name || '-')} <span class="badge badge-admin">👑 ${t('ownerRole')}</span></div><div class="em">${esc(owner.email)}</div></div>
-      </div>` : ''}
+      ${owners.map((o) => `<div class="user-row owner-row">
+        <div class="info"><div class="nm">${esc(nmOf(o) || '-')} <span class="badge badge-admin">👑 ${o.gender === 'male' ? t('ownerRoleM') : t('ownerRole')}</span></div><div class="em">${esc(o.email || '')}</div></div>
+        ${isOwner && !isProtected(o) ? `<div class="actions"><button class="btn btn-sm btn-ghost" data-rmowner="${o.id}" data-nm="${esc(nmOf(o))}">👑 ${t('removeCoOwner')}</button></div>` : ''}
+      </div>`).join('')}
       ${isOwner ? `<div class="section-title"><span class="st-ico">➕</span> ${t('addEmployee')}
         <button class="btn btn-sm btn-primary" id="emp-add">${t('addEmployee')}</button></div>` : ''}
       <div class="section-title"><span class="st-ico">⏳</span> ${t('adminPending')} (${pending.length})</div>
