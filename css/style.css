@@ -765,3 +765,13 @@ span.radar-badge.radar-p3{background:#dbeafe;color:#1d4ed8}
 @keyframes sk-sh{to{transform:translateX(100%)}}
 .sk-t{height:26px;width:45%}
 .sk-r{height:58px}
+
+.explain-box{padding:12px 14px;margin-bottom:14px}
+.explain-box summary{cursor:pointer;font-weight:700;font-size:.93rem;list-style:none;display:flex;align-items:center;gap:6px}
+.explain-box summary::-webkit-details-marker{display:none}
+.explain-box summary::after{content:'\25BE';margin-inline-start:auto;color:var(--muted);transition:transform .2s}
+.explain-box[open] summary::after{transform:rotate(180deg)}
+.explain-body{margin-top:8px;font-size:.87rem}
+.explain-body p{margin:4px 0}
+.explain-body ol{margin:4px 0;padding-inline-start:22px}
+.explain-body li{margin:2px 0}

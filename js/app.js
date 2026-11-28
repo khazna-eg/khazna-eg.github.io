@@ -267,9 +267,31 @@ window.App = (function () {
     };
   }
 
+  let CUR_ROUTE = 'home';
+  function explainHTML() {
+    const r = CUR_ROUTE;
+    if (!r || r === 'logout' || r === 'doc' || r === 'dm' || r === 'meet' || r === 'room' || r === 'import' || r === 'search' || r === 'section') return '';
+    const w = t('ex_' + r + '_w'), y = t('ex_' + r + '_y'), h = t('ex_' + r + '_h');
+    if (w === 'ex_' + r + '_w') return '';
+    let open = true;
+    try { open = (JSON.parse(localStorage.getItem('khazna-explain-seen') || '[]')).indexOf(r) === -1; } catch (e) { /* ignore */ }
+    const steps = h !== 'ex_' + r + '_h' ? h.split(' || ').filter(Boolean) : [];
+    return `<details class="notes-box explain-box" id="explain-box"${open ? ' open' : ''}><summary>💡 ${t('exTitle')}</summary><div class="explain-body"><p><b>${t('exWhat')}</b> ${w}</p><p><b>${t('exWhy')}</b> ${y}</p>${steps.length ? `<p style="margin-bottom:2px"><b>${t('exHow')}</b></p><ol>${steps.map((st) => `<li>${st}</li>`).join('')}</ol>` : ''}</div></details>`;
+  }
+  function bindExplain() {
+    const d = document.getElementById('explain-box');
+    if (!d) return;
+    d.addEventListener('toggle', () => {
+      try {
+        const seen = JSON.parse(localStorage.getItem('khazna-explain-seen') || '[]');
+        if (seen.indexOf(CUR_ROUTE) === -1) { seen.push(CUR_ROUTE); localStorage.setItem('khazna-explain-seen', JSON.stringify(seen)); }
+      } catch (e) { /* ignore */ }
+    }, { once: true });
+  }
   function shell(content, active, opts) {
     document.body.classList.toggle('ro', !!(S.user && S.user.role === 'auditor'));
     if (S.user && S.user.role === 'auditor' && !(opts && opts.full)) content = `<div style="background:var(--gold-soft);color:var(--gold-deep);font-size:.8rem;font-weight:700;padding:8px 12px;border-radius:10px;margin-bottom:10px">🔍 ${t('auditorRo')}</div>` + content;
+    if (!(opts && opts.full)) content = explainHTML() + content;
     if (PREVIEW && !(opts && opts.full)) return shellLX(content, active);
     if (opts && opts.full) {
       document.getElementById('app').innerHTML = `<div class="view view-full" id="view">${content}</div>`;
@@ -292,7 +314,7 @@ window.App = (function () {
       </div></div>
       <div class="container view" id="view">${content}</div>
       <footer class="site-footer" dir="rtl">تم تطوير هذا الموقع على يد مهندسات مصريات من فريق (ك)، بهدف مساعدة موظفي الشركات على تخزين المعلومات والملفات وتنظيمها وإدارتها بسهولة وكفاءة.<br>ونتمنى أن ينال الموقع إعجابكم وأن يحقق الفائدة المرجوة منه.</footer>`;
-    document.getElementById('lang-sw').onclick = () => { T.setLang(T.lang === 'ar' ? 'en' : 'ar'); route(); };
+    bindExplain(); document.getElementById('lang-sw').onclick = () => { T.setLang(T.lang === 'ar' ? 'en' : 'ar'); route(); };
     bindThemeBtn();
     const tb = document.getElementById('tb-back');
     if (tb) tb.onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/sections'; };
@@ -330,7 +352,7 @@ window.App = (function () {
         </div>
         <nav class="lx-tabbar">${tabs.map(([k, i, l, h]) => `<a class="lx-tab ${k === active ? 'active' : ''}" href="${h}"><span class="lx-ti">${i}</span><span>${l}</span></a>`).join('')}</nav>
       </div>`;
-    document.getElementById('lang-sw').onclick = () => { T.setLang(T.lang === 'ar' ? 'en' : 'ar'); route(); };
+    bindExplain(); document.getElementById('lang-sw').onclick = () => { T.setLang(T.lang === 'ar' ? 'en' : 'ar'); route(); };
     bindThemeBtn();
     const tourLink = document.querySelector('a[href="#tour-video"]');
     if (tourLink) tourLink.onclick = (e) => { e.preventDefault(); openTour(); };
@@ -1084,6 +1106,7 @@ window.App = (function () {
     const h = location.hash.replace(/^#\/?/, '') || 'home';
     const parts = h.split('/');
     const r = parts[0] || 'home';
+    CUR_ROUTE = r;
     const skTimer = setTimeout(() => { try { shell('<div class="sk-wrap"><div class="sk sk-t"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>', ''); } catch (e) { /* ignore */ } }, 140);
     try {
       if (r === 'doc' && parts[1]) {
