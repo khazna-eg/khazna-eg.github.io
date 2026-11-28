@@ -415,3 +415,10 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - supabase-js self-hosted (js/vendor/supabase.min.js, same integrity hash) — one less cross-origin connection; fonts trimmed 8 weights → 5.
 - Uploads: files >8MB skip SHA-256/PDF extraction/OCR (was whole-file memory read + wasm OCR on the main flow — the actual phone freeze); OCR only images <5MB. Real upload progress via XHR (fetch can't report upload progress): tested 40MB — 196 progress events, page fully responsive throughout.
 - File lists paginate: 30 rows per year group + "عرض المزيد (N)" button (tested 30 → 35, button self-removes, actions rebound).
+
+## v132 — Slim chat & files (Karma: "لسه تقيل في الشات وفي الملفات") + stale-version banner
+- Chat: initial load 30 messages (was 100) + "⬆ عرض المزيد" loads older 30 on demand with day-separator merge. Poll fallback 20s (was 4s), 25-message window (was 60), skipped when tab hidden, mark-read writes only when a new message actually arrived. Reaction refresh fetches the single message (was full 60-message list). listThreads called once (was twice).
+- Files section: ONE files query (was 3: live/trash/archive split client-side). Row buttons 13 → 3 (👁 preview, ⬇ download, ⋯ overflow menu with the other 10 actions). Folder-hint guess computed once per file (was twice). Year lists still paginated 30/page.
+- Version staleness: window.KHAZNA_V in index.html; app fetches sw.js?check= (no-store, excluded from SW interception) on boot + every 5 min + on tab focus; newer version → banner "🔄 في نسخة جديدة من خزنة — دوسي هنا للتحديث" → __khaznaReset().
+- subscribeChat hardened: removes any existing same-name channel before subscribing (rapid double navigation threw "cannot add postgres_changes callbacks after subscribe()").
+- Measured (same demo data, cloud browser): chat open 17 → 14 supabase reqs, rows 60 → 30, DOM 491 → 283; chat idle 22s 36 → 12 reqs; files open 7 → 3 reqs, row buttons 330 → 90, DOM 637 → 398.
