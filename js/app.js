@@ -1090,7 +1090,7 @@ window.App = (function () {
   // ---------- router ----------
   async function route() {
     const hp = location.hash.replace(/^#\/?/, '').split('/');
-    if (hp[0] === 'share' && hp[1]) return window.SharePage.view(hp[1]);
+    if (hp[0] === 'share' && hp[1]) { await loadJsOnce('js/share.js'); return window.SharePage.view(hp[1]); }
     if (hp[0] === 'install') return renderInstall(); // public: works logged-out too, so the install link can be shared with future employees
     if (window.__khaznaRecovery && S.user) { window.__khaznaRecovery = false; renderRecoverySet(); return; }
     if (!S.user) { T.setGender(''); renderAuth('login'); return; }
@@ -1121,34 +1121,34 @@ window.App = (function () {
         return;
       }
       if (r === 'home') return await renderHome();
-      if (r === 'assistant') return window.Assistant.view(shell, t, helpers());
-      if (r === 'voice') return window.VoiceAI.view(shell, t, helpers());
-      if (r === 'upload') return window.Upload.view(shell, t, helpers());
+      if (r === 'assistant') { await loadJsOnce('js/assistant.js'); return window.Assistant.view(shell, t, helpers()); }
+      if (r === 'voice') { await loadJsOnce('js/voice.js'); return window.VoiceAI.view(shell, t, helpers()); }
+      if (r === 'upload') { await loadJsOnce('js/upload.js'); return window.Upload.view(shell, t, helpers()); }
       if (r === 'company' && parts[1]) return window.Views.company(parts[1], shell, helpers());
       if (r === 'section' && parts[1] && parts[2]) return window.Views.section(parts[1], parts[2], shell, helpers());
       if (r === 'checklist' && parts[1]) return window.Views.checklist(parts[1], shell, helpers());
       if (r === 'custody' && parts[1]) return window.Views.custody(parts[1], shell, helpers());
-      if (r === 'meet' && parts[1]) return window.Views.meet(parts[1], shell, helpers());
-      if (r === 'templates') return window.Views.templates(shell, helpers());
+      if (r === 'meet' && parts[1]) { await loadJsOnce('js/rtc.js'); return window.Views.meet(parts[1], shell, helpers()); }
+      if (r === 'templates') { await loadJsOnce('js/docgen.js'); return window.Views.templates(shell, helpers()); }
       if (r === 'import') return window.Views.importCompanies(shell, helpers());
       if (r === 'minutes' && parts[1]) return window.Views.minutes(parts[1], shell, helpers());
-      if (r === 'bankmatch' && parts[1]) return window.BankMatch.view(parts[1], shell, t, helpers());
-      if (r === 'calc') return window.Calc.view(shell, t, helpers());
-      if (r === 'pnl') return window.PnL.view(shell, t, helpers());
-      if (r === 'ereview') return window.EReview.view(shell, t, helpers());
-      if (r === 'suppliers') return window.Suppliers.view(shell, t, helpers());
-      if (r === 'contracts') return window.Contracts.view(shell, t, helpers());
-      if (r === 'intel' && parts[1]) return window.Intel.view(parts[1], shell, t, helpers());
-      if (r === 'history' && parts[1]) return window.History.view(parts[1], shell, t, helpers());
-      if (r === 'aging') return window.Aging.view(shell, t, helpers());
-      if (r === 'cashflow') return window.Cashflow.view(shell, t, helpers());
-      if (r === 'budget') return window.Budget.view(shell, t, helpers());
-      if (r === 'assets') return window.Assets.view(shell, t, helpers());
-      if (r === 'match') return window.Match.view(shell, t, helpers());
-      if (r === 'closecheck') return window.CloseCheck.view(shell, t, helpers());
-      if (r === 'cheques') return window.Cheques.view(shell, t, helpers());
-      if (r === 'pettycash') return window.PettyCash.view(shell, t, helpers());
-      if (r === 'parties') return window.Parties.view(shell, t, helpers());
+      if (r === 'bankmatch' && parts[1]) { await loadJsOnce('js/bankmatch.js'); return window.BankMatch.view(parts[1], shell, t, helpers()); }
+      if (r === 'calc') { await loadJsOnce('js/calc.js'); return window.Calc.view(shell, t, helpers()); }
+      if (r === 'pnl') { await loadJsOnce('js/pnl.js'); return window.PnL.view(shell, t, helpers()); }
+      if (r === 'ereview') { await loadJsOnce('js/ereview.js'); return window.EReview.view(shell, t, helpers()); }
+      if (r === 'suppliers') { await loadJsOnce('js/suppliers.js'); return window.Suppliers.view(shell, t, helpers()); }
+      if (r === 'contracts') { await loadJsOnce('js/contracts.js'); return window.Contracts.view(shell, t, helpers()); }
+      if (r === 'intel' && parts[1]) { await loadJsOnce('js/intel.js'); return window.Intel.view(parts[1], shell, t, helpers()); }
+      if (r === 'history' && parts[1]) { await loadJsOnce('js/history.js'); return window.History.view(parts[1], shell, t, helpers()); }
+      if (r === 'aging') { await loadJsOnce('js/aging.js'); return window.Aging.view(shell, t, helpers()); }
+      if (r === 'cashflow') { await loadJsOnce('js/cashflow.js'); return window.Cashflow.view(shell, t, helpers()); }
+      if (r === 'budget') { await loadJsOnce('js/budget.js'); return window.Budget.view(shell, t, helpers()); }
+      if (r === 'assets') { await loadJsOnce('js/assets.js'); return window.Assets.view(shell, t, helpers()); }
+      if (r === 'match') { await loadJsOnce('js/match.js'); return window.Match.view(shell, t, helpers()); }
+      if (r === 'closecheck') { await loadJsOnce('js/closecheck.js'); return window.CloseCheck.view(shell, t, helpers()); }
+      if (r === 'cheques') { await loadJsOnce('js/cheques.js'); return window.Cheques.view(shell, t, helpers()); }
+      if (r === 'pettycash') { await loadJsOnce('js/pettycash.js'); return window.PettyCash.view(shell, t, helpers()); }
+      if (r === 'parties') { await loadJsOnce('js/parties.js'); return window.Parties.view(shell, t, helpers()); }
       if (r === 'dates') return window.Views.dates(shell, helpers());
       if (r === 'calendar') return window.Views.calendar(shell, helpers());
       if (r === 'compare') return window.Views.compare(shell, helpers());
@@ -1168,8 +1168,8 @@ window.App = (function () {
       if (r === 'storage') return window.Views.storage(shell, helpers());
       if (r === 'install') return renderInstall();
       if (r === 'invite') return renderInvite();
-      if (r === 'etax') return window.Etax.view(shell, t, helpers());
-      if (r === 'txcheck') return window.TxCheck.view(shell, t, helpers());
+      if (r === 'etax') { await loadJsOnce('js/etax.js'); return window.Etax.view(shell, t, helpers()); }
+      if (r === 'txcheck') { await loadJsOnce('js/txcheck.js'); return window.TxCheck.view(shell, t, helpers()); }
       if (r === 'chat') return window.Views.dm(shell, helpers());
       if (r === 'room') return window.Views.chat(shell, helpers(), parts[1] && parts[1] !== 'group' ? parts[1] : null);
       if (r === 'dm' && parts[1]) { location.hash = '#/room/' + parts[1]; return; }
@@ -1187,6 +1187,18 @@ window.App = (function () {
     }
   }
   function helpers() {
+  const __jsLoaded = {};
+  function loadJsOnce(name) {
+    if (__jsLoaded[name]) return __jsLoaded[name];
+    __jsLoaded[name] = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = name + '?v=' + (window.KHAZNA_V || '');
+      sc.onload = res;
+      sc.onerror = () => { delete __jsLoaded[name]; rej(new Error('load ' + name)); };
+      document.head.appendChild(sc);
+    });
+    return __jsLoaded[name];
+  }
     return { S, DB, E, t, T, esc, fmtSize, fmtDate, fmtTime, toast, openModal, closeModal, confirmModal, promptModal, fileIcon, bindGo, loadCompanies, loadJsZip };
   }
 
