@@ -1,28 +1,7 @@
-const CACHE = 'khazna-v130';
-const SHELL = [
-  './',
-  './index.html',
-  './css/style.css', './css/layout.css', './css/chat-telegram.css',
-  './js/config.js',
-  './js/i18n.js',
-  './js/driver.js',
-  './js/engines.js',
-  './js/groq.js',
-  './js/stickers.js',
-  './js/tones.js',
-  './js/docgen.js',
-  './js/assistant.js',
-  './js/upload.js',
-  './js/etax.js', './js/txcheck.js', './js/views.js',
-  './js/app.js',
-  './manifest.json',
-  './assets/logo.svg',
-  './assets/icon-192.png',
-  './assets/icon-512.png'
-];
-
+const CACHE = 'khazna-v131';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // no precache: first visit downloads each file once; the cache-first fetch handler fills the cache as files are used
+  e.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (e) => {
