@@ -385,3 +385,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - Credit line "إعداد مهندسة كارما زين" spoken at the end and shown on the last slide, both versions.
 - assets/tour.mp4 = female narration (5m50s), assets/tour-male.mp4 = male narration (5m18s). 1080x1920, 15fps static slides.
 - Tour player picks video + poster by user gender (female → tour.mp4, default male → tour-male.mp4); still lazy modal, no autoplay, side-rail 🎬 icon only.
+
+## v127 — co-owner + illustrated install page (Nov 28)
+- [x] Co-owner feature: owner promotes any approved member to full admin from الموظفين page or الموافقات users list ("👑 تعيين مالك موقع" → confirm modal spelling out full permissions); co-owner demotable via "👑 إلغاء الملكية"; owner badge genders by the member (المالكة/المالك); ALL owners listed as owner cards (fixed: second admin used to vanish from the team page)
+- [x] Owner protection: profiles.protected column, Karma's row protected=true; guard_protected_owner trigger blocks role/status/protection change or deletion of protected rows even via direct SQL; protected rows lose remove/demote buttons everywhere
+- [x] Fixed latent crash: الموافقات page threw ReferenceError whenever a join request was pending (undefined isOwner/nmOf in admin view)
+- [x] Illustrated public install page (#/install, works logged out): drawn iPhone step cards (Safari → Share → Add to Home Screen → confirm), Android section (Chrome steps + native install button), "افتح خزنة" button, copy-link box to share the page; honest wording — explains steps, never promises auto-install
