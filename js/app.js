@@ -302,6 +302,7 @@ window.App = (function () {
       ['chat', '💬', t('chatTitle'), '#/chat'],
       ['voice', '🎙️', t('voiceAITitle'), '#/voice'],
       ['dates', '🗓️', t('navDates'), '#/dates'],
+      ['tour', '🎬', t('tourTitle'), '#tour-video'],
       ['notifications', '🔔', t('notifTitle'), '#/notifications'],
       ...(S.user && S.user.role === 'admin' ? [['admin', '🛡️', t('navAdmin'), '#/admin']] : []),
       ['account', '👤', t('navAccount'), '#/account']
@@ -327,8 +328,29 @@ window.App = (function () {
       </div>`;
     document.getElementById('lang-sw').onclick = () => { T.setLang(T.lang === 'ar' ? 'en' : 'ar'); route(); };
     bindThemeBtn();
+    const tourLink = document.querySelector('a[href="#tour-video"]');
+    if (tourLink) tourLink.onclick = (e) => { e.preventDefault(); openTour(); };
     const sq = document.getElementById('lx-search');
     sq.onkeydown = (e) => { if (e.key === 'Enter' && sq.value.trim()) { sessionStorage.setItem('khazna_q', sq.value.trim()); location.hash = '#/sections'; if (location.hash === '#/sections') route(); } };
+  }
+
+  // ---------- explainer video (lazy-loaded modal, no autoplay) ----------
+  function openTour() {
+    if (document.getElementById('tour-overlay')) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'tour-overlay';
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal" style="max-width:520px;padding:14px;text-align:center">
+      <h3 style="margin:0 0 10px">🎬 ${esc(t('tourTitle'))}</h3>
+      <video id="tour-vid" controls playsinline preload="none" poster="assets/tour-poster.png" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
+      <div class="modal-actions" style="margin-top:10px"><button class="btn btn-ghost" id="tour-close">${esc(t('close') || 'قفل')}</button></div>
+    </div>`;
+    document.body.appendChild(overlay);
+    const vid = overlay.querySelector('#tour-vid');
+    const close = () => { try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) { /* ignore */ } overlay.remove(); };
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('#tour-close').onclick = close;
+    vid.src = 'assets/tour.mp4?v=121'; // lazy: only fetched when the modal opens; user must press play
   }
 
   // ---------- invite links ----------
@@ -464,6 +486,11 @@ window.App = (function () {
           ${summary.review ? `<span class="sum-it" data-go="#/approvals" style="cursor:pointer">🗂️ ${t('sumReview', { n: summary.review })}</span>` : ''}
         </div>
       </div>` : ''}
+      <div class="tour-mini" id="h-tour" style="cursor:pointer;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px;margin-bottom:12px">
+        <span style="font-size:1.4rem">🎬</span>
+        <div><div style="font-weight:700">${esc(t('tourTitle'))}</div><div style="font-size:.8rem;color:var(--muted)">${esc(t('tourSub'))}</div></div>
+        <span style="margin-inline-start:auto;font-size:1.2rem">▶️</span>
+      </div>
       <div class="stats-row">
         <div class="stat"><div class="num">${S.companies.length}</div><div class="label">${t('companies')}</div></div>
         <div class="stat"><div class="num">${files.length}</div><div class="label">${t('files')}</div></div>
@@ -479,6 +506,8 @@ window.App = (function () {
         <div class="activity-row"><span class="ac-ico">•</span><span><b>${esc(a.actor_name || '')}</b> ${esc(a.action)} — ${esc(a.detail || '')}</span><span class="ac-time">${fmtDate(a.created_at)}</span></div>`).join('') : `<div class="empty-state"><div class="t">${t('noActivity')}</div></div>`}
       </div>`, 'home');
     bindGo();
+    const hTour = document.getElementById('h-tour');
+    if (hTour) hTour.onclick = () => openTour();
     const addCompany = async () => {
       const nm = await promptModal(t('addCompany'), t('companyName'));
       if (!nm) return;
