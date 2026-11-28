@@ -78,6 +78,60 @@ window.App = (function () {
     return S.companies;
   }
 
+  // ---------- app lock (device biometrics via WebAuthn) ----------
+  const Lock = (() => {
+    const key = (uid) => 'khazna-lock-' + uid;
+    const b64 = (buf) => btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const unb64 = (s) => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+    const supported = async () => {
+      try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }
+    };
+    const isEnabled = (uid) => !!localStorage.getItem(key(uid));
+    async function enroll(uid, email, name) {
+      const uidBytes = new Uint8Array(16); crypto.getRandomValues(uidBytes);
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: (window.APP_CONFIG && window.APP_CONFIG.BRAND) || 'Khazna' },
+        user: { id: uidBytes, name: email || uid, displayName: name || email || uid },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000
+      } });
+      if (!cred) throw new Error('no credential');
+      localStorage.setItem(key(uid), b64(cred.rawId));
+    }
+    async function verify(uid) {
+      const id = localStorage.getItem(key(uid));
+      if (!id) return false;
+      const asrt = await navigator.credentials.get({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: [{ type: 'public-key', id: unb64(id) }],
+        userVerification: 'required', timeout: 60000
+      } });
+      return !!asrt;
+    }
+    const disable = (uid) => localStorage.removeItem(key(uid));
+    return { supported, isEnabled, enroll, verify, disable };
+  })();
+
+  function renderLock() {
+    document.getElementById('app').innerHTML = `
+      <div class="pending-box" style="margin-top:16vh">
+        <div class="big">🔒</div>
+        <h2>${t('lockPrompt')}</h2>
+        <p>${t('lockSub')}</p>
+        <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" id="lk-go">${t('lockUnlock')}</button>
+          <button class="btn btn-ghost" id="lk-out">${t('logout')}</button>
+        </div>
+      </div>`;
+    document.getElementById('lk-out').onclick = async () => { try { await DB.signOut(); } catch (e5) { /* ignore */ } S.user = null; renderAuth('login'); };
+    document.getElementById('lk-go').onclick = async () => {
+      try { if (await Lock.verify(S.user.id)) route(); }
+      catch (e5) { /* cancelled - stay locked */ }
+    };
+  }
+
   // ---------- auth views ----------
   if (((window.__KH_PRE_HASH || '') + '&' + location.hash).indexOf('type=recovery') !== -1) window.__khaznaRecovery = true;
 
@@ -487,6 +541,8 @@ window.App = (function () {
       <div id="backup-slot"></div>
       <div class="section-title" style="margin-top:18px"><span class="st-ico">🔐</span> ${t('mfaTitle')}</div>
       <div class="notes-box" id="mfa-box"><div class="activity-row"><span class="ac-ico">⏳</span><span>…</span></div></div>
+      <div class="section-title" style="margin-top:18px"><span class="st-ico">🔒</span> ${t('lockTitle')}</div>
+      <div class="notes-box" id="lock-box"><div class="activity-row"><span class="ac-ico">⏳</span><span>…</span></div></div>
       <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
         <button class="btn btn-gold" id="ac-install" ${S.installEvt ? '' : 'disabled'}>📲 ${t('install')}</button>
         <button class="btn btn-ghost" id="ac-out">${t('logout')}</button>
@@ -512,6 +568,26 @@ window.App = (function () {
         };
       }
     }
+    // app lock (device biometrics)
+    (async () => {
+      const box = document.getElementById('lock-box');
+      if (!box) return;
+      if (!await Lock.supported()) {
+        box.innerHTML = `<div class="activity-row"><span class="ac-ico">🚫</span><span>${t('lockUnavailable')}</span></div>`;
+        return;
+      }
+      const on = Lock.isEnabled(u.id);
+      box.innerHTML = `
+        <div class="activity-row" style="align-items:flex-start"><span class="ac-ico">ℹ️</span><span>${t('lockHonest')}</span></div>
+        <div class="activity-row"><span class="ac-ico">${on ? '✅' : '🔓'}</span><span>${t(on ? 'lockOn' : 'lockOff')}</span></div>
+        <div style="margin-top:8px"><button class="btn btn-sm ${on ? 'btn-danger' : 'btn-primary'}" id="lock-toggle">${t(on ? 'lockDisable' : 'lockEnable')}</button></div>`;
+      document.getElementById('lock-toggle').onclick = async () => {
+        if (Lock.isEnabled(u.id)) { Lock.disable(u.id); toast(t('lockDisable') + ' ✓', 'ok'); renderAccount(); return; }
+        try { await Lock.enroll(u.id, u.email, u.name); toast(t('lockOn'), 'ok'); }
+        catch (e5) { toast(t('lockUnavailable'), 'warn'); }
+        renderAccount();
+      };
+    })();
     // two-step verification (TOTP)
     (async () => {
       const box = document.getElementById('mfa-box');
@@ -912,7 +988,7 @@ window.App = (function () {
     window.__refreshBell = refreshBell;
     S.user = await DB.getSession();
     if (!DEMO) DB.onAuthChange((u, evt) => { if (evt === 'PASSWORD_RECOVERY') { renderRecoverySet(); return; } const prev = S.user && S.user.id; S.user = u; if (u && prev === u.id) return; route(); });
-    await route();
+    if (S.user && !DEMO && Lock.isEnabled(S.user.id)) renderLock(); else await route();
     refreshBell();
   }
 
