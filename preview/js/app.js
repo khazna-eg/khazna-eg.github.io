@@ -115,6 +115,7 @@ window.App = (function () {
   })();
 
   function renderLock() {
+    T.setGender((S.user && S.user.gender) || '');
     document.getElementById('app').innerHTML = `
       <div class="pending-box" style="margin-top:16vh">
         <div class="big">🔒</div>
