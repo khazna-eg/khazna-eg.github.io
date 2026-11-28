@@ -1,8 +1,8 @@
-const CACHE = 'khazna-v97-preview';
+const CACHE = 'khazna-v98-preview';
 const SHELL = [
   './',
   './index.html',
-  './css/style.css', './css/layout.css',
+  './css/style.css', './css/layout.css', './css/chat-telegram.css',
   './js/config.js',
   './js/i18n.js',
   './js/driver.js',
