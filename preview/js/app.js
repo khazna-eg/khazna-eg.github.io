@@ -342,7 +342,7 @@ window.App = (function () {
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `<div class="modal" style="max-width:520px;padding:14px;text-align:center">
       <h3 style="margin:0 0 10px">🎬 ${esc(t('tourTitle'))}</h3>
-      <video id="tour-vid" controls playsinline preload="none" poster="assets/tour-poster.png" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
+      <video id="tour-vid" controls playsinline preload="none" poster="${((S.user && S.user.gender) === 'female') ? 'assets/tour-poster.png' : 'assets/tour-poster-male.png'}" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
       <div class="modal-actions" style="margin-top:10px"><button class="btn btn-ghost" id="tour-close">${esc(t('close') || 'قفل')}</button></div>
     </div>`;
     document.body.appendChild(overlay);
@@ -350,7 +350,9 @@ window.App = (function () {
     const close = () => { try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) { /* ignore */ } overlay.remove(); };
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     overlay.querySelector('#tour-close').onclick = close;
-    vid.src = 'assets/tour.mp4?v=121'; // lazy: only fetched when the modal opens; user must press play
+    // gendered narration: female users get tour.mp4, everyone else gets the masculine cut; lazy: only fetched when the modal opens; user must press play
+    const gender = (S.user && S.user.gender) || 'male';
+    vid.src = (gender === 'female' ? 'assets/tour.mp4' : 'assets/tour-male.mp4') + '?v=124';
   }
 
   // ---------- invite links ----------
