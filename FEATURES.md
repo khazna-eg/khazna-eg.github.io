@@ -403,3 +403,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - All JS minified (terser) and CSS minified (clean-css): 560KB → 422KB raw (~25%), gzip transfer drops accordingly; parse cost on low-end phones lower.
 - Tour video posters converted PNG → JPG (133-271KB → 86-92KB each); references updated.
 - Verified: videos/audio already lazy (preload=none), no eager asset or bulk data loads at boot.
+
+## v130 — stability/self-heal (28 Nov 2026)
+- Branded loading splash from first paint (no white screen while loading).
+- Boot watchdog: recovery overlay with "ظبط وحدّث الصفحة" (clears SW + caches, reloads) if boot not done in 30s, or 4s after a script/link load error; overlay self-removes when boot completes.
+- View errors show the same reset button instead of a dead screen.
+- Tour video URLs bumped to ?v=130 (required when replacing videos under cache-first SW).
