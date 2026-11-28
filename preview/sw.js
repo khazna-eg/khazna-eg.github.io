@@ -1,4 +1,4 @@
-const CACHE = 'khazna-v131-preview';
+const CACHE = 'khazna-v132-preview';
 self.addEventListener('install', (e) => {
   // no precache: first visit downloads each file once; the cache-first fetch handler fills the cache as files are used
   e.waitUntil(self.skipWaiting());
@@ -14,6 +14,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   // Never cache API or storage traffic.
   if (url.hostname.includes('supabase')) return;
+  // Never intercept version-check pings (?check=): they must always hit the network.
+  if (url.search.includes('check=')) return;
   if (e.request.method !== 'GET') return;
   if (url.origin === location.origin) {
     // Page navigations and the HTML shell: network-first so a new deploy shows up immediately.
