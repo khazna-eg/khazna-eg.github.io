@@ -975,7 +975,19 @@ window.App = (function () {
   window.__KHAZNA_DB = DB;
 
   // ---------- boot ----------
+  function mountOfflineBanner() {
+    const ob = document.createElement('div');
+    ob.id = 'offline-banner';
+    ob.style.cssText = 'display:none;position:fixed;bottom:8px;left:8px;right:8px;z-index:9999;background:#92400e;color:#fff;padding:10px 14px;border-radius:12px;font-size:.85rem;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)';
+    document.body.appendChild(ob);
+    const sync = () => { ob.textContent = t('offlineBanner'); ob.style.display = navigator.onLine ? 'none' : 'block'; };
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    sync();
+  }
+
   async function boot() {
+    mountOfflineBanner();
     if ('serviceWorker' in navigator && !DEMO) {
       try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* ignore */ }
     }

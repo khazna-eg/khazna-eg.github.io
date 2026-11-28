@@ -5,8 +5,19 @@ window.SupaDriver = function (cfg) {
   const BUCKET = cfg.BUCKET;
   let currentProfile = null;
 
+  // offline read-through snapshot cache (per user, on-device only)
+  let snapKey = null;
+  const snap = {
+    setUser(uid) { snapKey = uid ? 'khazna-snap-' + uid : null; },
+    read(name) { try { if (!snapKey) return null; const all = JSON.parse(localStorage.getItem(snapKey) || '{}'); return all[name] || null; } catch (e) { return null; } },
+    write(name, val) { try { if (!snapKey) return; const all = JSON.parse(localStorage.getItem(snapKey) || '{}'); all[name] = val; all._at = new Date().toISOString(); localStorage.setItem(snapKey, JSON.stringify(all)); } catch (e) { /* storage full/blocked */ } }
+  };
+  const offlineSim = () => { try { return localStorage.getItem('khazna-offline-sim') === '1'; } catch (e) { return false; } };
+  const isNetErr = (e) => offlineSim() || !navigator.onLine || /failed to fetch|networkerror|fetch failed|err_internet|err_network|load failed/i.test(String((e && e.message) || e));
+
   async function profileOf(user) {
-    if (!user) { currentProfile = null; return null; }
+    if (!user) { currentProfile = null; snap.setUser(null); return null; }
+    snap.setUser(user.id);
     const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     currentProfile = data ? { id: user.id, email: user.email, name: data.full_name || '', role: data.role, status: data.status, gender: data.gender || '', permissions: data.permissions || [], avatar: data.avatar_path || '', chatPrefs: data.chat_prefs || {} } : { id: user.id, email: user.email, name: '', role: 'user', status: 'pending', gender: '', avatar: '', chatPrefs: {} };
     try {
@@ -131,9 +142,16 @@ window.SupaDriver = function (cfg) {
     },
 
     async listCompanies() {
-      const { data, error } = await sb.from('companies').select('*').order('created_at', { ascending: true });
-      if (error) throw error;
-      return data;
+      try {
+        if (offlineSim()) throw new Error('offline-sim');
+        const { data, error } = await sb.from('companies').select('*').order('created_at', { ascending: true });
+        if (error) throw error;
+        snap.write('companies', data);
+        return data;
+      } catch (e) {
+        if (isNetErr(e)) { const c = snap.read('companies'); if (c) return c; }
+        throw e;
+      }
     },
     async addCompany(name) {
       const { data, error } = await sb.from('companies').insert({ name }).select().single();
@@ -157,9 +175,17 @@ window.SupaDriver = function (cfg) {
       else q = q.is('deleted_at', null);
       if (opts && opts.archive) q = q.not('archived_at', 'is', null);
       else q = q.is('archived_at', null);
-      const { data, error } = await q;
-      if (error) throw error;
-      return data;
+      const snapName = 'files:' + (opts && opts.companyId || '') + ':' + (opts && opts.section || '') + ':' + (opts && opts.trash ? 't' : (opts && opts.archive ? 'a' : 'live'));
+      try {
+        if (offlineSim()) throw new Error('offline-sim');
+        const { data, error } = await q;
+        if (error) throw error;
+        snap.write(snapName, data);
+        return data;
+      } catch (e) {
+        if (isNetErr(e)) { const c = snap.read(snapName); if (c) return c; }
+        throw e;
+      }
     },
     async archiveFile(id) {
       const { error } = await sb.from('files').update({ archived_at: new Date().toISOString() }).eq('id', id);
