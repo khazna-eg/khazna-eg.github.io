@@ -384,7 +384,7 @@ window.Views = (function () {
     const wmLayer = () => {
       const now = new Date();
       const stamp = now.toISOString().slice(0, 16).replace('T', ' ');
-      const who = (S.user && (S.user.full_name || S.user.email)) || '';
+      const who = (H.S.user && (H.S.user.full_name || H.S.user.email)) || '';
       const txt = `${(window.APP_CONFIG.BRAND && window.APP_CONFIG.BRAND[T.lang]) || 'خزنة'} · ${who} · ${stamp}`;
       let spans = '';
       for (let i = 0; i < 8; i++) spans += `<div class="wm-line">${esc(txt)} &nbsp;·&nbsp; ${esc(txt)} &nbsp;·&nbsp; ${esc(txt)}</div>`;
@@ -408,8 +408,8 @@ window.Views = (function () {
             <button class="icon-btn danger" data-act="del" data-id="${f.id}" title="${t('deleteForever')}">🗑</button>` : `
             <button class="icon-btn" data-act="preview" data-id="${f.id}" title="${t('preview')}">👁</button>
             ${f.version > 1 ? `<button class="icon-btn" data-act="versions" data-id="${f.id}" title="${t('versions')}">🕓</button>` : ''}
-            ${(f.view_only && S.user.role !== 'admin') ? '' : `<button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>`}
-            ${S.user.role === 'admin' ? `<button class="icon-btn" data-act="viewonly" data-id="${f.id}" title="${t(f.view_only ? 'viewOnlyOff' : 'viewOnlyOn')}">${f.view_only ? '🔓' : '🔏'}</button>` : ''}
+            ${(f.view_only && H.S.user.role !== 'admin') ? '' : `<button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>`}
+            ${H.S.user.role === 'admin' ? `<button class="icon-btn" data-act="viewonly" data-id="${f.id}" title="${t(f.view_only ? 'viewOnlyOff' : 'viewOnlyOn')}">${f.view_only ? '🔓' : '🔏'}</button>` : ''}
             <button class="icon-btn" data-act="data" data-id="${f.id}" title="${t('dataBtn')}">📋</button>
             <button class="icon-btn" data-act="summarize" data-id="${f.id}" title="${t('summarizeBtn')}">🤖</button>
             <button class="icon-btn" data-act="translate" data-id="${f.id}" title="${t('translateBtn')}">🌐</button>
@@ -478,7 +478,7 @@ window.Views = (function () {
             const isPdf = (f.mime_type || '').includes('pdf') || f.file_name.toLowerCase().endsWith('.pdf');
             if (isImg) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><img class="preview-img" src="${url}">${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
             else if (isPdf) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><iframe class="preview-frame" src="${url}"></iframe>${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
-            else if (f.view_only && S.user.role !== 'admin') { toast(t('viewOnlyNoPreview'), 'warn'); }
+            else if (f.view_only && H.S.user.role !== 'admin') { toast(t('viewOnlyNoPreview'), 'warn'); }
             else window.open(url, '_blank');
           } else if (act === 'versions') {
             const rootId = f.root_id || f.id;
