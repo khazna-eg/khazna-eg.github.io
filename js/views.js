@@ -382,7 +382,10 @@ window.Views = (function () {
       return ` <span class="badge ${cls}">${txt}</span>`;
     };
     const wmLayer = () => {
-      const txt = `${(window.APP_CONFIG.BRAND && window.APP_CONFIG.BRAND[T.lang]) || 'خزنة'} · ${(S.user && S.user.email) || ''} · ${new Date().toISOString().slice(0, 10)}`;
+      const now = new Date();
+      const stamp = now.toISOString().slice(0, 16).replace('T', ' ');
+      const who = (S.user && (S.user.full_name || S.user.email)) || '';
+      const txt = `${(window.APP_CONFIG.BRAND && window.APP_CONFIG.BRAND[T.lang]) || 'خزنة'} · ${who} · ${stamp}`;
       let spans = '';
       for (let i = 0; i < 8; i++) spans += `<div class="wm-line">${esc(txt)} &nbsp;·&nbsp; ${esc(txt)} &nbsp;·&nbsp; ${esc(txt)}</div>`;
       return `<div class="wm-layer">${spans}</div>`;
@@ -392,10 +395,11 @@ window.Views = (function () {
       const imp = E.importanceOf(f);
       const sens = E.sensitivityOf(f);
       const sensBadge = sens.level === 'high' ? ` <span class="badge badge-sensitive" title="${esc(sens.hits.join('، '))}">🔒 ${t('sensitiveHigh')}</span>` : '';
+      const voBadge = f.view_only ? ` <span class="badge badge-pending">👁 ${t('viewOnly')}</span>` : '';
       return `<div class="file-row">
         <div class="file-ico ${ic.c}">${ic.i}</div>
         <div style="min-width:0">
-          <div class="file-name">${imp === 'high' ? '⭐ ' : imp === 'urgent' ? '🔥 ' : ''}${esc(f.file_name)} ${f.version > 1 ? `<span class="badge badge-pending">v${f.version}</span>` : ''}${apprBadge(f)}${sensBadge}${folderHint(f)}</div>
+          <div class="file-name">${imp === 'high' ? '⭐ ' : imp === 'urgent' ? '🔥 ' : ''}${esc(f.file_name)} ${f.version > 1 ? `<span class="badge badge-pending">v${f.version}</span>` : ''}${apprBadge(f)}${sensBadge}${voBadge}${folderHint(f)}</div>
           <div class="file-meta">${fmtSize(f.size_bytes)} · ${fmtDate(f.created_at)}</div>
         </div>
         <div class="file-actions">
@@ -404,7 +408,8 @@ window.Views = (function () {
             <button class="icon-btn danger" data-act="del" data-id="${f.id}" title="${t('deleteForever')}">🗑</button>` : `
             <button class="icon-btn" data-act="preview" data-id="${f.id}" title="${t('preview')}">👁</button>
             ${f.version > 1 ? `<button class="icon-btn" data-act="versions" data-id="${f.id}" title="${t('versions')}">🕓</button>` : ''}
-            <button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>
+            ${(f.view_only && S.user.role !== 'admin') ? '' : `<button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>`}
+            ${S.user.role === 'admin' ? `<button class="icon-btn" data-act="viewonly" data-id="${f.id}" title="${t(f.view_only ? 'viewOnlyOff' : 'viewOnlyOn')}">${f.view_only ? '🔓' : '🔏'}</button>` : ''}
             <button class="icon-btn" data-act="data" data-id="${f.id}" title="${t('dataBtn')}">📋</button>
             <button class="icon-btn" data-act="summarize" data-id="${f.id}" title="${t('summarizeBtn')}">🤖</button>
             <button class="icon-btn" data-act="translate" data-id="${f.id}" title="${t('translateBtn')}">🌐</button>
@@ -473,6 +478,7 @@ window.Views = (function () {
             const isPdf = (f.mime_type || '').includes('pdf') || f.file_name.toLowerCase().endsWith('.pdf');
             if (isImg) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><img class="preview-img" src="${url}">${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
             else if (isPdf) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><iframe class="preview-frame" src="${url}"></iframe>${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
+            else if (f.view_only && S.user.role !== 'admin') { toast(t('viewOnlyNoPreview'), 'warn'); }
             else window.open(url, '_blank');
           } else if (act === 'versions') {
             const rootId = f.root_id || f.id;
@@ -560,6 +566,11 @@ window.Views = (function () {
             await DB.requestApproval(f.id, note || '');
             await DB.logActivity(t('msgApprovalReq', { name: f.file_name }), '');
             toast('✓', 'ok');
+            section(companyId, sec, shell, H);
+          } else if (act === 'viewonly') {
+            await DB.setFileMeta(f.id, { view_only: !f.view_only });
+            await DB.logActivity(t(!f.view_only ? 'viewOnlyOn' : 'viewOnlyOff'), f.file_name).catch(() => {});
+            toast(t(!f.view_only ? 'viewOnlySet' : 'viewOnlyUnset'), 'ok');
             section(companyId, sec, shell, H);
           } else if (act === 'rename') {
             const nm = await promptModal(t('rename'), f.file_name);
