@@ -8,7 +8,7 @@ window.SupaDriver = function (cfg) {
   async function profileOf(user) {
     if (!user) { currentProfile = null; return null; }
     const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    currentProfile = data ? { id: user.id, email: user.email, name: data.full_name || '', role: data.role, status: data.status, gender: data.gender || '', avatar: data.avatar_path || '', chatPrefs: data.chat_prefs || {} } : { id: user.id, email: user.email, name: '', role: 'user', status: 'pending', gender: '', avatar: '', chatPrefs: {} };
+    currentProfile = data ? { id: user.id, email: user.email, name: data.full_name || '', role: data.role, status: data.status, gender: data.gender || '', permissions: data.permissions || [], avatar: data.avatar_path || '', chatPrefs: data.chat_prefs || {} } : { id: user.id, email: user.email, name: '', role: 'user', status: 'pending', gender: '', avatar: '', chatPrefs: {} };
     try {
       const { data: gr } = await sb.from('permission_grants').select('permission').eq('grantee', user.id).is('revoked_at', null).gt('expires_at', new Date().toISOString());
       currentProfile.tempPerms = (gr || []).map((r) => r.permission);
