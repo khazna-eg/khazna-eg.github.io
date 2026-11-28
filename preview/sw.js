@@ -1,4 +1,4 @@
-const CACHE = 'khazna-v128-preview';
+const CACHE = 'khazna-v129-preview';
 const SHELL = [
   './',
   './index.html',
@@ -36,9 +36,29 @@ self.addEventListener('fetch', (e) => {
   // Never cache API or storage traffic.
   if (url.hostname.includes('supabase')) return;
   if (e.request.method !== 'GET') return;
-  const cacheable = (url.origin === location.origin || url.hostname.includes('gstatic') || url.hostname.includes('googleapis') || url.hostname.includes('jsdelivr'));
   if (url.origin === location.origin) {
-    // App files: network-first so new deploys show up immediately; cache is the offline fallback.
+    // Page navigations and the HTML shell: network-first so a new deploy shows up immediately.
+    const isNav = e.request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname === '/' || url.pathname === '/preview/' || url.pathname.endsWith('/preview/index.html');
+    if (isNav) {
+      e.respondWith(
+        fetch(e.request).then((res) => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+          return res;
+        }).catch(() => caches.match(e.request))
+      );
+      return;
+    }
+    // Versioned app files (?v=N) are immutable per deploy: cache-first for instant repeat loads.
+    if (url.search.includes('v=')) {
+      e.respondWith(
+        caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+          return res;
+        }))
+      );
+      return;
+    }
+    // Unversioned same-origin (manifest, icons, posters, videos): network-first with cache fallback.
     e.respondWith(
       fetch(e.request).then((res) => {
         if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
@@ -48,6 +68,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // CDN assets: cache-first.
+  const cacheable = (url.hostname.includes('gstatic') || url.hostname.includes('googleapis') || url.hostname.includes('jsdelivr'));
   e.respondWith(
     caches.match(e.request).then((hit) => {
       const fresh = fetch(e.request).then((res) => {
