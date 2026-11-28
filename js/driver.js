@@ -211,8 +211,10 @@ window.SupaDriver = function (cfg) {
       const path = `${rec.companyId}/${rec.section}/${Date.now()}_${safeName}`;
       const { error: upErr } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream' });
       if (upErr) throw upErr;
+      const me = (await sb.auth.getUser()).data.user;
       const row = {
         company_id: rec.companyId,
+        uploaded_by: me ? me.id : null,
         section: rec.section,
         file_name: rec.fileName,
         storage_path: path,
