@@ -598,8 +598,8 @@ window.App = (function () {
   async function route() {
     const hp = location.hash.replace(/^#\/?/, '').split('/');
     if (hp[0] === 'share' && hp[1]) return window.SharePage.view(hp[1]);
-    if (!S.user) { renderAuth('login'); return; }
-    if (S.user && S.user.gender) T.setGender(S.user.gender);
+    if (!S.user) { T.setGender(''); renderAuth('login'); return; }
+    T.setGender(S.user.gender || '');
     if (S.user.status !== 'approved') { renderPending(S.user.status === 'rejected'); return; }
     const h = location.hash.replace(/^#\/?/, '') || 'home';
     const parts = h.split('/');
