@@ -30,19 +30,22 @@ window.__khaznaBootOK=false;
 window.__khaznaBootFail=false;
 window.addEventListener('error',function(e){if(e&&e.target&&(e.target.tagName==='SCRIPT'||e.target.tagName==='LINK'))window.__khaznaBootFail=true;},true);
 window.__khaznaReset=async function(){try{var regs=await navigator.serviceWorker.getRegistrations();for(var i=0;i<regs.length;i++)await regs[i].unregister();var keys=await caches.keys();for(var j=0;j<keys.length;j++)await caches.delete(keys[j]);}catch(e){}location.reload(true);};
-setTimeout(function(){
+var khWatch=function(){
 if(window.__khaznaBootOK)return;
 var app=document.getElementById('app');
-var empty=!app||app.innerHTML.length<50;
+var empty=!app||app.innerHTML.length<50||app.querySelector('#kh-splash');
 if(!empty&&!window.__khaznaBootFail)return;
+if(document.getElementById('kh-boot-recovery'))return;
 var d=document.createElement('div');
 d.id='kh-boot-recovery';
 d.style.cssText='position:fixed;inset:0;background:#f8fafc;display:flex;align-items:center;justify-content:center;z-index:99999;font-family:Cairo,Tajawal,sans-serif;text-align:center;padding:24px';
 d.innerHTML='<div><div style="font-size:52px;margin-bottom:8px">🔧</div><h2 style="color:#0e7c66;margin:0 0 8px">الصفحة محمّلتش صح</h2><p style="color:#64748b;margin:0 0 18px">دوسي على الزرار تحت وهنظبط التحميل ونفتح الصفحة من جديد</p><button onclick="window.__khaznaReset()" style="background:#0e7c66;color:#fff;border:0;padding:13px 30px;border-radius:14px;font-size:17px;font-family:inherit;cursor:pointer">ظبط وحدّث الصفحة</button></div>';
 document.body.appendChild(d);
-},12000);
+};
+setTimeout(function(){if(window.__khaznaBootFail)khWatch();},4000);
+setTimeout(khWatch,30000);
 })();</script>
-<div id="app"></div>
+<div id="app"><div id="kh-splash" style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Cairo,Tajawal,sans-serif"><div style="text-align:center"><div style="font-size:52px;margin-bottom:10px">🗄️</div><div style="font-size:22px;font-weight:800;color:#0e7c66">خزنة</div><div style="color:#64748b;margin-top:6px">جاري التحميل...</div></div></div></div>
 <div id="modal-root"></div>
 <div id="toast-root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
