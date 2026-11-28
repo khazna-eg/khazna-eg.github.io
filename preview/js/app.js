@@ -197,6 +197,7 @@ window.App = (function () {
       const dark = document.documentElement.dataset.theme === 'dark';
       localStorage.setItem('khazna-theme', dark ? 'light' : 'dark');
       applyTheme();
+      b.textContent = dark ? '🌙' : '☀️';
       route();
     };
   }
