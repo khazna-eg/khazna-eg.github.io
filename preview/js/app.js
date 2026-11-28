@@ -1,0 +1,679 @@
+// app.js — boot, auth, shell, router, home.
+window.App = (function () {
+  const CFG = window.APP_CONFIG;
+  const DEMO = false;
+  const DB = DEMO ? window.DemoDriver() : window.SupaDriver(CFG);
+  const E = window.Engines;
+  const T = window.I18N;
+  const t = T.t;
+
+  const S = { user: null, companies: [], route: 'home', params: {}, installEvt: null };
+
+  // ---------- helpers ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function fmtSize(n) {
+    if (!n && n !== 0) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleDateString(T.lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch (e) { return String(iso).slice(0, 10); }
+  }
+  function fmtTime(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleTimeString(T.lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+  function toast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.textContent = msg;
+    document.getElementById('toast-root').appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+  function openModal(html, wide) {
+    const root = document.getElementById('modal-root');
+    root.innerHTML = `<div class="modal-overlay"><div class="modal${wide ? ' wide' : ''}">${html}</div></div>`;
+    root.querySelector('.modal-overlay').addEventListener('click', (e) => { if (e.target.classList.contains('modal-overlay')) closeModal(); });
+  }
+  function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+  function confirmModal(text) {
+    return new Promise((res) => {
+      openModal(`<h3>${esc(text)}</h3><div class="modal-actions">
+        <button class="btn btn-danger" id="cm-yes">${t('del')}</button>
+        <button class="btn btn-ghost" id="cm-no">${t('cancel')}</button></div>`);
+      document.getElementById('cm-yes').onclick = () => { closeModal(); res(true); };
+      document.getElementById('cm-no').onclick = () => { closeModal(); res(false); };
+    });
+  }
+  function promptModal(title, ph) {
+    return new Promise((res) => {
+      openModal(`<h3>${esc(title)}</h3><div class="field"><input class="input" id="pm-in" placeholder="${esc(ph || '')}"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="pm-ok">${t('ok')}</button>
+        <button class="btn btn-ghost" id="pm-no">${t('cancel')}</button></div>`);
+      const inp = document.getElementById('pm-in');
+      inp.focus();
+      document.getElementById('pm-ok').onclick = () => { const v = inp.value.trim(); closeModal(); res(v || null); };
+      document.getElementById('pm-no').onclick = () => { closeModal(); res(null); };
+      inp.onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('pm-ok').click(); };
+    });
+  }
+  function fileIcon(mime, name) {
+    const n = (name || '').toLowerCase();
+    if ((mime || '').includes('pdf') || n.endsWith('.pdf')) return { i: '📕', c: 'pdf' };
+    if ((mime || '').startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(n)) return { i: '🖼️', c: 'img' };
+    if (/\.(docx?|odt)$/.test(n)) return { i: '📘', c: 'doc' };
+    if (/\.(xlsx?|csv)$/.test(n)) return { i: '📗', c: 'doc' };
+    return { i: '📄', c: '' };
+  }
+
+  // ---------- data ----------
+  async function loadCompanies() {
+    S.companies = await DB.listCompanies();
+    return S.companies;
+  }
+
+  // ---------- auth views ----------
+  function renderAuth(mode) {
+    const isLogin = mode !== 'signup';
+    document.getElementById('app').innerHTML = `
+      ${DEMO ? `<div class="demo-banner">${t('demoBanner')}</div>` : ''}
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="logo-lg">
+            <img src="assets/logo.svg" alt="">
+            <div class="t1">${esc(t('appName'))}</div>
+            <div class="t2">${t('tagline')}</div>
+          </div>
+          <div class="tabs">
+            <button class="tab ${isLogin ? 'active' : ''}" id="tab-login">${t('login')}</button>
+            <button class="tab ${!isLogin ? 'active' : ''}" id="tab-signup">${t('signup')}</button>
+          </div>
+          ${!isLogin ? `<div class="secure-note" style="margin-bottom:12px">🛡️ ${t('signupSafe')}</div>
+          <div class="secure-note" style="margin-bottom:12px">${t('signupWm')}</div>
+          <div class="field"><label>${t('fullName')}</label><input class="input" id="a-name" autocomplete="name"></div>
+          <div class="field"><label>${t('genderLabel')}</label>
+            <div style="display:flex;gap:14px;margin-top:6px">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="a-gender" value="female"> ${t('female')}</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="a-gender" value="male"> ${t('male')}</label>
+            </div></div>` : ''}
+          ${!isLogin ? `<div class="field"><label>${t('phoneLabel')}</label><input class="input" id="a-phone" type="tel" dir="ltr" autocomplete="tel"></div>
+          <div class="field"><label>${t('idPhotoLabel')} <span style="color:#b3261e">*</span></label><input class="input" id="a-idfile" type="file" accept="image/*"></div>` : ''}
+          <div class="field"><label>${t('email')}</label><input class="input" id="a-email" type="email" dir="ltr" autocomplete="email"></div>
+          <div class="field"><label>${t('password')}</label><input class="input" id="a-pass" type="password" dir="ltr" autocomplete="${isLogin ? 'current-password' : 'new-password'}"></div>
+          <div class="error-text" id="a-err"></div>
+          <button class="btn btn-primary btn-block" id="a-go">${isLogin ? t('loginBtn') : t('signupBtn')}</button>
+          ${isLogin ? `<div style="text-align:center;margin-top:12px"><a href="#" id="a-forgot">${t('forgot')}</a></div>` : ''}
+          <div class="secure-note">🔒 ${t('secureNote')}</div>
+        </div>
+      </div>`;
+    document.getElementById('tab-login').onclick = () => renderAuth('login');
+    document.getElementById('tab-signup').onclick = () => renderAuth('signup');
+    document.getElementById('a-go').onclick = async () => {
+      const email = document.getElementById('a-email').value.trim();
+      const pass = document.getElementById('a-pass').value;
+      const err = document.getElementById('a-err');
+      err.textContent = '';
+      try {
+        if (!email || !/^\S+@\S+\.\S+$/.test(email)) { err.textContent = t('errEmail'); return; }
+        if (isLogin) {
+          S.user = await DB.signIn(email, pass);
+        } else {
+          const name = document.getElementById('a-name').value.trim();
+          if (!name) { err.textContent = t('errName'); return; }
+          if (pass.length < 6) { err.textContent = t('errPass'); return; }
+          const g = document.querySelector('input[name="a-gender"]:checked');
+          if (!g) { err.textContent = t('pickGender'); return; }
+          const phone = document.getElementById('a-phone').value.trim();
+          if (!phone) { err.textContent = t('errPhone'); return; }
+          const idf = document.getElementById('a-idfile').files[0];
+          if (!idf) { err.textContent = t('errIdPhoto'); return; }
+          S.user = await DB.signUp(email, pass, name, g.value);
+          try {
+            await DB.saveSignupData(idf, { name, phone, email });
+          } catch (e3) {
+            await DB.signOut().catch(() => {}); S.user = null;
+            err.textContent = t('errIdUpload');
+            return;
+          }
+        }
+        route();
+      } catch (e2) {
+        if (isLogin) { err.textContent = t('loginErr'); }
+        else if (/password/i.test(e2.message || '')) { err.textContent = t('errPass'); }
+        else if (/email|already/i.test(e2.message || '')) { err.textContent = t('errEmail'); }
+        else { err.textContent = t('signupErr'); }
+      }
+    };
+    const forgot = document.getElementById('a-forgot');
+    if (forgot) forgot.onclick = async (e2) => {
+      e2.preventDefault();
+      const email = document.getElementById('a-email').value.trim();
+      if (!email) return;
+      try { await DB.resetPassword(email); toast(t('forgotSent'), 'ok'); } catch (e3) { toast(e3.message, 'err'); }
+    };
+  }
+
+  function renderPending(rejected) {
+    document.getElementById('app').innerHTML = `
+      ${DEMO ? `<div class="demo-banner">${t('demoBanner')}</div>` : ''}
+      <div class="pending-box">
+        <div class="big">${rejected ? '⛔' : '⏳'}</div>
+        <h2>${rejected ? t('rejectedTitle') : t('pendingTitle')}</h2>
+        <p>${rejected ? t('rejectedBody') : t('pendingBody')}</p>
+        <div style="margin-top:18px"><button class="btn btn-ghost" id="p-out">${t('logout')}</button></div>
+      </div>`;
+    document.getElementById('p-out').onclick = async () => { await DB.signOut(); S.user = null; renderAuth('login'); };
+  }
+
+  const PREVIEW = true; // layout v3 promoted site-wide 2026-11-28 (Karma-approved). Revert: restore pathname check + remove css/layout.css link from index.html
+  window.__KHAZNA_PREVIEW = PREVIEW;
+
+  // ---------- shell ----------
+  function applyTheme(mode) {
+    let m = mode || localStorage.getItem('khazna-theme') || 'auto';
+    const dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    return dark;
+  }
+  applyTheme();
+  try {
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if ((localStorage.getItem('khazna-theme') || 'auto') === 'auto') applyTheme();
+    });
+  } catch (e) { /* ignore */ }
+  function themeBtn() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    return `<button class="icon-btn" id="theme-sw" title="${esc(t('themeMode'))}">${dark ? '☀️' : '🌙'}</button>`;
+  }
+  function bindThemeBtn() {
+    const b = document.getElementById('theme-sw');
+    if (b) b.onclick = () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      localStorage.setItem('khazna-theme', dark ? 'light' : 'dark');
+      applyTheme();
+      route();
+    };
+  }
+
+  function shell(content, active, opts) {
+    if (PREVIEW && !(opts && opts.full)) return shellLX(content, active);
+    if (opts && opts.full) {
+      document.getElementById('app').innerHTML = `<div class="view view-full" id="view">${content}</div>`;
+      return;
+    }
+    const isAdmin = S.user && S.user.role === 'admin';
+    const nav = [
+      ['sections', '🧩', t('sectionsTitle'), '#/sections'],
+      ['logout', '🚪', t('logout'), '#/logout']
+    ];
+    document.getElementById('app').innerHTML = `
+      ${DEMO ? `<div class="demo-banner">${t('demoBanner')}</div>` : ''}
+      <div class="topbar"><div class="topbar-inner">
+        <button class="icon-btn wa-ios-back" id="tb-back" title="${esc(t('back'))}" aria-label="${esc(t('back'))}">›</button>
+        <div class="brand"><img src="assets/logo.svg" alt=""><span>${esc(t('appName'))}</span></div>
+        <div class="nav">${nav.map(([k, i, l, h]) => `<a class="nav-btn ${k === active ? 'active' : ''}" href="${h}"><span class="ni">${i}</span>${l}</a>`).join('')}</div>
+        <a class="icon-btn bell-btn" href="#/notifications" title="${t('notifTitle')}">🔔<span class="bell-badge" id="bell-badge" style="display:none"></span></a>
+        ${themeBtn()}
+        <button class="icon-btn" id="lang-sw" title="Language">${T.lang === 'ar' ? 'EN' : 'ع'}</button>
+      </div></div>
+      <div class="container view" id="view">${content}</div>
+      <footer class="site-footer" dir="rtl">تم تطوير هذا الموقع على يد مهندسات مصريات من فريق (ك)، بهدف مساعدة موظفي الشركات على تخزين المعلومات والملفات وتنظيمها وإدارتها بسهولة وكفاءة.<br>ونتمنى أن ينال الموقع إعجابكم وأن يحقق الفائدة المرجوة منه.</footer>`;
+    document.getElementById('lang-sw').onclick = () => { T.setLang(T.lang === 'ar' ? 'en' : 'ar'); route(); };
+    bindThemeBtn();
+    const tb = document.getElementById('tb-back');
+    if (tb) tb.onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/sections'; };
+  }
+
+  // ---------- preview layout (structural v3, staged on /preview/ only) ----------
+  function shellLX(content, active) {
+    const items = [
+      ['home', '🏠', t('navHome'), '#/home'],
+      ['sections', '🧩', t('sectionsTitle'), '#/sections'],
+      ['chat', '💬', t('chatTitle'), '#/chat'],
+      ['voice', '🎙️', t('voiceAITitle'), '#/voice'],
+      ['dates', '🗓️', t('navDates'), '#/dates'],
+      ['notifications', '🔔', t('notifTitle'), '#/notifications'],
+      ...(S.user && S.user.role === 'admin' ? [['admin', '🛡️', t('navAdmin'), '#/admin']] : []),
+      ['account', '👤', t('navAccount'), '#/account']
+    ];
+    const tabs = items.filter(([k]) => ['home', 'sections', 'chat', 'dates', 'account'].includes(k));
+    document.getElementById('app').innerHTML = `
+      <div class="lx-root">
+        <aside class="lx-side">
+          <div class="lx-brand"><img src="assets/logo.svg" alt=""><span>${esc(t('appName'))}</span></div>
+          <nav class="lx-nav">${items.map(([k, i, l, h]) => `<a class="lx-nav-it ${k === active ? 'active' : ''}" href="${h}"><span class="lx-ni">${i}</span><span>${l}</span>${k === 'notifications' ? '<span class="bell-badge lx-bell" id="bell-badge" style="display:none"></span>' : ''}</a>`).join('')}</nav>
+          <a class="lx-nav-it lx-out" href="#/logout"><span class="lx-ni">🚪</span><span>${t('logout')}</span></a>
+        </aside>
+        <div class="lx-main">
+          <div class="lx-topbar">
+            <div class="lx-search-wrap"><span class="lx-s-ico">⌕</span><input class="lx-search" id="lx-search" placeholder="${t('lxSearch')}"></div>
+            ${themeBtn()}
+            <button class="icon-btn" id="lang-sw" title="Language">${T.lang === 'ar' ? 'EN' : 'ع'}</button>
+          </div>
+          <div class="lx-content view" id="view">${content}</div>
+          <footer class="site-footer" dir="rtl">تم تطوير هذا الموقع على يد مهندسات مصريات من فريق (ك)، بهدف مساعدة موظفي الشركات على تخزين المعلومات والملفات وتنظيمها وإدارتها بسهولة وكفاءة.<br>ونتمنى أن ينال الموقع إعجابكم وأن يحقق الفائدة المرجوة منه.</footer>
+        </div>
+        <nav class="lx-tabbar">${tabs.map(([k, i, l, h]) => `<a class="lx-tab ${k === active ? 'active' : ''}" href="${h}"><span class="lx-ti">${i}</span><span>${l}</span></a>`).join('')}</nav>
+      </div>`;
+    document.getElementById('lang-sw').onclick = () => { T.setLang(T.lang === 'ar' ? 'en' : 'ar'); route(); };
+    bindThemeBtn();
+    const sq = document.getElementById('lx-search');
+    sq.onkeydown = (e) => { if (e.key === 'Enter' && sq.value.trim()) { sessionStorage.setItem('khazna_q', sq.value.trim()); location.hash = '#/sections'; if (location.hash === '#/sections') route(); } };
+  }
+
+  // ---------- invite links ----------
+  function renderInvite() {
+    const link = location.origin + location.pathname;
+    const text = t('inviteText', { link });
+    const enc = encodeURIComponent;
+    shell(`
+      <div class="section-title"><span class="st-ico">🔗</span> ${t('inviteTitle')}</div>
+      <div class="tour-card">
+        <div class="tour-head"><span class="tour-ico">💌</span><div><div class="tour-title">${t('inviteSub')}</div><div class="tour-sub">${t('inviteNote')}</div></div></div>
+        <div class="field"><input class="input" id="inv-link" readonly value="${link}" dir="ltr" style="text-align:center"></div>
+        <div class="share-btns">
+          <a class="share-btn share-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${enc(text)}"><img class="sb-logo" src="assets/icons/whatsapp.svg" alt=""> ${t('shareWhatsApp')}</a>
+          <a class="share-btn share-tg" target="_blank" rel="noopener" href="https://t.me/share/url?url=${enc(link)}&text=${enc(t('inviteMsg'))}"><img class="sb-logo" src="assets/icons/telegram.svg" alt=""> ${t('shareTelegram')}</a>
+          <a class="share-btn share-fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${enc(link)}"><img class="sb-logo" src="assets/icons/facebook.svg" alt=""> ${t('shareFacebook')}</a>
+          <button class="share-btn share-native" id="inv-native"><span class="sb-ico">📤</span> ${t('shareNative')}</button>
+          <button class="share-btn share-copy" id="inv-copy"><span class="sb-ico">📋</span> ${t('copyLink')}</button>
+        </div>
+      </div>`, 'sections');
+    document.getElementById('inv-copy').onclick = async (e) => {
+      const btn = document.getElementById('inv-copy');
+      try { await navigator.clipboard.writeText(link); } catch (err) { document.getElementById('inv-link').select(); document.execCommand('copy'); }
+      btn.innerHTML = '<span class="sb-ico">✓</span> ' + t('copied');
+      setTimeout(() => { btn.innerHTML = '<span class="sb-ico">📋</span> ' + t('copyLink'); }, 2000);
+    };
+    document.getElementById('inv-native').onclick = async () => {
+      if (navigator.share) { try { await navigator.share({ title: t('appName'), text: t('inviteMsg'), url: link }); } catch (e) { /* cancelled */ } }
+      else { try { await navigator.clipboard.writeText(text); toast(t('copied'), 'ok'); } catch (e2) { /* ignore */ } }
+    };
+  }
+
+  // ---------- sections (all features, searchable) ----------
+  function renderSections() {
+    const items = [['🏠', t('navHome'), '#/home'], ['✨', t('navAssistant'), '#/assistant'], ['🎙️', t('voiceAITitle'), '#/voice'], ['📥', t('smartInbox'), '#/upload'], ['📊', t('navBoard'), '#/board'], ['🗓️', t('navDates'), '#/dates'], ['📅', t('calTitle'), '#/calendar'], ['🧠', t('workTitle'), '#/work'], ['⚖️', t('compareTitle'), '#/compare'], ['🧾', t('closingTitle'), '#/closing'],
+      ...(S.user.role === 'admin' ? [['👥', t('navEmployees'), '#/employees'], ['🪪', t('signdataTitle'), '#/signdata'], ['🛡️', t('navAdmin'), '#/admin'], ['✅', t('approvalsTitle'), '#/approvals'], ['📡', t('radarTitle'), '#/radar']] : S.user.role === 'assistant' ? ([['👥', t('navEmployees'), '#/employees']].concat(((S.user.permissions || []).indexOf('view_ids') !== -1 || (S.user.tempPerms || []).indexOf('view_ids') !== -1) ? [['🪪', t('signdataTitle'), '#/signdata']] : [])) : []),
+      ['🔑', t('accessMenuTitle'), '#/access'],
+      ['🧾', t('etaxTitle'), '#/etax'], ['📋', t('txTitle'), '#/txcheck'], ['💬', t('chatTitle'), '#/chat'], ['📝', t('templatesTitle'), '#/templates'], ['📲', t('navInstall'), '#/install'], ['🔗', t('inviteTitle'), '#/invite'], ['👤', t('navAccount'), '#/account']];
+    shell(`
+      <div class="section-title"><span class="st-ico">🧩</span> ${t('sectionsTitle')}</div>
+      <div class="field"><input class="input" id="sec-search" placeholder="${t('searchSections')}" autofocus></div>
+      <div class="grid feat-grid" id="sec-grid">
+        ${items.map(([i, l, h]) => `<div class="feat-card" data-go="${h}" data-name="${esc(l)}"><div class="feat-ico">${i}</div><div class="feat-name">${l}</div></div>`).join('')}
+      </div>`, 'sections');
+    bindGo();
+    const pre = sessionStorage.getItem('khazna_q');
+    if (pre) { sessionStorage.removeItem('khazna_q'); const si = document.getElementById('sec-search'); si.value = pre; si.dispatchEvent(new Event('input')); }
+    document.getElementById('sec-search').oninput = (e) => {
+      const q = e.target.value.trim();
+      document.querySelectorAll('#sec-grid .feat-card').forEach((el) => {
+        el.style.display = !q || (el.dataset.name || '').includes(q) ? '' : 'none';
+      });
+    };
+  }
+
+  // ---------- home ----------
+  async function renderHome() {
+    await loadCompanies();
+    const files = await DB.listFiles({});
+    const weekAgo = Date.now() - 7 * 86400000;
+    const weekCount = files.filter((f) => new Date(f.created_at).getTime() > weekAgo).length;
+    const activity = await DB.listActivity(6);
+    // day-start summary
+    let summary = null;
+    try {
+      const y0 = new Date(); y0.setHours(0, 0, 0, 0); y0.setDate(y0.getDate() - 1);
+      const y1 = new Date(); y1.setHours(0, 0, 0, 0);
+      const upY = files.filter((f) => { const ts = new Date(f.created_at); return ts >= y0 && ts < y1; }).length;
+      const tasks = await DB.listTasks().catch(() => []);
+      const openT = tasks.filter((x) => x.status === 'open').length;
+      const appts = await DB.listAppointments().catch(() => []);
+      const todayK = new Date().toISOString().slice(0, 10);
+      const todays = appts.filter((x) => x.appt_date === todayK);
+      const unread = await DB.unreadCount().catch(() => 0);
+      const lateAppts = appts.filter((x) => x.appt_date < todayK).length;
+      const oldTasks = tasks.filter((x) => x.status === 'open' && (Date.now() - new Date(x.created_at).getTime()) > 3 * 86400000).length;
+      let review = 0;
+      if (S.user.role === 'admin') { try { const ap = await DB.listAllApprovals(); review = ap.filter((x) => x.status === 'pending').length; } catch (e) { /* ignore */ } }
+      summary = { upY, openT, todays, unread, late: lateAppts + oldTasks, review };
+    } catch (e) { /* ignore */ }
+    const name = S.user.name || '';
+    const lxPalettes = [['#0b3d2e','#125e46'],['#1e3a5f','#2f5b8f'],['#5b2a4a','#8f3d6e'],['#4a3a12','#8f6f2a'],['#333','#555']];
+    const compCards = S.companies.map((c, idx) => {
+      const cf = files.filter((f) => f.company_id === c.id);
+      const cnt = (s) => cf.filter((f) => f.section === s).length;
+      if (PREVIEW) {
+        const [p1, p2] = lxPalettes[idx % lxPalettes.length];
+        const initial = esc((c.name || '؟').trim().charAt(0));
+        return `<div class="company-card lx-comp" data-go="#/company/${c.id}">
+          <div class="lx-cover" style="background:linear-gradient(135deg,${p1},${p2})"><span class="lx-cov-l">${initial}</span><span class="lx-cov-i">🗂️</span></div>
+          <div class="lx-comp-body">
+            <div class="company-name">${esc(c.name)}</div>
+            <div class="mini-stats">
+              <span class="mini">🏛️ <b>${cnt('founding')}</b></span>
+              <span class="mini">🧾 <b>${cnt('tax')}</b></span>
+              <span class="mini">🔍 <b>${cnt('audit')}</b></span>
+            </div>
+          </div>
+        </div>`;
+      }
+      return `<div class="company-card" data-go="#/company/${c.id}">
+        <div class="folder-ico">🗂️</div>
+        <div class="company-name">${esc(c.name)}</div>
+        <div class="mini-stats">
+          <span class="mini">🏛️ <b>${cnt('founding')}</b></span>
+          <span class="mini">🧾 <b>${cnt('tax')}</b></span>
+          <span class="mini">🔍 <b>${cnt('audit')}</b></span>
+        </div>
+      </div>`;
+    }).join('');
+    shell(`
+      <div class="assistant-card">
+        <div class="assistant-head">
+          <div class="assistant-avatar">✨</div>
+          <div><div class="assistant-name">${t('assistantName')}</div><div class="assistant-sub">${t('assistantSub')}</div></div>
+        </div>
+        <div class="assistant-msg">${esc(t('greet', { name }))}</div>
+        <div class="chips">
+          ${S.companies.slice(0, 3).map((c) => `<button class="chip" data-go="#/company/${c.id}">🗂️ ${esc(c.name)}</button>`).join('')}
+          <button class="chip" id="h-new">${t('chipNewCompany')}</button>
+          <button class="chip" data-go="#/upload">${t('chipUpload')}</button>
+          <button class="chip gold" id="h-missing">${t('chipMissing')}</button>
+        </div>
+      </div>
+      ${summary ? `<div class="summary-card">
+        <div class="sum-title">🌅 ${t('summaryTitle')}</div>
+        <div class="sum-items">
+          <span class="sum-it">⬆ ${t('sumUploads', { n: summary.upY })}</span>
+          <span class="sum-it">✅ ${t('sumTasks', { n: summary.openT })}</span>
+          <span class="sum-it">📌 ${summary.todays.length ? summary.todays.map((x) => esc(x.title)).join(' · ') : t('sumNoAppt')}</span>
+          ${summary.unread ? `<span class="sum-it">🔔 ${t('sumNotifs', { n: summary.unread })}</span>` : ''}
+          ${summary.late ? `<span class="sum-it" style="color:#b91c1c">⏰ ${t('sumLate', { n: summary.late })}</span>` : ''}
+          ${summary.review ? `<span class="sum-it" data-go="#/approvals" style="cursor:pointer">🗂️ ${t('sumReview', { n: summary.review })}</span>` : ''}
+        </div>
+      </div>` : ''}
+      <div class="stats-row">
+        <div class="stat"><div class="num">${S.companies.length}</div><div class="label">${t('companies')}</div></div>
+        <div class="stat"><div class="num">${files.length}</div><div class="label">${t('files')}</div></div>
+        <div class="stat"><div class="num">${weekCount}</div><div class="label">${t('thisWeek')}</div></div>
+      </div>
+      <div class="section-title"><span class="st-ico">🗂️</span> ${t('companies')}</div>
+      <div class="grid companies">
+        ${compCards}
+        <div class="add-card" id="h-add"><div class="plus">＋</div><div>${t('addCompany')}</div></div>
+      </div>
+      <div class="section-title"><span class="st-ico">🕒</span> ${t('recentActivity')}</div>
+      <div class="notes-box">${activity.length ? activity.map((a) => `
+        <div class="activity-row"><span class="ac-ico">•</span><span><b>${esc(a.actor_name || '')}</b> ${esc(a.action)} — ${esc(a.detail || '')}</span><span class="ac-time">${fmtDate(a.created_at)}</span></div>`).join('') : `<div class="empty-state"><div class="t">${t('noActivity')}</div></div>`}
+      </div>`, 'home');
+    bindGo();
+    const addCompany = async () => {
+      const nm = await promptModal(t('addCompany'), t('companyName'));
+      if (!nm) return;
+      const c = await DB.addCompany(nm);
+      await DB.logActivity(t('msgCompanyAdded', { name: nm }), '');
+      toast(t('saved'), 'ok');
+      location.hash = '#/company/' + c.id;
+    };
+    document.getElementById('h-add').onclick = addCompany;
+    document.getElementById('h-new').onclick = addCompany;
+    document.getElementById('h-missing').onclick = () => { sessionStorage.setItem('khazna_ask', 'إيه الناقص في كل الشركات؟'); location.hash = '#/assistant'; };
+  }
+
+  function bindGo() {
+    document.querySelectorAll('[data-go]').forEach((el) => { el.style.cursor = 'pointer'; el.onclick = () => { location.hash = el.dataset.go; }; });
+  }
+
+  // ---------- account ----------
+  function renderInstall() {
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isAndroid = /android/i.test(navigator.userAgent);
+    const steps = (arr) => '<ol class="install-steps">' + arr.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    shell(`
+      <div class="section-title"><span class="st-ico">📲</span> ${t('installTitle')}</div>
+      <div class="notes-box" style="margin-bottom:14px">
+        <div class="activity-row"><span class="ac-ico">🤖</span><span><b>${t('installAndroid')}</b></span></div>
+        <div style="padding:6px 10px">
+          <button class="btn btn-gold" id="ins-android" ${S.installEvt ? '' : 'disabled'}>⬇️ ${t('installBtn')}</button>
+          ${S.installEvt ? '' : `<div class="muted" style="margin-top:8px">${t('installAndroidManual')}</div>`}
+        </div>
+        ${steps([t('insA1'), t('insA2'), t('insA3')])}
+      </div>
+      <div class="notes-box">
+        <div class="activity-row"><span class="ac-ico">🍎</span><span><b>${t('installIos')}</b></span></div>
+        ${steps([t('insI1'), t('insI2'), t('insI3'), t('insI4')])}
+      </div>
+      ${isIOS ? `<div class="toast" style="position:static;margin-top:12px">${t('installIosHint')}</div>` : ''}
+      ${isAndroid && !S.installEvt ? `<div class="toast" style="position:static;margin-top:12px">${t('installAndroidHint')}</div>` : ''}`, 'install');
+    const b = document.getElementById('ins-android');
+    if (b) b.onclick = async () => {
+      if (S.installEvt) { S.installEvt.prompt(); await S.installEvt.userChoice; S.installEvt = null; renderInstall(); }
+    };
+  }
+
+  async function renderAccount() {
+    const u = S.user;
+    shell(`
+      <div class="section-title"><span class="st-ico">👤</span> ${t('accountTitle')}</div>
+      <div class="notes-box">
+        <div class="activity-row"><span class="ac-ava" id="ac-ava">👤</span><span><b>${esc(u.name || '-')}</b>
+          <button class="btn btn-sm btn-ghost" id="ac-ava-btn">${t('setAvatar')}</button>
+          <input type="file" id="ac-ava-in" accept="image/*" style="display:none"></span></div>
+        <div class="activity-row"><span class="ac-ico">✉️</span><span dir="ltr">${esc(u.email || '')}</span></div>
+        <div class="activity-row"><span class="ac-ico">🛡️</span><span>${t('role')}: <b>${u.role === 'admin' ? t('adminRole') : t('userRole')}</b></span></div>
+        <div class="activity-row"><span class="ac-ico">⚧️</span><span>${t('genderLabel')}:
+          <select id="ac-gender" class="input" style="width:auto;display:inline-block;padding:6px 10px">
+            <option value="female" ${u.gender !== 'male' ? 'selected' : ''}>${t('female')}</option>
+            <option value="male" ${u.gender === 'male' ? 'selected' : ''}>${t('male')}</option>
+          </select>
+          <button class="btn btn-sm btn-primary" id="ac-gender-save">${t('save')}</button></span></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <button class="btn btn-gold" id="ac-install" ${S.installEvt ? '' : 'disabled'}>📲 ${t('install')}</button>
+        <button class="btn btn-ghost" id="ac-out">${t('logout')}</button>
+      </div>`, 'account');
+    document.getElementById('ac-out').onclick = async () => { await DB.signOut(); S.user = null; location.hash = ''; renderAuth('login'); };
+    document.getElementById('ac-gender-save').onclick = async () => {
+      const g = document.getElementById('ac-gender').value;
+      await DB.setGender(g);
+      S.user.gender = g; T.setGender(g);
+      toast(t('saved'), 'ok');
+    };
+    document.getElementById('ac-ava-btn').onclick = () => document.getElementById('ac-ava-in').click();
+    if (u.avatar) DB.getFileUrl({ storage_path: u.avatar }).then((url) => { document.getElementById('ac-ava').innerHTML = `<img src="${url}" alt="">`; });
+    document.getElementById('ac-ava-in').onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+        const path = await DB.uploadChatFile(f, 'avatars', ext, f.type);
+        await DB.setAvatar(path);
+        S.user.avatar = path;
+        document.getElementById('ac-ava').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`;
+        toast(t('saved') + ' ✓', 'ok');
+      } catch (e2) { toast(e2.message || String(e2), 'warn'); }
+    };
+    document.getElementById('ac-install').onclick = async () => {
+      if (S.installEvt) { S.installEvt.prompt(); await S.installEvt.userChoice; S.installEvt = null; renderAccount(); }
+    };
+  }
+
+  // ---------- AI company radar (admin monitoring, priority ordered) ----------
+  async function renderRadar() {
+    await loadCompanies();
+    const todayK = new Date().toISOString().slice(0, 10);
+    const weekK = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const appts = await DB.listAppointments().catch(() => []);
+    const tasks = await DB.listTasks().catch(() => []);
+    const apprs = S.user.role === 'admin' ? await DB.listAllApprovals().catch(() => []) : [];
+    const files = await DB.listFiles({}).catch(() => []);
+    const cmap = {}; (S.companies || []).forEach((c) => { cmap[c.id] = c.name; });
+    const items = [];
+    appts.filter((a) => a.appt_date < todayK).forEach((a) => items.push({ p: 1, ico: '⏰', txt: a.title, sub: (cmap[a.company_id] || '') + ' · ' + a.appt_date, go: '#/dates' }));
+    tasks.filter((x) => x.status === 'open' && (Date.now() - new Date(x.created_at).getTime()) > 3 * 86400000).forEach((x) => items.push({ p: 1, ico: '🧠', txt: x.title, sub: (cmap[x.company_id] || '') + ' · ' + t('radarLateTask'), go: '#/work' }));
+    appts.filter((a) => a.appt_date === todayK).forEach((a) => items.push({ p: 2, ico: '📌', txt: a.title, sub: (cmap[a.company_id] || '') + ' · ' + t('radarToday'), go: '#/dates' }));
+    apprs.filter((a) => a.status === 'pending').forEach((a) => items.push({ p: 2, ico: '✅', txt: t('radarAppr', { name: a.requested_by_name || '' }), sub: fmtDate(a.created_at), go: '#/approvals' }));
+    appts.filter((a) => a.appt_date > todayK && a.appt_date <= weekK).forEach((a) => items.push({ p: 3, ico: '🗓️', txt: a.title, sub: (cmap[a.company_id] || '') + ' · ' + a.appt_date, go: '#/dates' }));
+    (S.companies || []).forEach((c) => {
+      try {
+        const comp = window.Engines.companyCompleteness(c.id, files);
+        const n = comp.founding.missing.length + comp.tax.missing.length + comp.audit.missing.length;
+        if (n) items.push({ p: 3, ico: '🗂️', txt: t('radarMissing', { n }), sub: c.name, go: '#/checklist/' + c.id });
+        const day = new Date().getDate();
+        if (comp.tax.missing.length && day >= 20) items.push({ p: 1, ico: '⚠️', txt: t('predTaxLate'), sub: c.name + ' · ' + t('radarPred'), go: '#/checklist/' + c.id });
+        const cfiles = files.filter((f) => f.company_id === c.id && !f.deleted_at);
+        if (cfiles.length === 0) items.push({ p: 2, ico: '📭', txt: t('predEmpty'), sub: c.name + ' · ' + t('radarPred'), go: '#/company/' + c.id });
+      } catch (e) { /* engine optional */ }
+    });
+    try {
+      const acts = await DB.listActivity(400).catch(() => []);
+      for (const u of window.Engines.unusualAccess(acts || [])) items.push({ p: 1, ico: '🚨', txt: u.txt, sub: u.sub + ' · ' + t('radarUnusual'), go: '#/radar' });
+    } catch (e) { /* engine optional */ }
+    items.sort((a, b) => a.p - b.p);
+    const pcls = { 1: 'radar-p1', 2: 'radar-p2', 3: 'radar-p3' };
+    const plab = { 1: t('radarP1'), 2: t('radarP2'), 3: t('radarP3') };
+    shell(`
+      <div class="section-title"><span class="st-ico">📡</span> ${t('radarTitle')} (${items.length})</div>
+      ${items.length ? items.map((it) => `<div class="appr-row radar-row ${pcls[it.p]}" data-go="${it.go}">
+        <div class="appr-ico">${it.ico}</div>
+        <div class="appr-info"><div class="appr-name">${esc(it.txt)}</div><div class="appr-meta">${esc(it.sub)}</div></div>
+        <span class="radar-badge ${pcls[it.p]}">${plab[it.p]}</span>
+      </div>`).join('') : `<div class="empty-state"><div class="big">✨</div><div class="t">${t('radarClear')}</div></div>`}
+    `, 'sections');
+    bindGo();
+  }
+
+  // ---------- bulk approvals (admin, one screen) ----------
+  async function renderApprovals() {
+    await loadCompanies();
+    const apprs = await DB.listAllApprovals();
+    const files = await DB.listFiles({});
+    const fmap = {}; files.forEach((f) => { fmap[f.id] = f; });
+    const cmap = {}; (S.companies || []).forEach((c) => { cmap[c.id] = c.name; });
+    const pend = apprs.filter((a) => a.status === 'pending');
+    const rows = pend.map((a) => {
+      const f = fmap[a.file_id] || {};
+      const cname = cmap[f.company_id] || '';
+      return `<div class="appr-row" data-row="${a.id}">
+        <div class="appr-ico">${fileIcon(f.name || '')}</div>
+        <div class="appr-info">
+          <div class="appr-name">${esc(f.name || a.file_id)}</div>
+          <div class="appr-meta">${esc(cname)} · ${t('apprBy')}: ${esc(a.requested_by_name || '')} · ${fmtDate(a.created_at)}${a.note ? ' · ' + esc(a.note) : ''}</div>
+        </div>
+        <button class="btn btn-sm btn-primary" data-ok="${a.id}">${t('approve')}</button>
+        <button class="btn btn-sm btn-ghost" data-no="${a.id}">${t('reject')}</button>
+      </div>`;
+    }).join('');
+    shell(`
+      <div class="section-title"><span class="st-ico">✅</span> ${t('approvalsTitle')} (${pend.length})</div>
+      ${pend.length > 1 ? `<div style="margin-bottom:10px"><button class="btn btn-primary" id="ap-all">${t('approveAll')}</button></div>` : ''}
+      ${pend.length ? rows : `<div class="empty-state"><div class="big">🎉</div><div class="t">${t('noApprovals')}</div></div>`}
+    `, 'sections');
+    const decide = async (id, status) => {
+      await DB.decideApproval(id, status, '');
+      document.querySelector(`[data-row="${id}"]`)?.remove();
+      toast(t('saved'), 'ok');
+    };
+    document.querySelectorAll('[data-ok]').forEach((b) => { b.onclick = () => decide(b.dataset.ok, 'approved'); });
+    document.querySelectorAll('[data-no]').forEach((b) => { b.onclick = () => decide(b.dataset.no, 'rejected'); });
+    const allBtn = document.getElementById('ap-all');
+    if (allBtn) allBtn.onclick = async () => {
+      allBtn.disabled = true;
+      for (const a of pend) { try { await DB.decideApproval(a.id, 'approved', ''); } catch (e) { /* continue */ } }
+      toast(t('approvedN', { n: pend.length }), 'ok');
+      renderApprovals();
+    };
+  }
+
+  // ---------- router ----------
+  async function route() {
+    const hp = location.hash.replace(/^#\/?/, '').split('/');
+    if (hp[0] === 'share' && hp[1]) return window.SharePage.view(hp[1]);
+    if (!S.user) { renderAuth('login'); return; }
+    if (S.user && S.user.gender) T.setGender(S.user.gender);
+    if (S.user.status !== 'approved') { renderPending(S.user.status === 'rejected'); return; }
+    const h = location.hash.replace(/^#\/?/, '') || 'home';
+    const parts = h.split('/');
+    const r = parts[0] || 'home';
+    try {
+      if (r === 'home') return await renderHome();
+      if (r === 'assistant') return window.Assistant.view(shell, t, helpers());
+      if (r === 'voice') return window.VoiceAI.view(shell, t, helpers());
+      if (r === 'upload') return window.Upload.view(shell, t, helpers());
+      if (r === 'company' && parts[1]) return window.Views.company(parts[1], shell, helpers());
+      if (r === 'section' && parts[1] && parts[2]) return window.Views.section(parts[1], parts[2], shell, helpers());
+      if (r === 'checklist' && parts[1]) return window.Views.checklist(parts[1], shell, helpers());
+      if (r === 'templates') return window.Views.templates(shell, helpers());
+      if (r === 'dates') return window.Views.dates(shell, helpers());
+      if (r === 'calendar') return window.Views.calendar(shell, helpers());
+      if (r === 'compare') return window.Views.compare(shell, helpers());
+      if (r === 'closing') return window.Views.closing(shell, helpers());
+      if (r === 'notifications') return window.Views.notifications(shell, helpers());
+      if (r === 'work') return window.Views.work(shell, helpers());
+      if (r === 'board') return window.Views.board(shell, helpers());
+      if (r === 'admin') { if (S.user.role !== 'admin') { location.hash = '#/home'; return; } return window.Views.admin(shell, helpers()); }
+      if (r === 'employees') { if (S.user.role !== 'admin' && S.user.role !== 'assistant') { location.hash = '#/home'; return; } return window.Views.employees(shell, helpers()); }
+      if (r === 'access') return window.Views.access(shell, helpers());
+      if (r === 'signdata') { const ok = S.user.role === 'admin' || (S.user.role === 'assistant' && ((S.user.permissions || []).indexOf('view_ids') !== -1 || (S.user.tempPerms || []).indexOf('view_ids') !== -1)); if (!ok) { location.hash = '#/home'; return; } return window.Views.signupData(shell, helpers()); }
+      if (r === 'approvals') { if (S.user.role !== 'admin') { location.hash = '#/home'; return; } return await renderApprovals(); }
+      if (r === 'radar') { if (S.user.role !== 'admin') { location.hash = '#/home'; return; } return await renderRadar(); }
+      if (r === 'sections') return renderSections();
+      if (r === 'install') return renderInstall();
+      if (r === 'invite') return renderInvite();
+      if (r === 'etax') return window.Etax.view(shell, t, helpers());
+      if (r === 'txcheck') return window.TxCheck.view(shell, t, helpers());
+      if (r === 'chat') return window.Views.dm(shell, helpers());
+      if (r === 'room') return window.Views.chat(shell, helpers(), parts[1] && parts[1] !== 'group' ? parts[1] : null);
+      if (r === 'dm' && parts[1]) { location.hash = '#/room/' + parts[1]; return; }
+      if (r === 'dm') { location.hash = '#/chat'; return; }
+      if (r === 'logout') { await DB.signOut(); S.user = null; location.hash = ''; return renderAuth('login'); }
+      if (r === 'account') return await renderAccount();
+      return await renderHome();
+    } catch (e) {
+      console.error(e);
+      shell(`<div class="empty-state"><div class="big">⚠️</div><div class="t">${esc(e.message || 'Error')}</div></div>`, '');
+    }
+  }
+  function helpers() {
+    return { S, DB, E, t, T, esc, fmtSize, fmtDate, fmtTime, toast, openModal, closeModal, confirmModal, promptModal, fileIcon, bindGo, loadCompanies };
+  }
+
+  window.__KHAZNA_DB = DB;
+
+  // ---------- boot ----------
+  async function boot() {
+    if ('serviceWorker' in navigator && !DEMO) {
+      try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* ignore */ }
+    }
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; });
+    window.addEventListener('hashchange', async () => { await route(); refreshBell(); });
+    // notification bell badge: refresh on render + every 30s
+    const refreshBell = async () => {
+      try {
+        if (!S.user) return;
+        const n = await DB.unreadCount();
+        const b = document.getElementById('bell-badge');
+        if (b) { b.style.display = n ? 'grid' : 'none'; b.textContent = n > 99 ? '99+' : String(n); }
+      } catch (e) { /* ignore */ }
+    };
+    setInterval(refreshBell, 30000);
+    if (S.user) DB.pingSeen().catch(() => {});
+    setInterval(() => { if (S.user) DB.pingSeen().catch(() => {}); }, 60000);
+    window.__refreshBell = refreshBell;
+    S.user = await DB.getSession();
+    if (!DEMO) DB.onAuthChange((u, evt) => { const prev = S.user && S.user.id; S.user = u; if (u && prev === u.id) return; route(); });
+    await route();
+    refreshBell();
+  }
+
+  boot();
+  return { S, DB, t, esc, toast, route, DEMO };
+})();

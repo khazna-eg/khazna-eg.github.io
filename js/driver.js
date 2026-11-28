@@ -1,0 +1,648 @@
+// driver.js — Supabase-backed data driver. Same interface as demo.js.
+window.SupaDriver = function (cfg) {
+  const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  window.__KHAZNA_SB = sb; // debug/testing handle
+  const BUCKET = cfg.BUCKET;
+  let currentProfile = null;
+
+  async function profileOf(user) {
+    if (!user) { currentProfile = null; return null; }
+    const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    currentProfile = data ? { id: user.id, email: user.email, name: data.full_name || '', role: data.role, status: data.status, gender: data.gender || '', avatar: data.avatar_path || '', chatPrefs: data.chat_prefs || {} } : { id: user.id, email: user.email, name: '', role: 'user', status: 'pending', gender: '', avatar: '', chatPrefs: {} };
+    try {
+      const { data: gr } = await sb.from('permission_grants').select('permission').eq('grantee', user.id).is('revoked_at', null).gt('expires_at', new Date().toISOString());
+      currentProfile.tempPerms = (gr || []).map((r) => r.permission);
+    } catch (e) { currentProfile.tempPerms = []; }
+    return currentProfile;
+  }
+
+  return {
+    async getSession() {
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return null;
+      return profileOf(data.session.user);
+    },
+    onAuthChange(cb) {
+      sb.auth.onAuthStateChange(async (evt, session) => cb(session ? await profileOf(session.user) : null, evt));
+    },
+    async signIn(email, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      return profileOf(data.user);
+    },
+    async signUp(email, password, name, gender) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, gender: gender || '' } } });
+      if (error) throw error;
+      return data.user ? profileOf(data.user) : null;
+    },
+    async signOut() { await sb.auth.signOut(); },
+    async saveSignupData(file, info) {
+      const uid = currentProfile.id;
+      const ext = ((file.name.split('.').pop()) || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = uid + '/national-id.' + ext;
+      const { error: upErr } = await sb.storage.from('id-cards').upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+      if (upErr) throw upErr;
+      const { error } = await sb.from('signup_data').insert({ user_id: uid, full_name: info.name, phone: info.phone, email: info.email, national_id_path: path });
+      if (error) throw error;
+    },
+    async listSignupData() {
+      const { data, error } = await sb.from('signup_data').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async viewNationalId(subjectId, path) {
+      const { data, error } = await sb.storage.from('id-cards').createSignedUrl(path, 60);
+      if (error) throw error;
+      await sb.from('id_view_logs').insert({ viewer: currentProfile.id, viewer_name: currentProfile.name || currentProfile.email || '', subject: subjectId });
+      return data.signedUrl;
+    },
+    async listGovDeadlines() {
+      const { data, error } = await sb.from('gov_deadlines').select('*').order('due_date', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async addGovDeadline(row) {
+      const { error } = await sb.from('gov_deadlines').insert(Object.assign({ created_by: currentProfile.id }, row));
+      if (error) throw error;
+    },
+    async deleteGovDeadline(id) {
+      const { error } = await sb.from('gov_deadlines').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async deleteUser(target) {
+      const { error } = await sb.rpc('admin_delete_user', { target });
+      if (error) throw error;
+    },
+    async grantTemp(grantee, permission, hours) {
+      const expires_at = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+      const { error } = await sb.from('permission_grants').insert({ grantee, permission, expires_at, granted_by: currentProfile.id });
+      if (error) throw error;
+    },
+    async listGrants() {
+      const { data, error } = await sb.from('permission_grants').select('*').order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data;
+    },
+    async revokeGrant(id) {
+      const { error } = await sb.from('permission_grants').update({ revoked_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+    },
+    async listIdViewLogs() {
+      const { data, error } = await sb.from('id_view_logs').select('*').order('viewed_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data;
+    },
+    async setGender(g) {
+      if (!currentProfile) return;
+      const { error } = await sb.from('profiles').update({ gender: g }).eq('id', currentProfile.id);
+      if (error) throw error;
+      currentProfile.gender = g;
+    },
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) throw error;
+    },
+
+    async listUsers() {
+      const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async setUserStatus(id, status) {
+      const { error } = await sb.from('profiles').update({ status }).eq('id', id);
+      if (error) throw error;
+    },
+    async setUserRole(id, role, permissions) {
+      const { error } = await sb.from('profiles').update({ role, permissions: permissions || [] }).eq('id', id);
+      if (error) throw error;
+    },
+    async setUserAccess(id, companyIds) {
+      await sb.from('company_access').delete().eq('user_id', id);
+      if (companyIds && companyIds.length) {
+        const rows = companyIds.map((c) => ({ user_id: id, company_id: c }));
+        const { error } = await sb.from('company_access').insert(rows);
+        if (error) throw error;
+      }
+    },
+    async getUserAccess(id) {
+      const { data } = await sb.from('company_access').select('company_id').eq('user_id', id);
+      return (data || []).map((r) => r.company_id);
+    },
+
+    async listCompanies() {
+      const { data, error } = await sb.from('companies').select('*').order('created_at', { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    async addCompany(name) {
+      const { data, error } = await sb.from('companies').insert({ name }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async renameCompany(id, name) {
+      const { error } = await sb.from('companies').update({ name }).eq('id', id);
+      if (error) throw error;
+    },
+    async deleteCompany(id) {
+      const { error } = await sb.from('companies').delete().eq('id', id);
+      if (error) throw error;
+    },
+
+    async listFiles(opts) {
+      let q = sb.from('files').select('*').order('created_at', { ascending: false });
+      if (opts && opts.companyId) q = q.eq('company_id', opts.companyId);
+      if (opts && opts.section) q = q.eq('section', opts.section);
+      if (opts && opts.trash) q = q.not('deleted_at', 'is', null);
+      else q = q.is('deleted_at', null);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data;
+    },
+    async uploadFile(file, rec) {
+      // version control: same company+section+file_name continues the version chain
+      let rootId = null, version = 1;
+      try {
+        const { data: prev } = await sb.from('files').select('id, root_id, version')
+          .eq('company_id', rec.companyId).eq('section', rec.section).eq('file_name', rec.fileName)
+          .order('version', { ascending: false }).limit(1);
+        if (prev && prev.length) { rootId = prev[0].root_id || prev[0].id; version = (prev[0].version || 1) + 1; }
+      } catch (e) { /* older schema without version columns */ }
+      const safeName = rec.fileName.replace(/[\/\\]/g, '-');
+      const path = `${rec.companyId}/${rec.section}/${Date.now()}_${safeName}`;
+      const { error: upErr } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream' });
+      if (upErr) throw upErr;
+      const row = {
+        company_id: rec.companyId,
+        section: rec.section,
+        file_name: rec.fileName,
+        storage_path: path,
+        size_bytes: file.size,
+        mime_type: file.type || '',
+        year: rec.year || null,
+        sha256: rec.sha256 || null,
+        meta: rec.meta || {},
+        importance: rec.importance || 'normal'
+      };
+      if (rootId) { row.root_id = rootId; row.version = version; }
+      const { data, error } = await sb.from('files').insert(row).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async listChat(limit, threadId) {
+      let q = sb.from('chat_messages').select('*').order('created_at', { ascending: false }).limit(limit || 60);
+      q = threadId ? q.eq('thread_id', threadId) : q.is('thread_id', null);
+      const { data, error } = await q;
+      if (error) throw error;
+      return (data || []).reverse();
+    },
+    async sendChat(kind, body, audioPath, threadId, replyTo, forwarded) {
+      const me = (await sb.auth.getUser()).data.user;
+      const prof = await sb.from('profiles').select('full_name').eq('id', me.id).single();
+      const row = { sender: me.id, sender_name: (prof.data && prof.data.full_name) || me.email || '', kind, body: body || '', audio_path: audioPath || null };
+      if (threadId) row.thread_id = threadId;
+      if (replyTo) row.reply_to = replyTo;
+      if (forwarded) row.forwarded = true;
+      const { data, error } = await sb.from('chat_messages').insert(row).select().single();
+      if (error) throw error;
+      return data;
+    },
+    subscribeChat(onMsg, threadId) {
+      const filt = threadId ? `thread_id=eq.${threadId}` : 'thread_id=is.null';
+      const ch = sb.channel('chat-live-' + (threadId || 'group')).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: filt }, (payload) => onMsg(payload.new)).subscribe();
+      return () => { try { sb.removeChannel(ch); } catch (e) { /* ignore */ } };
+    },
+    async listMembers() {
+      const { data, error } = await sb.rpc('list_members');
+      if (error) throw error;
+      return data || [];
+    },
+    async getOrCreateThread(otherId) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { data: found } = await sb.from('dm_threads').select('id').or(`and(a.eq.${me.id},b.eq.${otherId}),and(a.eq.${otherId},b.eq.${me.id})`).limit(1);
+      if (found && found[0]) return found[0].id;
+      const { data, error } = await sb.from('dm_threads').insert({ a: me.id, b: otherId }).select('id').single();
+      if (error) {
+        const again = await sb.from('dm_threads').select('id').or(`and(a.eq.${me.id},b.eq.${otherId}),and(a.eq.${otherId},b.eq.${me.id})`).limit(1);
+        if (again.data && again.data[0]) return again.data[0].id;
+        throw error;
+      }
+      return data.id;
+    },
+    async listThreads() {
+      const me = (await sb.auth.getUser()).data.user;
+      const { data: threads, error } = await sb.from('dm_threads').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      const members = await this.listMembers();
+      const nameOf = {}; const avatarOf = {}; const seenOf = {};
+      members.forEach((m) => { nameOf[m.id] = m.full_name; avatarOf[m.id] = m.avatar_path || ''; seenOf[m.id] = m.last_seen || null; });
+      const { data: recent } = await sb.from('chat_messages').select('thread_id, kind, body, created_at').not('thread_id', 'is', null).order('created_at', { ascending: false }).limit(200);
+      const lastOf = {};
+      (recent || []).forEach((m) => { if (!lastOf[m.thread_id]) lastOf[m.thread_id] = m; });
+      return (threads || []).map((t) => {
+        const other = t.a === me.id ? t.b : t.a;
+        return { id: t.id, otherId: other, otherName: nameOf[other] || '—', otherAvatar: avatarOf[other] || '', lastSeen: seenOf[other] || null, last: lastOf[t.id] || null };
+      });
+    },
+    async markThreadRead(threadId) {
+      const me = (await sb.auth.getUser()).data.user;
+      await sb.from('dm_reads').upsert({ thread_id: threadId, user_id: me.id, read_at: new Date().toISOString() });
+    },
+    async threadOtherReadAt(threadId) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { data } = await sb.from('dm_reads').select('read_at').eq('thread_id', threadId).neq('user_id', me.id).limit(1);
+      return data && data[0] ? data[0].read_at : null;
+    },
+    async uploadChatFile(file, prefix, ext, contentType) {
+      const me = (await sb.auth.getUser()).data.user;
+      const path = `${prefix}/${me.id}_${Date.now()}.${ext || 'jpg'}`;
+      const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: contentType || 'image/jpeg', upsert: true });
+      if (error) throw error;
+      return path;
+    },
+    async setAvatar(path) {
+      const { error } = await sb.rpc('set_avatar', { p: path });
+      if (error) throw error;
+    },
+    async setChatPrefs(prefs) {
+      const { error } = await sb.rpc('set_chat_prefs', { p: prefs });
+      if (error) throw error;
+    },
+    async pingSeen() {
+      try { await sb.rpc('ping_seen'); } catch (e) { /* ignore */ }
+    },
+    async markGroupRead() {
+      const me = (await sb.auth.getUser()).data.user;
+      await sb.from('chat_reads').upsert({ user_id: me.id, read_at: new Date().toISOString() });
+    },
+    async deleteChatMessage(id) {
+      const { error } = await sb.from('chat_messages').update({ deleted: true, body: '', audio_path: null, reactions: {} }).eq('id', id);
+      if (error) throw error;
+    },
+    async editChatMessage(id, body) {
+      const { error } = await sb.from('chat_messages').update({ body, edited_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+    },
+    async starMessage(msgId, on) {
+      const me = (await sb.auth.getUser()).data.user;
+      if (on) {
+        const { error } = await sb.from('chat_stars').upsert({ user_id: me.id, msg_id: msgId });
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from('chat_stars').delete().eq('user_id', me.id).eq('msg_id', msgId);
+        if (error) throw error;
+      }
+    },
+    async listStarIds() {
+      const { data } = await sb.from('chat_stars').select('msg_id');
+      return new Set((data || []).map((r) => r.msg_id));
+    },
+    async listStarred() {
+      const { data } = await sb.from('chat_stars').select('msg_id, created_at').order('created_at', { ascending: false }).limit(100);
+      const ids = (data || []).map((r) => r.msg_id);
+      if (!ids.length) return [];
+      const { data: msgs } = await sb.from('chat_messages').select('*').in('id', ids);
+      const byId = {};
+      (msgs || []).forEach((m) => { byId[m.id] = m; });
+      return ids.map((id) => byId[id]).filter(Boolean);
+    },
+    async listChatHome() {
+      const me = (await sb.auth.getUser()).data.user;
+      const members = await this.listMembers();
+      const nameOf = {}; const avatarOf = {}; const seenOf = {};
+      members.forEach((m) => { nameOf[m.id] = m.full_name; avatarOf[m.id] = m.avatar_path || ''; seenOf[m.id] = m.last_seen || null; });
+      // group entry
+      const { data: myRead } = await sb.from('chat_reads').select('read_at').eq('user_id', me.id).limit(1);
+      const groupReadAt = myRead && myRead[0] ? myRead[0].read_at : '1970-01-01';
+      const { data: gLast } = await sb.from('chat_messages').select('kind, body, created_at, sender, sender_name').is('thread_id', null).order('created_at', { ascending: false }).limit(1);
+      const { count: gUnread } = await sb.from('chat_messages').select('id', { count: 'exact', head: true }).is('thread_id', null).neq('sender', me.id).gt('created_at', groupReadAt);
+      const group = { id: 'group', kind: 'group', name: null, avatar: '', lastSeen: null, last: gLast && gLast[0] ? gLast[0] : null, unread: gUnread || 0 };
+      // dm entries
+      const { data: threads } = await sb.from('dm_threads').select('*').order('created_at', { ascending: false });
+      const { data: recent } = await sb.from('chat_messages').select('thread_id, kind, body, created_at, sender, sender_name').not('thread_id', 'is', null).order('created_at', { ascending: false }).limit(300);
+      const lastOf = {};
+      (recent || []).forEach((m) => { if (!lastOf[m.thread_id]) lastOf[m.thread_id] = m; });
+      const { data: myDmReads } = await sb.from('dm_reads').select('thread_id, read_at').eq('user_id', me.id);
+      const readOf = {};
+      (myDmReads || []).forEach((r) => { readOf[r.thread_id] = r.read_at; });
+      const dms = (threads || []).map((t) => {
+        const other = t.a === me.id ? t.b : t.a;
+        const myReadAt = readOf[t.id] || '1970-01-01';
+        const unread = (recent || []).filter((m) => m.thread_id === t.id && m.sender !== me.id && m.created_at > myReadAt).length;
+        return { id: t.id, kind: 'dm', otherId: other, name: nameOf[other] || '—', avatar: avatarOf[other] || '', lastSeen: seenOf[other] || null, last: lastOf[t.id] || null, unread };
+      });
+      const sortKey = (e) => (e.last ? e.last.created_at : '');
+      return [group, ...dms].sort((x, y) => (sortKey(y) || '').localeCompare(sortKey(x) || ''));
+    },
+    typingChannel(onEvent) {
+      const ch = sb.channel('khazna-typing');
+      ch.on('broadcast', { event: 'typing' }, (p) => onEvent(p.payload)).subscribe();
+      return {
+        send: (threadKey) => { try { ch.send({ type: 'broadcast', event: 'typing', payload: { t: threadKey, n: (currentProfile && currentProfile.name) || '', u: (currentProfile && currentProfile.id) || '' } }); } catch (e) { /* ignore */ } },
+        stop: () => { try { sb.removeChannel(ch); } catch (e) { /* ignore */ } }
+      };
+    },
+    async uploadVoice(blob) {
+      const path = `chat/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webm`;
+      const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'audio/webm' });
+      if (error) throw error;
+      return path;
+    },
+    async uploadChatMedia(blob, ext, contentType) {
+      const path = `chat/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext || 'bin'}`;
+      const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: contentType || 'application/octet-stream' });
+      if (error) throw error;
+      return path;
+    },
+    async listStickers() {
+      const { data, error } = await sb.from('stickers').select('*').order('created_at', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async addMySticker(path) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { error } = await sb.from('stickers').insert({ owner: me.id, path });
+      if (error) throw error;
+    },
+    async toggleReaction(msgId, emoji) {
+      const { error } = await sb.rpc('toggle_chat_reaction', { msg_id: msgId, emoji });
+      if (error) throw error;
+    },
+    // ---- voice calls: WebRTC mesh, table signaling (free STUN, no TURN) ----
+    async startCall() {
+      const me = (await sb.auth.getUser()).data.user;
+      const { data, error } = await sb.from('calls').insert({ started_by: me.id }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async getCall(id) {
+      const { data, error } = await sb.from('calls').select('*').eq('id', id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    async getActiveCall() {
+      const { data, error } = await sb.from('calls').select('*').eq('ended', false).order('started_at', { ascending: false }).limit(1);
+      if (error) throw error;
+      const c = data && data[0];
+      if (!c) return null;
+      if (Date.now() - new Date(c.started_at).getTime() > 30 * 60 * 1000) return null;
+      return c;
+    },
+    async endCall(id) {
+      const { error } = await sb.from('calls').update({ ended: true }).eq('id', id);
+      if (error) throw error;
+    },
+    async joinCall(callId) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { error } = await sb.from('call_participants').upsert({ call_id: callId, user_id: me.id });
+      if (error) throw error;
+    },
+    async leaveCall(callId) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { error } = await sb.from('call_participants').delete().eq('call_id', callId).eq('user_id', me.id);
+      if (error) throw error;
+    },
+    async callParticipants(callId) {
+      const { data, error } = await sb.from('call_participants').select('user_id').eq('call_id', callId);
+      if (error) throw error;
+      return data || [];
+    },
+    async sendSignal(callId, toUser, kind, payload) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { error } = await sb.from('call_signals').insert({ call_id: callId, from_user: me.id, to_user: toUser, kind, payload });
+      if (error) throw error;
+    },
+    async fetchSignals(callId, sinceId, meId) {
+      const { data, error } = await sb.from('call_signals').select('*').eq('call_id', callId).eq('to_user', meId).gt('id', sinceId).order('id', { ascending: true }).limit(100);
+      if (error) throw error;
+      return data || [];
+    },
+    // ---- document approvals ----
+    async requestApproval(fileId, note) {
+      const me = (await sb.auth.getUser()).data.user;
+      const prof = await sb.from('profiles').select('full_name').eq('id', me.id).single();
+      const { error } = await sb.from('file_approvals').insert({ file_id: fileId, requested_by: me.id, requested_by_name: (prof.data && prof.data.full_name) || me.email || '', note: note || '' });
+      if (error) throw error;
+    },
+    async latestApprovals(fileIds) {
+      if (!fileIds.length) return [];
+      const { data, error } = await sb.from('file_approvals').select('*').in('file_id', fileIds).order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      const byFile = {};
+      for (const a of data || []) if (!byFile[a.file_id]) byFile[a.file_id] = a;
+      return Object.values(byFile);
+    },
+    async listPendingApprovals() {
+      const { data, error } = await sb.from('file_approvals').select('*, files(file_name, company_id)').eq('status', 'pending').order('created_at', { ascending: false }).limit(100);
+      if (error) throw error;
+      return data || [];
+    },
+    async decideApproval(id, status, note) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { error } = await sb.from('file_approvals').update({ status, decision_note: note || '', decided_by: me.id, decided_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+    },
+    // ---- recurring documents ----
+    async listRecurring() {
+      const { data, error } = await sb.from('recurring_docs').select('*').order('day_of_month', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async addRecurring(companyId, title, day, section) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { error } = await sb.from('recurring_docs').insert({ company_id: companyId || null, title, day_of_month: day, section: section || '', created_by: me.id });
+      if (error) throw error;
+    },
+    async delRecurring(id) {
+      const { error } = await sb.from('recurring_docs').delete().eq('id', id);
+      if (error) throw error;
+    },
+    // ---- notifications ----
+    async notifyAdmins(title, body) {
+      const { error } = await sb.from('notifications').insert({ title, body, is_read: false });
+      if (error) throw error;
+    },
+    async listNotifications(limit) {
+      const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(limit || 50);
+      if (error) throw error;
+      return data || [];
+    },
+    async unreadCount() {
+      const { count, error } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('is_read', false);
+      if (error) throw error;
+      return count || 0;
+    },
+    async markRead(id) {
+      const { error } = await sb.from('notifications').update({ is_read: true }).eq('id', id);
+      if (error) throw error;
+    },
+    async markAllRead() {
+      const { error } = await sb.from('notifications').update({ is_read: true }).eq('is_read', false);
+      if (error) throw error;
+    },
+    async listAllApprovals() {
+      const { data, error } = await sb.from('file_approvals').select('*').order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      return data || [];
+    },
+    // ---- tasks ----
+    async listTasks() {
+      const { data, error } = await sb.from('tasks').select('*').order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      return data || [];
+    },
+    async addTask(companyId, title, source) {
+      const me = (await sb.auth.getUser()).data.user;
+      const { error } = await sb.from('tasks').insert({ company_id: companyId || null, title, source: source || 'manual', created_by: me.id });
+      if (error) throw error;
+    },
+    async setTaskStatus(id, status) {
+      const { error } = await sb.from('tasks').update({ status, done_at: status === 'done' ? new Date().toISOString() : null }).eq('id', id);
+      if (error) throw error;
+    },
+    async delTask(id) {
+      const { error } = await sb.from('tasks').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async listVersions(rootId) {
+      const { data, error } = await sb.from('files').select('*').or(`id.eq.${rootId},root_id.eq.${rootId}`).order('version', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async fetchFileBlob(row) {
+      const { data, error } = await sb.storage.from(BUCKET).download(row.storage_path);
+      if (error) throw error;
+      return data;
+    },
+    async getFileUrl(row) {
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(row.storage_path, 300);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+    async setFileMeta(id, patch) {
+      const { error } = await sb.from('files').update(patch).eq('id', id);
+      if (error) throw error;
+    },
+    async getSetting(key) {
+      const { data, error } = await sb.from('app_settings').select('value').eq('key', key).maybeSingle();
+      if (error) return null;
+      return data ? data.value : null;
+    },
+    async setSetting(key, value) {
+      const { error } = await sb.from('app_settings').upsert({ key, value, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    },
+    async listChecklist(companyId) {
+      const { data, error } = await sb.from('checklist_items').select('*').eq('company_id', companyId).order('created_at', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async addChecklistItem(item) {
+      const { error } = await sb.from('checklist_items').insert(item);
+      if (error) throw error;
+    },
+    async toggleChecklistItem(id, done) {
+      const { error } = await sb.from('checklist_items').update({ done }).eq('id', id);
+      if (error) throw error;
+    },
+    async deleteChecklistItem(id) {
+      const { error } = await sb.from('checklist_items').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async trashFile(id) {
+      const { error } = await sb.from('files').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+    },
+    async restoreFile(id) {
+      const { error } = await sb.from('files').update({ deleted_at: null }).eq('id', id);
+      if (error) throw error;
+    },
+    async deleteFile(row) {
+      await sb.storage.from(BUCKET).remove([row.storage_path]);
+      const { error } = await sb.from('files').delete().eq('id', row.id);
+      if (error) throw error;
+    },
+
+    async getNotes(companyId) {
+      const { data } = await sb.from('notes').select('*').eq('company_id', companyId).maybeSingle();
+      return data ? data.content : '';
+    },
+    async saveNotes(companyId, content) {
+      const { error } = await sb.from('notes').upsert({ company_id: companyId, content, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    },
+
+    async createShareLink(companyId, days) {
+      const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+      const row = { token, company_id: companyId, expires_at: new Date(Date.now() + days * 86400000).toISOString() };
+      if (currentProfile && currentProfile.id) row.created_by = currentProfile.id;
+      const { error } = await sb.from('share_links').insert(row);
+      if (error) throw error;
+      return token;
+    },
+    async listShareLinks() {
+      const { data, error } = await sb.from('share_links').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    async revokeShareLink(id) {
+      const { error } = await sb.from('share_links').update({ revoked_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+    },
+    async getSharedFiles(token) {
+      const { data, error } = await sb.rpc('get_shared_files', { p_token: token });
+      if (error) throw error;
+      return data || [];
+    },
+    async logActivity(action, detail) {
+      await sb.from('activity').insert({
+        actor: currentProfile ? currentProfile.id : null,
+        actor_name: currentProfile ? (currentProfile.name || currentProfile.email || '') : '',
+        action, detail
+      });
+    },
+    async activityFor(userId, limit) {
+      const { data, error } = await sb.from('activity').select('*').eq('actor', userId).order('created_at', { ascending: false }).limit(limit || 50);
+      if (error) throw error;
+      return data;
+    },
+    async addEmployee(email, password, name) {
+      // Secondary client with no session persistence so the admin's session is untouched.
+      const tmp = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY,
+        { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const { error } = await tmp.auth.signUp({ email, password, options: { data: { full_name: name, added_by: 'owner' } } });
+      if (error) throw error;
+      try { await tmp.auth.signOut(); } catch (e) { /* ignore */ }
+    },
+    async listActivity(limit) {
+      const { data, error } = await sb.from('activity').select('*').order('created_at', { ascending: false }).limit(limit || 20);
+      if (error) throw error;
+      return data;
+    },
+
+    async listAppointments() {
+      const { data, error } = await sb.from('appointments').select('*').order('appt_date', { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    async addAppointment(title, apptDate, note) {
+      const { error } = await sb.from('appointments').insert({
+        title, appt_date: apptDate, note: note || '',
+        created_by: currentProfile ? currentProfile.id : null,
+        created_by_name: currentProfile ? (currentProfile.name || currentProfile.email || '') : ''
+      });
+      if (error) throw error;
+    },
+    async updateAppointment(id, patch) {
+      const { error } = await sb.from('appointments').update(patch).eq('id', id);
+      if (error) throw error;
+    },
+    async deleteAppointment(id) {
+      const { error } = await sb.from('appointments').delete().eq('id', id);
+      if (error) throw error;
+    },
+
+    onFileEvents(cb) {
+      return sb.channel('files-changes').on('postgres_changes', { event: '*', schema: 'public', table: 'files' }, cb).subscribe();
+    }
+  };
+};
