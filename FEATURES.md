@@ -391,3 +391,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - [x] Owner protection: profiles.protected column, Karma's row protected=true; guard_protected_owner trigger blocks role/status/protection change or deletion of protected rows even via direct SQL; protected rows lose remove/demote buttons everywhere
 - [x] Fixed latent crash: الموافقات page threw ReferenceError whenever a join request was pending (undefined isOwner/nmOf in admin view)
 - [x] Illustrated public install page (#/install, works logged out): drawn iPhone step cards (Safari → Share → Add to Home Screen → confirm), Android section (Chrome steps + native install button), "افتح خزنة" button, copy-link box to share the page; honest wording — explains steps, never promises auto-install
+
+## v128 — icons walkthrough video (Nov 28)
+- [x] Second explainer video LIVE: 16-slide icons walkthrough (كل أيقونة فيها إيه وبتعمل إيه), both genders — assets/tour-icons.mp4 (5m04s) + tour-icons-male.mp4 (4m33s) + posters; employee-addressed, credit "إعداد مهندسة كارما زين" on last slide; all 32 narration clips transcript-verified
+- [x] شرح المنصة modal holds BOTH videos (🎬 الفيديو التعريفي الكامل / 🧭 جولة الأيقونات), gender-matched, lazy-loaded
+- [x] build_slides.py: long slide titles auto-shrink to fit the frame (credit-line overflow fixed)
+- [x] Source scripts: assets/video-script-icons.json + video-script-icons-male.json
