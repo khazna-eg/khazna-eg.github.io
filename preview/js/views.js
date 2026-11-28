@@ -36,7 +36,7 @@ window.Views = (function () {
           <button class="icon-btn" id="c-check" title="${t('checklistTitle')}">✅</button>
           <button class="icon-btn" id="c-missing" title="${t('missingTitle')}">🔎</button>
           <button class="icon-btn" id="c-handover" title="${t('handoverTitle')}">📦</button>
-          ${(H.S.user && H.S.user.role === 'admin') ? `<button class="icon-btn" id="c-share" title="${t('shareLinkTitle')}">🔗</button>` : ''}
+          ${(H.S.user && (H.S.user.role === 'admin' || (H.S.user.permissions || []).indexOf('share_links') !== -1)) ? `<button class="icon-btn" id="c-share" title="${t('shareLinkTitle')}">🔗</button>` : ''}
           <button class="icon-btn" id="c-access" title="${t('accessTitle')}">🔑</button>
           <button class="icon-btn" id="c-ren" title="${t('rename')}">✏️</button>
           <button class="icon-btn danger" id="c-del" title="${t('deleteCompany')}">🗑</button>
@@ -408,7 +408,7 @@ window.Views = (function () {
             <button class="icon-btn danger" data-act="del" data-id="${f.id}" title="${t('deleteForever')}">🗑</button>` : `
             <button class="icon-btn" data-act="preview" data-id="${f.id}" title="${t('preview')}">👁</button>
             ${f.version > 1 ? `<button class="icon-btn" data-act="versions" data-id="${f.id}" title="${t('versions')}">🕓</button>` : ''}
-            ${(f.view_only && H.S.user.role !== 'admin') ? '' : `<button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>`}
+            ${((f.view_only || (H.S.user.permissions || []).indexOf('no_download') !== -1) && H.S.user.role !== 'admin') ? '' : `<button class="icon-btn" data-act="download" data-id="${f.id}" title="${t('download')}">⬇</button>`}
             ${H.S.user.role === 'admin' ? `<button class="icon-btn" data-act="viewonly" data-id="${f.id}" title="${t(f.view_only ? 'viewOnlyOff' : 'viewOnlyOn')}">${f.view_only ? '🔓' : '🔏'}</button>` : ''}
             <button class="icon-btn" data-act="data" data-id="${f.id}" title="${t('dataBtn')}">📋</button>
             <button class="icon-btn" data-act="summarize" data-id="${f.id}" title="${t('summarizeBtn')}">🤖</button>
@@ -478,7 +478,7 @@ window.Views = (function () {
             const isPdf = (f.mime_type || '').includes('pdf') || f.file_name.toLowerCase().endsWith('.pdf');
             if (isImg) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><img class="preview-img" src="${url}">${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
             else if (isPdf) openModal(`<h3>${esc(f.file_name)}</h3><div class="wm-wrap"><iframe class="preview-frame" src="${url}"></iframe>${wmLayer()}</div><div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('modal-root').innerHTML=''">${t('close')}</button></div>`, true);
-            else if (f.view_only && H.S.user.role !== 'admin') { toast(t('viewOnlyNoPreview'), 'warn'); }
+            else if ((f.view_only || (H.S.user.permissions || []).indexOf('no_download') !== -1) && H.S.user.role !== 'admin') { toast(t('viewOnlyNoPreview'), 'warn'); }
             else window.open(url, '_blank');
           } else if (act === 'versions') {
             const rootId = f.root_id || f.id;
@@ -1392,10 +1392,11 @@ window.Views = (function () {
           <div class="info"><div class="nm">${esc(u.full_name || '-')} ${badge(u)}</div><div class="em">${esc(u.email)}</div></div>
           <div class="actions">
             ${isOwner && u.status === 'approved' ? (u.role === 'assistant'
-              ? `<button class="btn btn-sm ${((u.permissions || []).indexOf('view_ids') !== -1) ? 'btn-danger' : 'btn-ghost'}" data-tgid="${u.id}" data-has="${((u.permissions || []).indexOf('view_ids') !== -1) ? 1 : 0}">🪪 ${((u.permissions || []).indexOf('view_ids') !== -1) ? t('revokeIds') : t('grantIds')}</button>
+              ? `<button class="btn btn-sm btn-ghost" data-perms="${u.id}">${t('permsBtn')}</button>
                  <button class="btn btn-sm btn-ghost" data-tg-temp="${u.id}">⏳ ${t('tempGrant')}</button>
                  <button class="btn btn-sm btn-ghost" data-rmassist="${u.id}">${t('removeAssistant')}</button>`
-              : `<button class="btn btn-sm btn-ghost" data-mkassist="${u.id}">${t('makeAssistant')}</button>`) : ''}
+              : `<button class="btn btn-sm btn-ghost" data-perms="${u.id}">${t('permsBtn')}</button>
+                 <button class="btn btn-sm btn-ghost" data-mkassist="${u.id}">${t('makeAssistant')}</button>`) : ''}
             ${isOwner ? `<button class="btn btn-sm btn-ghost" data-act-log="${u.id}">${t('empActivity')}</button>
             <button class="btn btn-sm btn-ghost" data-rmuser="${u.id}" data-nm="${esc(nmOf(u))}">🗑 ${t('removeUser')}</button>` : ''}
           </div>
@@ -1436,16 +1437,25 @@ window.Views = (function () {
           toast('✓', 'ok'); employees(shell, H);
         } catch (e) { toast(e.message || String(e), 'warn'); }
       });
-      document.querySelectorAll('[data-tgid]').forEach((b) => b.onclick = async () => {
-        try {
-          const u = users.find((x) => x.id === b.dataset.tgid);
-          const perms = (u && u.permissions) ? u.permissions.slice() : [];
-          const i = perms.indexOf('view_ids');
-          if (b.dataset.has === '1' && i !== -1) perms.splice(i, 1);
-          else if (b.dataset.has !== '1' && i === -1) perms.push('view_ids');
-          await DB.setUserRole(b.dataset.tgid, 'assistant', perms);
-          toast('✓', 'ok'); employees(shell, H);
-        } catch (e) { toast(e.message || String(e), 'warn'); }
+      document.querySelectorAll('[data-perms]').forEach((b) => b.onclick = () => {
+        const u = users.find((x) => x.id === b.dataset.perms);
+        if (!u) return;
+        const perms = (u.permissions || []);
+        const boxes = [['view_ids', t('permViewIds')], ['share_links', t('permShareLinks')], ['no_download', t('permNoDownload')]];
+        H.openModal(`<h3>${t('permsTitle', { name: esc(nmOf(u)) })}</h3>
+          <div class="tx-list">${boxes.map(([k, label]) => `<label class="chk-row"><input type="checkbox" class="pm-cb" value="${k}" ${perms.indexOf(k) !== -1 ? 'checked' : ''}> <span>${label}</span></label>`).join('')}</div>
+          <div class="modal-actions"><button class="btn btn-primary" id="pm-save">${t('save')}</button>
+          <button class="btn btn-ghost" id="pm-cancel">${t('cancel')}</button></div>`);
+        document.getElementById('pm-cancel').onclick = H.closeModal;
+        document.getElementById('pm-save').onclick = async () => {
+          const next = [...document.querySelectorAll('.pm-cb:checked')].map((x) => x.value);
+          const base = (u.role === 'assistant' && next.indexOf('approve_users') === -1 && (u.permissions || []).indexOf('approve_users') !== -1) ? ['approve_users', ...next] : next;
+          try {
+            await DB.setUserRole(u.id, u.role, base);
+            await DB.logActivity(t('permsTitle', { name: nmOf(u) }), base.join(', ') || '-').catch(() => {});
+            H.closeModal(); toast(t('permsSaved'), 'ok'); employees(shell, H);
+          } catch (e) { toast(e.message || String(e), 'warn'); }
+        };
       });
       document.querySelectorAll('[data-rmuser]').forEach((b) => b.onclick = () => {
         const nm = b.dataset.nm || '';
