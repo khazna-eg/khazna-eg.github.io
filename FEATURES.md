@@ -379,3 +379,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 ## v119 — العمل بدون إنترنت (قراءة) 📴
 - التطبيق نفسه بيفتح بدون نت (Service Worker بيخزن واجهة التطبيق)
 - آخر نسخة من قائمة الشركات والملفات بتتحفظ على الجهاز وتتعرض وقت انقطاع النت مع بانر واضح: التحميل والتعديل بيستنوا رجوع النت
+
+## v124 — in-depth explainer videos, gendered (Nov 28)
+- Both tour videos rebuilt on the REVISED employee-addressed scripts (no owner/admin-only lines): slides 3, 11, 13, 15, 16 rewritten in both genders.
+- Credit line "إعداد مهندسة كارما زين" spoken at the end and shown on the last slide, both versions.
+- assets/tour.mp4 = female narration (5m50s), assets/tour-male.mp4 = male narration (5m18s). 1080x1920, 15fps static slides.
+- Tour player picks video + poster by user gender (female → tour.mp4, default male → tour-male.mp4); still lazy modal, no autoplay, side-rail 🎬 icon only.

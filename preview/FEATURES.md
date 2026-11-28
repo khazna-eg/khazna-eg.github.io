@@ -167,9 +167,12 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - [x] premium.css staged at https://khazna-eg.github.io/preview/ — promote to root on her yes (add <link> to root index.html + deploy v46)
 
 ## Queued
-- [ ] ETA e-invoice → Form 10 section: file-prep first (upload Excel/CSV export → clean/map/dedupe → Form 10 sales+purchases CSV/Excel + review sheet: totals by rate, dropped rows, duplicates, pending/rejected). Later: ETA API pull per company (Client ID/Secret via VAULT LINK ONLY, never chat). She submits on the portal herself — never auto-submit. Free only. Screenshot to Karma when first piece works.
-- [ ] Explainer video — LAST, needs parent narration.
-- [ ] Sticker batch: next free number 55 (uploader pattern).
+- [x] v123: QA fix — uploadFile now records uploaded_by (was NULL, broke per-employee attribution); verified e2e
+- [x] Deep QA (11/28 phone 390px): smart-inbox upload flow, chat send/receive, employee permission blocks (no admin nav, #/admin redirects), admin view + approvals render, light+dark themes, Arabic filename end-to-end — all pass; fixtures cleaned, DB verified Karma-only
+- [x] v120: offline-read compromise — driver snapshot cache (khazna-snap-<uid>) + orange offline banner (shows when !onLine or snapshot fallback); offlineSim test hook
+- [x] ETA e-invoice → Form 10 section VERIFIED e2e (v119+, tested 11/28 ~9:56: Arabic header auto-map, 2 accepted/1 dup/1 rejected, Form 10 CSV + review sheet downloads work, self-submit disclaimer shown). Remaining later piece: (upload Excel/CSV export → clean/map/dedupe → Form 10 sales+purchases CSV/Excel + review sheet: totals by rate, dropped rows, duplicates, pending/rejected). Later: ETA API pull per company (Client ID/Secret via VAULT LINK ONLY, never chat). She submits on the portal herself — never auto-submit. Free only. Screenshot to Karma when first piece works.
+- [x] v121: Explainer video LIVE — 16-slide portrait tour (5m47s, assets/tour.mp4 8.1MB + poster), soft young Egyptian female narration (Achernar, clips by main), covers every feature + backup, keep-alive/downtime, hardening, 2-step login, app-lock, ETA self-submit disclaimer, iPhone mic caveat, call-flakiness honesty. Lazy-loaded modal player (no autoplay): side-rail 🎬 nav item + small home card. assets/video-script.json = source script, assets/build_slides.py = frame builder, segs/ intermediates not committed
+- [x] Sticker batch DONE — pack at 52 webp in private Supabase bucket stickers/pack/ (next free number 55 if she sends more; same uploader pattern: throwaway approved session uploads, psql registers owner-null rows, delete throwaway, verify counts)
 - [x] v48: iOS-WhatsApp chat restyle — back chevron on chat list, light frosted headers, big title, iOS accents, beige wallpaper, tailless bubbles, pill composer (Karma 6:03)
 - [x] v49: ETA tool CSV UTF-8 fix (Arabic headers without BOM)
 - [x] v50: iPhone system font stack site-wide + Apple Color Emoji priority; all emoji are real text emoji, no images/bundled fonts (Karma 6:06)
@@ -376,3 +379,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 ## v119 — العمل بدون إنترنت (قراءة) 📴
 - التطبيق نفسه بيفتح بدون نت (Service Worker بيخزن واجهة التطبيق)
 - آخر نسخة من قائمة الشركات والملفات بتتحفظ على الجهاز وتتعرض وقت انقطاع النت مع بانر واضح: التحميل والتعديل بيستنوا رجوع النت
+
+## v124 — in-depth explainer videos, gendered (Nov 28)
+- Both tour videos rebuilt on the REVISED employee-addressed scripts (no owner/admin-only lines): slides 3, 11, 13, 15, 16 rewritten in both genders.
+- Credit line "إعداد مهندسة كارما زين" spoken at the end and shown on the last slide, both versions.
+- assets/tour.mp4 = female narration (5m50s), assets/tour-male.mp4 = male narration (5m18s). 1080x1920, 15fps static slides.
+- Tour player picks video + poster by user gender (female → tour.mp4, default male → tour-male.mp4); still lazy modal, no autoplay, side-rail 🎬 icon only.
