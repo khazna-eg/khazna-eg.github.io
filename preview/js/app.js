@@ -342,6 +342,10 @@ window.App = (function () {
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `<div class="modal" style="max-width:520px;padding:14px;text-align:center">
       <h3 style="margin:0 0 10px">🎬 ${esc(t('tourTitle'))}</h3>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" id="tour-pick-main">🎬 ${esc(t('tourMainVideo'))}</button>
+        <button class="btn btn-ghost btn-sm" id="tour-pick-icons">🧭 ${esc(t('tourIconsVideo'))}</button>
+      </div>
       <video id="tour-vid" controls playsinline preload="none" poster="${((S.user && S.user.gender) === 'female') ? 'assets/tour-poster.png' : 'assets/tour-poster-male.png'}" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
       <div class="modal-actions" style="margin-top:10px"><button class="btn btn-ghost" id="tour-close">${esc(t('close') || 'قفل')}</button></div>
     </div>`;
@@ -350,9 +354,19 @@ window.App = (function () {
     const close = () => { try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) { /* ignore */ } overlay.remove(); };
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     overlay.querySelector('#tour-close').onclick = close;
-    // gendered narration: female users get tour.mp4, everyone else gets the masculine cut; lazy: only fetched when the modal opens; user must press play
+    // two videos in one place: the full tour and the icons walkthrough; both gender-matched (female users get the feminine cut); lazy: only fetched on pick; user must press play
     const gender = (S.user && S.user.gender) || 'male';
-    vid.src = (gender === 'female' ? 'assets/tour.mp4' : 'assets/tour-male.mp4') + '?v=124';
+    const fem = gender === 'female';
+    const setVid = (which) => {
+      const icons = which === 'icons';
+      overlay.querySelector('#tour-pick-main').className = icons ? 'btn btn-ghost btn-sm' : 'btn btn-primary btn-sm';
+      overlay.querySelector('#tour-pick-icons').className = icons ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
+      vid.poster = icons ? (fem ? 'assets/tour-icons-poster.png' : 'assets/tour-icons-poster-male.png') : (fem ? 'assets/tour-poster.png' : 'assets/tour-poster-male.png');
+      vid.src = (icons ? (fem ? 'assets/tour-icons.mp4' : 'assets/tour-icons-male.mp4') : (fem ? 'assets/tour.mp4' : 'assets/tour-male.mp4')) + '?v=128';
+    };
+    overlay.querySelector('#tour-pick-main').onclick = () => setVid('main');
+    overlay.querySelector('#tour-pick-icons').onclick = () => setVid('icons');
+    setVid('main');
   }
 
   // ---------- invite links ----------
