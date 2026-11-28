@@ -1117,12 +1117,14 @@ window.Views = (function () {
   // ---------- smart work center ----------
   async function work(shell, H) {
     const { DB, E, t, esc, toast } = H;
-    const [companies, files, tasks, recs] = await Promise.all([
-      H.loadCompanies(), DB.listFiles({}), DB.listTasks().catch(() => []), DB.listRecurring().catch(() => [])]);
+    const [companies, files, tasks, recs, users] = await Promise.all([
+      H.loadCompanies(), DB.listFiles({}), DB.listTasks().catch(() => []), DB.listRecurring().catch(() => []), DB.listUsers().catch(() => [])]);
     const now = new Date();
     const mKey = now.toISOString().slice(0, 7);
     const live = files.filter((f) => !f.deleted_at);
     const compName = (cid) => { const c = companies.find((x) => x.id === cid); return c ? c.name : ''; };
+    const staff = (users || []).filter((u) => u.status === 'approved');
+    const userName = (uid) => { const u = staff.find((x) => x.id === uid); return u ? (u.full_name || u.email || '') : ''; };
 
     // --- missing-information prediction: recurring due this month not uploaded + docs expiring within 30d ---
     const predicted = [];
@@ -1190,6 +1192,8 @@ window.Views = (function () {
 
     const openTasks = tasks.filter((x) => x.status === 'open');
     const doneTasks = tasks.filter((x) => x.status === 'done');
+    const workload = {};
+    openTasks.forEach((tk) => { const k = tk.assigned_to || ''; (workload[k] = workload[k] || []).push(tk); });
     shell(`
       <div class="section-title"><span class="st-ico">🧠</span> ${t('workTitle')}
         <button class="btn btn-sm btn-ghost" id="wk-sample">${t('sampleBtn')}</button></div>
@@ -1204,14 +1208,40 @@ window.Views = (function () {
         <div><div class="rem-title">${esc(s2.title)}</div><div class="rem-date">${t(s2.sec)}</div></div>
         <div class="actions"><button class="btn btn-sm btn-primary" data-sug="${i2}">${t('acceptTask')}</button></div></div>`).join('')}</div>`
         : `<div class="empty-state"><div class="t">${t('noIssues')} ✓</div></div>`}
+      <div class="section-title"><span class="st-ico">➕</span> ${t('taskNewTitle')}</div>
+      <div class="notes-box" style="display:flex;flex-direction:column;gap:8px">
+        <input class="input" id="tk-title" placeholder="${t('taskNewPh')}" style="width:100%">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select class="input" id="tk-company" style="flex:1;min-width:120px">
+            <option value="">${t('taskGeneral')}</option>
+            ${companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+          </select>
+          <select class="input" id="tk-assign" style="flex:1;min-width:120px">
+            <option value="">${t('taskUnassigned')}</option>
+            ${staff.map((u) => `<option value="${u.id}">${esc(u.full_name || u.email || '')}</option>`).join('')}
+          </select>
+          <button class="btn btn-primary btn-sm" id="tk-add">${t('taskAddBtn')}</button>
+        </div>
+      </div>
       <div class="section-title"><span class="st-ico">✅</span> ${t('openTasks')} (${openTasks.length})</div>
       ${openTasks.length ? `<div class="file-list">${openTasks.map((tk) => `
         <div class="reminder-row"><div class="rem-ico">${tk.source === 'auto' ? '🪄' : '📌'}</div>
-        <div><div class="rem-title">${esc(tk.title)}</div><div class="rem-date">${tk.company_id ? esc(compName(tk.company_id)) + ' · ' : ''}${H.fmtDate(tk.created_at)}</div></div>
+        <div><div class="rem-title">${esc(tk.title)}</div><div class="rem-date">${tk.assigned_to ? '👤 ' + esc(userName(tk.assigned_to)) + ' · ' : ''}${tk.company_id ? esc(compName(tk.company_id)) + ' · ' : ''}${H.fmtDate(tk.created_at)}</div></div>
         <div class="actions">
+          <select class="input" data-assign="${tk.id}" style="padding:4px 6px;font-size:.75rem;max-width:110px">
+            <option value="">${t('taskAssignTo')}</option>
+            ${staff.map((u) => `<option value="${u.id}" ${tk.assigned_to === u.id ? 'selected' : ''}>${esc(u.full_name || u.email || '')}</option>`).join('')}
+          </select>
           <button class="icon-btn" data-done="${tk.id}" title="${t('taskDone')}">✔️</button>
           <button class="icon-btn danger" data-tdel="${tk.id}" title="${t('del')}">🗑</button>
         </div></div>`).join('')}</div>` : `<div class="empty-state"><div class="t">${t('noIssues')}</div></div>`}
+      <div class="section-title"><span class="st-ico">👥</span> ${t('workloadTitle')}</div>
+      ${openTasks.length ? `<div class="file-list">${Object.keys(workload).sort((a, b) => workload[b].length - workload[a].length).map((k) => `
+        <div class="reminder-row"><div class="rem-ico">${k ? '👤' : '📥'}</div>
+        <div><div class="rem-title">${k ? esc(userName(k)) : t('taskUnassigned')}</div>
+        <div class="rem-date">${t('taskOpenCount', { n: workload[k].length })}</div></div>
+        <div class="actions"><span class="badge badge-pending">${workload[k].length}</span></div></div>`).join('')}</div>`
+        : `<div class="empty-state"><div class="t">${t('noIssues')} ✓</div></div>`}
       ${doneTasks.length ? `<details class="trash-zone"><summary>${t('doneTasks')} (${doneTasks.length})</summary>
         <div class="file-list">${doneTasks.slice(0, 20).map((tk) => `<div class="reminder-row" style="opacity:.6"><div class="rem-ico">✔️</div>
         <div><div class="rem-title" style="text-decoration:line-through">${esc(tk.title)}</div></div></div>`).join('')}</div></details>` : ''}
@@ -1243,6 +1273,17 @@ window.Views = (function () {
     document.querySelectorAll('[data-done]').forEach((b) => b.onclick = async () => {
       try { await DB.setTaskStatus(b.dataset.done, 'done'); toast('✓', 'ok'); work(shell, H); } catch (e) { toast(e.message || String(e), 'warn'); }
     });
+    document.querySelectorAll('[data-assign]').forEach((sel) => sel.onchange = async () => {
+      try { await DB.assignTask(sel.dataset.assign, sel.value || null); toast(t('taskAssignDone'), 'ok'); work(shell, H); } catch (e) { toast(e.message || String(e), 'warn'); }
+    });
+    document.getElementById('tk-add').onclick = async () => {
+      const title = document.getElementById('tk-title').value.trim();
+      if (!title) { toast(t('taskTitleReq'), 'warn'); return; }
+      try {
+        await DB.addTask(document.getElementById('tk-company').value || null, title, 'manual', document.getElementById('tk-assign').value || null);
+        toast(t('taskAdded'), 'ok'); work(shell, H);
+      } catch (e) { toast(e.message || String(e), 'warn'); }
+    };
     document.querySelectorAll('[data-tdel]').forEach((b) => b.onclick = async () => {
       try { await DB.delTask(b.dataset.tdel); toast('🗑', 'ok'); work(shell, H); } catch (e) { toast(e.message || String(e), 'warn'); }
     });

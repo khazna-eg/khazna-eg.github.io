@@ -658,10 +658,17 @@ window.SupaDriver = function (cfg) {
         return data || [];
       });
     },
-    async addTask(companyId, title, source) {
+    async addTask(companyId, title, source, assignedTo) {
       dirty();
       const me = (await sb.auth.getUser()).data.user;
-      const { error } = await sb.from('tasks').insert({ company_id: companyId || null, title, source: source || 'manual', created_by: me.id });
+      const row = { company_id: companyId || null, title, source: source || 'manual', created_by: me.id };
+      if (assignedTo) row.assigned_to = assignedTo;
+      const { error } = await sb.from('tasks').insert(row);
+      if (error) throw error;
+    },
+    async assignTask(id, userId) {
+      dirty();
+      const { error } = await sb.from('tasks').update({ assigned_to: userId || null }).eq('id', id);
       if (error) throw error;
     },
     async setTaskStatus(id, status) {
