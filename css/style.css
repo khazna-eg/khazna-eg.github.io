@@ -313,7 +313,7 @@ a{color:var(--primary);text-decoration:none}
 .file-ico.doc{background:#ece8fb}
 .file-name{font-weight:700;font-size:.95rem;word-break:break-word}
 .file-meta{font-size:.76rem;color:var(--muted)}
-.file-actions{display:flex;gap:6px;margin-inline-start:auto;flex-shrink:0}
+.file-actions{display:flex;gap:6px;margin-inline-start:auto;flex-shrink:1;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
 .trash-zone{margin-top:30px}
 .trash-zone summary{
   cursor:pointer;font-weight:800;color:var(--muted);font-size:.9rem;padding:8px 0;list-style:none;
