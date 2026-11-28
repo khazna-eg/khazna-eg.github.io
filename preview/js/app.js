@@ -477,11 +477,61 @@ window.App = (function () {
           </select>
           <button class="btn btn-sm btn-primary" id="ac-gender-save">${t('save')}</button></span></div>
       </div>
+      <div class="section-title" style="margin-top:18px"><span class="st-ico">🔐</span> ${t('mfaTitle')}</div>
+      <div class="notes-box" id="mfa-box"><div class="activity-row"><span class="ac-ico">⏳</span><span>…</span></div></div>
       <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
         <button class="btn btn-gold" id="ac-install" ${S.installEvt ? '' : 'disabled'}>📲 ${t('install')}</button>
         <button class="btn btn-ghost" id="ac-out">${t('logout')}</button>
       </div>`, 'account');
     document.getElementById('ac-out').onclick = async () => { await DB.signOut(); S.user = null; location.hash = ''; renderAuth('login'); };
+    // two-step verification (TOTP)
+    (async () => {
+      const box = document.getElementById('mfa-box');
+      if (!box) return;
+      let factors = [];
+      try { const lf = await window.__KHAZNA_SB.auth.mfa.listFactors(); factors = (lf.data && lf.data.totp) || []; } catch (e) { /* ignore */ }
+      const verified = factors.find((f) => f.status === 'verified');
+      box.innerHTML = verified
+        ? `<div class="activity-row"><span class="ac-ico">✅</span><span>${t('mfaOn')}</span></div>
+           <div style="margin-top:8px"><button class="btn btn-sm btn-danger" id="mfa-off">${t('mfaDisable')}</button></div>`
+        : `<div class="activity-row"><span class="ac-ico">🔓</span><span>${t('mfaOff')}</span></div>
+           <div style="margin-top:8px"><button class="btn btn-sm btn-primary" id="mfa-on">${t('mfaEnable')}</button></div>`;
+      const onBtn = document.getElementById('mfa-on');
+      if (onBtn) onBtn.onclick = async () => {
+        try {
+          const e = await window.__KHAZNA_SB.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'khazna-' + (S.user.email || '') });
+          if (e.error) throw e.error;
+          const fid = e.data.id;
+          openModal(`<h3>🔐 ${t('mfaTitle')}</h3>
+            <p style="font-size:.9rem;margin:8px 0">${t('mfaScan')}</p>
+            <div id="mfa-qr" style="display:grid;place-items:center;margin:10px 0"></div>
+            <div class="activity-row" style="direction:ltr;justify-content:center"><code id="mfa-secret" style="user-select:all">${e.data.totp.secret}</code></div>
+            <div class="field" style="margin-top:10px"><input id="mfa-code" class="input" inputmode="numeric" maxlength="6" dir="ltr" placeholder="123456" style="text-align:center;letter-spacing:4px"></div>
+            <div class="modal-actions"><button class="btn btn-primary" id="mfa-go">${t('mfaVerify')}</button>
+            <button class="btn btn-ghost" id="mfa-cancel">${t('cancel')}</button></div>`);
+          document.getElementById('mfa-qr').innerHTML = e.data.totp.qr_code || '';
+          document.getElementById('mfa-cancel').onclick = async () => { closeModal(); try { await window.__KHAZNA_SB.auth.mfa.unenroll({ factorId: fid }); } catch (x) { /* ignore */ } };
+          document.getElementById('mfa-go').onclick = async () => {
+            const code = document.getElementById('mfa-code').value.trim();
+            try {
+              const ch = await window.__KHAZNA_SB.auth.mfa.challenge({ factorId: fid });
+              if (ch.error) throw ch.error;
+              const v = await window.__KHAZNA_SB.auth.mfa.verify({ factorId: fid, challengeId: ch.data.id, code });
+              if (v.error) throw v.error;
+              closeModal(); toast(t('mfaDone'), 'ok'); renderAccount();
+            } catch (x) { toast(t('mfaErr'), 'warn'); }
+          };
+        } catch (x) { toast(x.message || String(x), 'warn'); }
+      };
+      const offBtn = document.getElementById('mfa-off');
+      if (offBtn) offBtn.onclick = async () => {
+        if (!(await confirmModal(t('mfaConfirmDisable')))) return;
+        try {
+          await window.__KHAZNA_SB.auth.mfa.unenroll({ factorId: verified.id });
+          toast(t('mfaDisabled'), 'ok'); renderAccount();
+        } catch (x) { toast(x.message || String(x), 'warn'); }
+      };
+    })();
     document.getElementById('ac-gender-save').onclick = async () => {
       const g = document.getElementById('ac-gender').value;
       await DB.setGender(g);
@@ -594,12 +644,46 @@ window.App = (function () {
     };
   }
 
+  function renderMfaGate() {
+    document.getElementById('app').innerHTML = `
+      <div class="pending-box">
+        <div class="big">🔐</div>
+        <h2>${t('mfaLoginTitle')}</h2>
+        <p>${t('mfaLoginSub')}</p>
+        <div class="field" style="margin-top:14px"><input id="gate-code" class="input" inputmode="numeric" maxlength="6" dir="ltr" placeholder="123456" style="text-align:center;letter-spacing:4px"></div>
+        <div style="margin-top:14px;display:flex;gap:10px;justify-content:center">
+          <button class="btn btn-primary" id="gate-go">${t('mfaVerify')}</button>
+          <button class="btn btn-ghost" id="gate-out">${t('logout')}</button>
+        </div>
+      </div>`;
+    document.getElementById('gate-out').onclick = async () => { await DB.signOut(); S.user = null; renderAuth('login'); };
+    const go = async () => {
+      const code = document.getElementById('gate-code').value.trim();
+      try {
+        const lf = await window.__KHAZNA_SB.auth.mfa.listFactors();
+        const f = ((lf.data && lf.data.totp) || []).find((x) => x.status === 'verified');
+        if (!f) return route();
+        const ch = await window.__KHAZNA_SB.auth.mfa.challenge({ factorId: f.id });
+        if (ch.error) throw ch.error;
+        const v = await window.__KHAZNA_SB.auth.mfa.verify({ factorId: f.id, challengeId: ch.data.id, code });
+        if (v.error) throw v.error;
+        route();
+      } catch (e) { toast(t('mfaErr'), 'warn'); }
+    };
+    document.getElementById('gate-go').onclick = go;
+    document.getElementById('gate-code').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+
   // ---------- router ----------
   async function route() {
     const hp = location.hash.replace(/^#\/?/, '').split('/');
     if (hp[0] === 'share' && hp[1]) return window.SharePage.view(hp[1]);
     if (!S.user) { T.setGender(''); renderAuth('login'); return; }
     T.setGender(S.user.gender || '');
+    try {
+      const aal = await window.__KHAZNA_SB.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.data && aal.data.currentLevel === 'aal1' && aal.data.nextLevel === 'aal2') return renderMfaGate();
+    } catch (e) { /* mfa check optional */ }
     if (S.user.status !== 'approved') { renderPending(S.user.status === 'rejected'); return; }
     const h = location.hash.replace(/^#\/?/, '') || 'home';
     const parts = h.split('/');
