@@ -122,11 +122,21 @@ window.App = (function () {
       try {
         if (!email || !/^\S+@\S+\.\S+$/.test(email)) { err.textContent = t('errEmail'); return; }
         if (isLogin) {
-          S.user = await DB.signIn(email, pass);
+          const lk = JSON.parse(localStorage.getItem('khazna-lock') || '{"n":0,"until":0}');
+          if (lk.until && Date.now() < lk.until) { err.textContent = t('errLocked').replace('{n}', Math.ceil((lk.until - Date.now()) / 60000)); return; }
+          try {
+            S.user = await DB.signIn(email, pass);
+            localStorage.removeItem('khazna-lock');
+          } catch (eLogin) {
+            lk.n = (lk.n || 0) + 1;
+            if (lk.n >= 5) { lk.until = Date.now() + 2 * 60000; lk.n = 0; }
+            localStorage.setItem('khazna-lock', JSON.stringify(lk));
+            throw eLogin;
+          }
         } else {
           const name = document.getElementById('a-name').value.trim();
           if (!name) { err.textContent = t('errName'); return; }
-          if (pass.length < 6) { err.textContent = t('errPass'); return; }
+          if (pass.length < 8 || !/[A-Za-z]/.test(pass) || !/[0-9]/.test(pass)) { err.textContent = t('errPass'); return; }
           const g = document.querySelector('input[name="a-gender"]:checked');
           if (!g) { err.textContent = t('pickGender'); return; }
           const phone = document.getElementById('a-phone').value.trim();
@@ -670,6 +680,8 @@ window.App = (function () {
     await new Promise((res, rej) => {
       const sc = document.createElement('script');
       sc.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+      sc.integrity = 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG';
+      sc.crossOrigin = 'anonymous';
       sc.onload = res; sc.onerror = () => rej(new Error('jszip cdn'));
       document.head.appendChild(sc);
     });

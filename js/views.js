@@ -604,6 +604,8 @@ window.Views = (function () {
     await new Promise((res, rej) => {
       const sc = document.createElement('script');
       sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+      sc.integrity = 'sha384-1zP4ZOtlk2FXAOiUArpMuWf7INJJKe/ROfYFAVSeUa11DEfXdKWGiPI3dVma2Gt0';
+      sc.crossOrigin = 'anonymous';
       sc.onload = res; sc.onerror = rej;
       document.head.appendChild(sc);
     });
@@ -1703,7 +1705,7 @@ window.Views = (function () {
       const r = m.reactions || {};
       const chips = Object.keys(r).filter((e) => (r[e] || []).length).map((e) => {
         const n = r[e].length; const mine = r[e].includes(myId);
-        return `<button class="rx-chip${mine ? ' mine' : ''}" data-rx="${m.id}" data-e="${e}">${e}${n > 1 ? ' ' + n : ''}</button>`;
+        return `<button class="rx-chip${mine ? ' mine' : ''}" data-rx="${m.id}" data-e="${esc(e)}">${esc(e)}${n > 1 ? ' ' + n : ''}</button>`;
       }).join('');
       return `<div class="rx-row" data-rxrow="${m.id}">${chips}<button class="rx-add" data-rxadd="${m.id}">😊</button></div>`;
     };
@@ -1739,9 +1741,9 @@ window.Views = (function () {
       const starMark = starIds.has(m.id) ? '<span class="wa-star">⭐</span>' : '';
       const meta = `<span class="wa-meta">${H.fmtTime(m.created_at)}${editedMark}${starMark}${ticks}</span>`;
       const fwdRow = m.forwarded ? `<div class="wa-fwd">↪︎ ${t('forwarded')}</div>` : '';
-      const senderRow = (!mine && !threadId) ? `<div class="chat-sender" onclick="event.stopPropagation();window.__profile('${m.sender}')">${esc(m.sender_name || '')}</div>` : '';
+      const senderRow = (!mine && !threadId) ? `<div class="chat-sender" onclick="event.stopPropagation();window.__profile('${esc(m.sender)}')">${esc(m.sender_name || '')}</div>` : '';
       const avaCell = (!mine && !threadId)
-        ? `<span class="wa-msg-ava" onclick="event.stopPropagation();window.__profile('${m.sender}')" style="cursor:pointer">${avaUrlOf[m.sender] ? `<img src="${avaUrlOf[m.sender]}" alt="">` : '👤'}</span>`
+        ? `<span class="wa-msg-ava" onclick="event.stopPropagation();window.__profile('${esc(m.sender)}')" style="cursor:pointer">${avaUrlOf[m.sender] ? `<img src="${esc(avaUrlOf[m.sender])}" alt="">` : '👤'}</span>`
         : '';
       let quote = '';
       if (m.reply_to && byId[m.reply_to]) {
@@ -1840,8 +1842,8 @@ window.Views = (function () {
     }
     const topBar = `<div class="wa-topbar">
       <button class="icon-btn" onclick="location.hash='#/chat'" style="font-size:1.5rem">›</button>
-      <span class="wa-top-ava" id="room-ava" ${roomOtherId ? `onclick="window.__profile('${roomOtherId}')" style="cursor:pointer"` : ''}>${roomAva.startsWith('IMG:') ? '👤' : roomAva}</span>
-      <div class="wa-top-info" ${roomOtherId ? `onclick="window.__profile('${roomOtherId}')" style="cursor:pointer"` : ''}>
+      <span class="wa-top-ava" id="room-ava" ${roomOtherId ? `onclick="window.__profile('${esc(roomOtherId)}')" style="cursor:pointer"` : ''}>${roomAva.startsWith('IMG:') ? '👤' : roomAva}</span>
+      <div class="wa-top-info" ${roomOtherId ? `onclick="window.__profile('${esc(roomOtherId)}')" style="cursor:pointer"` : ''}>
         <div class="wa-top-name">${esc(threadId ? (threadTitle || t('tabPrivate')) : t('chatTitle'))}</div>
         <div class="wa-top-status" id="room-status">${esc(roomStatus)}</div>
       </div>
