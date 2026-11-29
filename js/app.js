@@ -699,6 +699,12 @@ window.App = (function () {
           </select>
           <button class="btn btn-sm btn-primary" id="ac-gender-save">${t('save')}</button></span></div>
       </div>
+      <div class="section-title" style="margin-top:18px"><span class="st-ico">📧</span> ${t('emailAlertsTitle')}</div>
+      <div class="notes-box">
+        <div class="activity-row"><span class="ac-ico">⏰</span><span>${t('emailAlertsDesc')}</span></div>
+        <div class="activity-row"><span class="ac-ico">🔀</span><span>${t('emailAlertsState')}: <b id="ea-state">${u.email_alerts === false ? t('emailAlertsOff') : t('emailAlertsOn')}</b>
+          <button class="btn btn-sm btn-primary" id="ea-toggle">${u.email_alerts === false ? t('mfaEnable') : t('mfaDisable')}</button></span></div>
+      </div>
       <div id="backup-slot"></div>
       <div class="section-title" style="margin-top:18px"><span class="st-ico">🔐</span> ${t('mfaTitle')}</div>
       <div class="notes-box" id="mfa-box"><div class="activity-row"><span class="ac-ico">⏳</span><span>…</span></div></div>
@@ -709,6 +715,19 @@ window.App = (function () {
         <button class="btn btn-ghost" id="ac-out">${t('logout')}</button>
       </div>`, 'account');
     document.getElementById('ac-out').onclick = async () => { await DB.signOut(); S.user = null; location.hash = ''; renderAuth('login'); };
+    document.getElementById('ea-toggle').onclick = async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      try {
+        const next = !(S.user.email_alerts !== false);
+        await DB.setEmailAlerts(next);
+        S.user.email_alerts = next;
+        document.getElementById('ea-state').textContent = next ? t('emailAlertsOn') : t('emailAlertsOff');
+        btn.textContent = next ? t('mfaDisable') : t('mfaEnable');
+        toast('✓', 'ok');
+      } catch (e) { toast(e.message || String(e), 'warn'); }
+      btn.disabled = false;
+    };
     // full backup export (owner/admin only, downloads to her own device)
     if (true) {
       const slot = document.getElementById('backup-slot');

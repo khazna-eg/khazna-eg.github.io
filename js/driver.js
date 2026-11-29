@@ -45,7 +45,7 @@ window.SupaDriver = function (cfg) {
     if (!user) { currentProfile = null; snap.setUser(null); return null; }
     snap.setUser(user.id);
     const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    currentProfile = data ? { id: user.id, email: user.email, name: data.full_name || '', role: data.role, status: data.status, gender: data.gender || '', permissions: data.permissions || [], avatar: data.avatar_path || '', chatPrefs: data.chat_prefs || {} } : { id: user.id, email: user.email, name: '', role: 'user', status: 'pending', gender: '', avatar: '', chatPrefs: {} };
+    currentProfile = data ? { id: user.id, email: user.email, name: data.full_name || '', role: data.role, status: data.status, gender: data.gender || '', email_alerts: data.email_alerts !== false, permissions: data.permissions || [], avatar: data.avatar_path || '', chatPrefs: data.chat_prefs || {} } : { id: user.id, email: user.email, name: '', role: 'user', status: 'pending', gender: '', avatar: '', chatPrefs: {} };
     try {
       const { data: gr } = await sb.from('permission_grants').select('permission').eq('grantee', user.id).is('revoked_at', null).gt('expires_at', new Date().toISOString());
       currentProfile.tempPerms = (gr || []).map((r) => r.permission);
@@ -141,6 +141,12 @@ window.SupaDriver = function (cfg) {
       const { data, error } = await sb.from('id_view_logs').select('*').order('viewed_at', { ascending: false }).limit(50);
       if (error) throw error;
       return data;
+    },
+    async setEmailAlerts(on) {
+      dirty();
+      const { error } = await sb.from('profiles').update({ email_alerts: !!on }).eq('id', currentProfile.id);
+      if (error) throw error;
+      if (currentProfile) currentProfile.email_alerts = !!on;
     },
     async setGender(g) {
       if (!currentProfile) return;
