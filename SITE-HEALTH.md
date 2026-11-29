@@ -15,3 +15,7 @@
 ## لو الموقع وقع فعلًا:
 - جرّبي تاني بعد دقائق (عطل مؤقت).
 - لو لسه: افتحي supabase.com → المشروع → لو مكتوب Paused اضغطي Resume.
+
+## 2026-11-29 — assets restored + deploy recipe change
+- v147's deploy accidentally wiped assets/ (logo, icons, posters, tour videos) via rsync --delete from a build dir without them. Restored from bcdd92c in 951a28d.
+- DEPLOY RECIPE CHANGE (permanent): both rsync commands must add `--exclude 'assets'` so builds never wipe assets/ again. Large media lives in assets/ only, never in /tmp/src-v133/out.
