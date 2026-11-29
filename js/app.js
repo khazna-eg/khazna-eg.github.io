@@ -9,6 +9,20 @@ window.App = (function () {
 
   const S = { user: null, companies: [], route: 'home', params: {}, installEvt: null };
 
+  const __jsLoaded = {};
+  function loadJsOnce(name) {
+    if (__jsLoaded[name]) return __jsLoaded[name];
+    __jsLoaded[name] = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = name + '?v=' + (window.KHAZNA_V || '');
+      sc.onload = res;
+      sc.onerror = () => { delete __jsLoaded[name]; rej(new Error('load ' + name)); };
+      document.head.appendChild(sc);
+    });
+    return __jsLoaded[name];
+  }
+
+
   // ---------- helpers ----------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function fmtSize(n) {
@@ -1187,18 +1201,6 @@ window.App = (function () {
     }
   }
   function helpers() {
-  const __jsLoaded = {};
-  function loadJsOnce(name) {
-    if (__jsLoaded[name]) return __jsLoaded[name];
-    __jsLoaded[name] = new Promise((res, rej) => {
-      const sc = document.createElement('script');
-      sc.src = name + '?v=' + (window.KHAZNA_V || '');
-      sc.onload = res;
-      sc.onerror = () => { delete __jsLoaded[name]; rej(new Error('load ' + name)); };
-      document.head.appendChild(sc);
-    });
-    return __jsLoaded[name];
-  }
     return { S, DB, E, t, T, esc, fmtSize, fmtDate, fmtTime, toast, openModal, closeModal, confirmModal, promptModal, fileIcon, bindGo, loadCompanies, loadJsZip };
   }
 
