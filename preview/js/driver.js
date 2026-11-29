@@ -680,6 +680,27 @@ window.SupaDriver = function (cfg) {
       const { error } = await sb.from('tasks').insert(row);
       if (error) throw error;
     },
+    async listProjects() {
+      const { data, error } = await sb.from('prj_projects').select('*').order('created_at', { ascending: false }).limit(500);
+      if (error) throw error;
+      return data || [];
+    },
+    async addProject(row) {
+      dirty();
+      row.created_by = (await sb.auth.getUser()).data.user.id;
+      const { error } = await sb.from('prj_projects').insert(row);
+      if (error) throw error;
+    },
+    async updProject(id, patch) {
+      dirty();
+      const { error } = await sb.from('prj_projects').update(patch).eq('id', id);
+      if (error) throw error;
+    },
+    async delProject(id) {
+      dirty();
+      const { error } = await sb.from('prj_projects').delete().eq('id', id);
+      if (error) throw error;
+    },
     async listWarehouses() {
       const { data, error } = await sb.from('wh_warehouses').select('*').order('created_at', { ascending: false }).limit(200);
       if (error) throw error;
