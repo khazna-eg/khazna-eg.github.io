@@ -680,6 +680,54 @@ window.SupaDriver = function (cfg) {
       const { error } = await sb.from('tasks').insert(row);
       if (error) throw error;
     },
+    async listHrEmployees() {
+      const { data, error } = await sb.from('hr_employees').select('*').order('created_at', { ascending: false }).limit(500);
+      if (error) throw error;
+      return data || [];
+    },
+    async addHrEmployee(row) {
+      dirty();
+      row.created_by = (await sb.auth.getUser()).data.user.id;
+      const { error } = await sb.from('hr_employees').insert(row);
+      if (error) throw error;
+    },
+    async delHrEmployee(id) {
+      dirty();
+      const { error } = await sb.from('hr_employees').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async listHrLeave() {
+      const { data, error } = await sb.from('hr_leave').select('*').order('from_date', { ascending: false, nullsFirst: false }).limit(500);
+      if (error) throw error;
+      return data || [];
+    },
+    async addHrLeave(row) {
+      dirty();
+      row.created_by = (await sb.auth.getUser()).data.user.id;
+      const { error } = await sb.from('hr_leave').insert(row);
+      if (error) throw error;
+    },
+    async delHrLeave(id) {
+      dirty();
+      const { error } = await sb.from('hr_leave').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async listHrDocs() {
+      const { data, error } = await sb.from('hr_docs').select('*').order('expiry_date', { ascending: true, nullsFirst: false }).limit(500);
+      if (error) throw error;
+      return data || [];
+    },
+    async addHrDoc(row) {
+      dirty();
+      row.created_by = (await sb.auth.getUser()).data.user.id;
+      const { error } = await sb.from('hr_docs').insert(row);
+      if (error) throw error;
+    },
+    async delHrDoc(id) {
+      dirty();
+      const { error } = await sb.from('hr_docs').delete().eq('id', id);
+      if (error) throw error;
+    },
     async assignTask(id, userId) {
       dirty();
       const { error } = await sb.from('tasks').update({ assigned_to: userId || null }).eq('id', id);
