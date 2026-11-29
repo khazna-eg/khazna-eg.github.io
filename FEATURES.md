@@ -690,3 +690,7 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 ## v194 — Warehouses & inventory (المخازن والمخزون)
 - New tables wh_warehouses / wh_items / wh_moves (RLS: is_approved select, is_writer write).
 - New lazy page #/inventory: warehouses CRUD, items with unit + reorder level, in/out movements; balance = in − out computed on read; 🟠 low-stock badge at/below reorder level; stats row; Arabic + English i18n + explainer keys.
+
+## v195 — Projects center (المشاريع)
+- New table prj_projects (RLS: is_approved select, is_writer write).
+- New lazy page #/projects: projects with status (active/done/on hold), deadline, budget, note; overdue projects flag red (simple date arithmetic, labelled as such); stats row; mark done / hold / resume; Arabic + English i18n + explainer keys.
