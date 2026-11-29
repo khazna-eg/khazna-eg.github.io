@@ -144,7 +144,7 @@ window.SupaDriver = function (cfg) {
     },
     async setEmailAlerts(on) {
       dirty();
-      const { error } = await sb.from('profiles').update({ email_alerts: !!on }).eq('id', currentProfile.id);
+      const { error } = await sb.rpc('set_my_email_alerts', { p_on: !!on });
       if (error) throw error;
       if (currentProfile) currentProfile.email_alerts = !!on;
     },
