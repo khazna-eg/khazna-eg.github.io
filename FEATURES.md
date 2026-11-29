@@ -698,3 +698,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 ## v196 — Purchasing center (المشتريات)
 - New table pur_orders (RLS: is_approved select, is_writer write).
 - New lazy page #/purchasing: purchase orders with supplier, quantity, unit price and status (ordered/received/cancelled); ordered and received value totals (plain sums, labelled as such); mark received / cancel; Arabic + English i18n + explainer keys.
+## v197 — مركز الإدارة: القرارات + الشكاوى والمقترحات (بنود «الأنظمة الإدارية المتقدمة» من قائمة كارما 1:54)
+- جدولان جديدان `adm_decisions` و`adm_feedback` بسياسات زي المشتريات/المشاريع (المعتمدون يقرأوا، الكتّاب يضيفوا ويعدلوا ويمسحوا).
+- صفحة كسولة جديدة `#/ops` (🏛️ مركز الإدارة) فيها قسمين: سجل القرارات الإدارية (عنوان + المسؤول عن التنفيذ + تفاصيل + تاريخ) بحالات معتمد ✓ / قيد التنفيذ ⏳ / منفذ ✅ بأزرار تحويل، وقسم الشكاوى والمقترحات (نوع شكوى 📣 أو اقتراح 💡 + النص + «من» اختياري) بحالات جديد 🆕 / قيد المراجعة ⏳ / تم الحل ✅.
+- صف إحصاءات (عدد القرارات، قرارات مفتوحة، شكاوى مفتوحة، مقترحات مفتوحة) وملاحظة صدق فوق الصفحة إن الحالات بتتغيّر يدويًا من الفريق ومفيش تحليل آلي.
+- اتختبر بحساب تجريبي: إضافة قرار ✓، تحويله لقيد التنفيذ ثم منفذ ✓ (عداد القرارات المفتوحة رجع 0)، إضافة شكوى وتحويلها لقيد المراجعة ثم تم الحل ✓، إضافة اقتراح ظهر بشارة 🆕 ✓ (عداد المقترحات المفتوحة = 1).
+- التنظيف: الصفوف التجريبية والأنشطة والحساب التجريبي اتمسحوا. القاعدة بعد التنظيف: adm_decisions=0, adm_feedback=0, companies=1, files=0, profiles=2, auth=2, activity=6, notif=206 — زي الأرقام الأصلية.
