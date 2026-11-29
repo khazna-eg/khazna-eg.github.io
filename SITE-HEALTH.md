@@ -19,3 +19,8 @@
 ## 2026-11-29 — assets restored + deploy recipe change
 - v147's deploy accidentally wiped assets/ (logo, icons, posters, tour videos) via rsync --delete from a build dir without them. Restored from bcdd92c in 951a28d.
 - DEPLOY RECIPE CHANGE (permanent): both rsync commands must add `--exclude 'assets'` so builds never wipe assets/ again. Large media lives in assets/ only, never in /tmp/src-v133/out.
+
+## 2026-11-29 v211 + security
+- v211: phone sidebar 74px -> 60px, vertically scrollable (overflow-y:auto), logout always reachable; html,body overflow-x:clip kills the RTL horizontal wobble (was scrollX=-10 from toast-root under classic scrollbars).
+- RLS: hr_employees/hr_leave/hr_attendance/hr_docs SELECT policies were is_approved() (every approved user could read salaries, phones, leave, attendance). Narrowed to is_admin(). Writes unchanged (is_writer()). Verified empirically with a synthetic non-admin account + demo rows (deleted after).
+- Brevo remnants removed; alert_settings empty and disabled; cron khazna-contract-alerts active=false.
