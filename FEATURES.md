@@ -686,3 +686,7 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - 3 جداول جديدة (hr_employees, hr_leave, hr_docs) بسياسات زي المهام (المعتمدون يقرأوا، الكتّاب يضيفوا ويعدلوا ويمسحوا). الصفحة بتتحمّل كسولًا عند فتحها بس.
 - اتختبر بحساب تجريبي: إضافة موظف ✓، إجازة ✓، مستند بشارة «باقي 20 يوم» ✓، مرتبات: صفين اتقروا، الصافي 9,000 و9,000 والإجمالي 18,000 ✓.
 - التنظيف: كل الصفوف التجريبية اتمسحت (by created_by + الاسم بالظبط)، الحساب اتمسح. الجداول فاضية، profiles=2, auth=2.
+
+## v194 — Warehouses & inventory (المخازن والمخزون)
+- New tables wh_warehouses / wh_items / wh_moves (RLS: is_approved select, is_writer write).
+- New lazy page #/inventory: warehouses CRUD, items with unit + reorder level, in/out movements; balance = in − out computed on read; 🟠 low-stock badge at/below reorder level; stats row; Arabic + English i18n + explainer keys.
