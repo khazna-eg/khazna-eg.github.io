@@ -446,7 +446,7 @@ window.App = (function () {
       ['📄', t('reqTitle'), '#/requests'],
       ['💾', t('storageTitle'), '#/storage'],
       ['🔑', t('accessMenuTitle'), '#/access'],
-      ['🧾', t('etaxTitle'), '#/etax'], ['📋', t('txTitle'), '#/txcheck'], ['🧮', t('calcTitle'), '#/calc'], ['📈', t('pnlTitle'), '#/pnl'], ['🔎', t('erTitle'), '#/ereview'], ['🚚', t('supTitle'), '#/suppliers'], ['📜', t('ctTitle'), '#/contracts'], ['⏳', t('agTitle'), '#/aging'], ['💸', t('cfTitle'), '#/cashflow'], ['🎯', t('bgTitle'), '#/budget'], ['🏢', t('asTitle'), '#/assets'], ['🔗', t('maTitle'), '#/match'], ['🗃️', t('ccTitle'), '#/closecheck'], ['🏦', t('chTitle'), '#/cheques'], ['🪙', t('pcTitle'), '#/pettycash'], ['🤝', t('prTitle'), '#/parties'], ['🧑‍💼', t('hrTitle'), '#/hr'], ['💬', t('chatTitle'), '#/chat'], ['📝', t('templatesTitle'), '#/templates'], ['📲', t('navInstall'), '#/install'], ['🔗', t('inviteTitle'), '#/invite'], ['👤', t('navAccount'), '#/account']];
+      ['🧾', t('etaxTitle'), '#/etax'], ['📋', t('txTitle'), '#/txcheck'], ['🧮', t('calcTitle'), '#/calc'], ['📈', t('pnlTitle'), '#/pnl'], ['🔎', t('erTitle'), '#/ereview'], ['🚚', t('supTitle'), '#/suppliers'], ['📜', t('ctTitle'), '#/contracts'], ['⏳', t('agTitle'), '#/aging'], ['💸', t('cfTitle'), '#/cashflow'], ['🎯', t('bgTitle'), '#/budget'], ['🏢', t('asTitle'), '#/assets'], ['🔗', t('maTitle'), '#/match'], ['🗃️', t('ccTitle'), '#/closecheck'], ['🏦', t('chTitle'), '#/cheques'], ['🪙', t('pcTitle'), '#/pettycash'], ['🤝', t('prTitle'), '#/parties'], ['🧑‍💼', t('hrTitle'), '#/hr'], ['🏬', t('whTitle'), '#/inventory'], ['💬', t('chatTitle'), '#/chat'], ['📝', t('templatesTitle'), '#/templates'], ['📲', t('navInstall'), '#/install'], ['🔗', t('inviteTitle'), '#/invite'], ['👤', t('navAccount'), '#/account']];
     shell(`
       <div class="section-title"><span class="st-ico">🧩</span> ${t('sectionsTitle')}</div>
       <div class="field"><input class="input" id="sec-search" placeholder="${t('searchSections')}" autofocus></div>
@@ -1183,6 +1183,7 @@ window.App = (function () {
       if (r === 'pettycash') { await loadJsOnce('js/pettycash.js'); return window.PettyCash.view(shell, t, helpers()); }
       if (r === 'parties') { await loadJsOnce('js/parties.js'); return window.Parties.view(shell, t, helpers()); }
       if (r === 'hr') { await loadJsOnce('js/hr.js'); return window.HR.view(shell, t, helpers()); }
+      if (r === 'inventory') { await loadJsOnce('js/inventory.js'); return window.Inventory.view(shell, t, helpers()); }
       if (r === 'dates') return window.Views.dates(shell, helpers());
       if (r === 'calendar') return window.Views.calendar(shell, helpers());
       if (r === 'compare') return window.Views.compare(shell, helpers());

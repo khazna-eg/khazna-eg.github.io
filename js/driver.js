@@ -680,6 +680,54 @@ window.SupaDriver = function (cfg) {
       const { error } = await sb.from('tasks').insert(row);
       if (error) throw error;
     },
+    async listWarehouses() {
+      const { data, error } = await sb.from('wh_warehouses').select('*').order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      return data || [];
+    },
+    async addWarehouse(row) {
+      dirty();
+      row.created_by = (await sb.auth.getUser()).data.user.id;
+      const { error } = await sb.from('wh_warehouses').insert(row);
+      if (error) throw error;
+    },
+    async delWarehouse(id) {
+      dirty();
+      const { error } = await sb.from('wh_warehouses').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async listWhItems() {
+      const { data, error } = await sb.from('wh_items').select('*').order('created_at', { ascending: false }).limit(1000);
+      if (error) throw error;
+      return data || [];
+    },
+    async addWhItem(row) {
+      dirty();
+      row.created_by = (await sb.auth.getUser()).data.user.id;
+      const { error } = await sb.from('wh_items').insert(row);
+      if (error) throw error;
+    },
+    async delWhItem(id) {
+      dirty();
+      const { error } = await sb.from('wh_items').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async listWhMoves() {
+      const { data, error } = await sb.from('wh_moves').select('*').order('created_at', { ascending: false }).limit(1000);
+      if (error) throw error;
+      return data || [];
+    },
+    async addWhMove(row) {
+      dirty();
+      row.created_by = (await sb.auth.getUser()).data.user.id;
+      const { error } = await sb.from('wh_moves').insert(row);
+      if (error) throw error;
+    },
+    async delWhMove(id) {
+      dirty();
+      const { error } = await sb.from('wh_moves').delete().eq('id', id);
+      if (error) throw error;
+    },
     async listHrEmployees() {
       const { data, error } = await sb.from('hr_employees').select('*').order('created_at', { ascending: false }).limit(500);
       if (error) throw error;
