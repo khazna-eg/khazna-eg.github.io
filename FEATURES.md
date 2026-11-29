@@ -694,3 +694,7 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 ## v195 — Projects center (المشاريع)
 - New table prj_projects (RLS: is_approved select, is_writer write).
 - New lazy page #/projects: projects with status (active/done/on hold), deadline, budget, note; overdue projects flag red (simple date arithmetic, labelled as such); stats row; mark done / hold / resume; Arabic + English i18n + explainer keys.
+
+## v196 — Purchasing center (المشتريات)
+- New table pur_orders (RLS: is_approved select, is_writer write).
+- New lazy page #/purchasing: purchase orders with supplier, quantity, unit price and status (ordered/received/cancelled); ordered and received value totals (plain sums, labelled as such); mark received / cancel; Arabic + English i18n + explainer keys.
