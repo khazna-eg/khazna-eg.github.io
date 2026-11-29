@@ -751,3 +751,9 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - v209: كابشن قصير تحت كل أيقونة في الشريط الجانبي على الموبايل بطلب كارما (7:32، زي كابشنز v171) — الاسم بيظهر تحت الأيقونة بخط صغير، عربي/إنجليزي حسب لغة الموقع.
 - اتختبر بحساب تجريبي على عرض موبايل 390px: الشريط من غير شات وبـ ٩ أيقونات كلها بكابشن ✓، مفيش زرار قديم/جديد ✓، ١٣ مجموعة ✓، شات الفريق بيفتح من الأقسام ✓.
 - التنظيف: الحساب التجريبي اتمسح. القاعدة: companies=1, files=0, profiles=2, auth=2, activity=6, notif=206 — زي الأرقام الأصلية.
+
+## v210-v212 (2026-11-29)
+- v210: logout caption shortened to خروج so it never clips on phones.
+- v211: phone sidebar 74px -> 60px, scrollable, whole bar always on screen; horizontal wobble fixed (overflow-x:clip).
+- v212: new explainer videos replace the old tour — 23 slides each, female voice (Leda) tour.mp4 8m40s and male voice (Umbriel) tour-male.mp4 8m02s; the player already serves the cut matching each user's saved gender; posters refreshed; covers the grouped menu, branches, correspondence, admin center, warehouses+purchasing, CFO and HR attendance.
+- Security (not user-facing): HR tables (employees/salary/phone, leave, attendance, docs) RLS read narrowed from "any approved user" to admins only, plus optional per-user hr_access flag (created for a narrower grant, superseded same day). Mohamed Fawzy promoted to co-owner (role=admin) per Karma 8:00; guard_profile_escalation now hard-blocks role/permission/protected changes on protected owner rows through the API (Karma's row), and owner accounts already could not be deleted.
