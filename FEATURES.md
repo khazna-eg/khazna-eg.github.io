@@ -757,3 +757,12 @@ Rule: free tiers only. [x] = shipped on the live mirror.
 - v211: phone sidebar 74px -> 60px, scrollable, whole bar always on screen; horizontal wobble fixed (overflow-x:clip).
 - v212: new explainer videos replace the old tour — 23 slides each, female voice (Leda) tour.mp4 8m40s and male voice (Umbriel) tour-male.mp4 8m02s; the player already serves the cut matching each user's saved gender; posters refreshed; covers the grouped menu, branches, correspondence, admin center, warehouses+purchasing, CFO and HR attendance.
 - Security (not user-facing): HR tables (employees/salary/phone, leave, attendance, docs) RLS read narrowed from "any approved user" to admins only, plus optional per-user hr_access flag (created for a narrower grant, superseded same day). Mohamed Fawzy promoted to co-owner (role=admin) per Karma 8:00; guard_profile_escalation now hard-blocks role/permission/protected changes on protected owner rows through the API (Karma's row), and owner accounts already could not be deleted.
+
+## v216-v217 (2026-11-29) — متجر الإضافات الحقيقي
+- بموافقة كارما (8:48 «شغله طالما مش ضار»): المعاينة اتحولت لمتجر شغال على #/store — ٧ حزم (حسابات، شؤون موظفين، مخازن ومشتريات، مشاريع، عقود، تحليلات، مساعد ذكي) بمفاتيح تشغيل/إيقاف حقيقية.
+- كل الأقسام شغالة افتراضيًا لكل شركة موجودة (مفيش صفوف = شغال، فمفيش حاجة اختفت من حد).
+- جدول جديد public.company_sections (company_id + section + enabled) — قراءة لكل عضو مقبول، كتابة للأدمن بس (RLS)، ومفيش triggers إشعارات عليه.
+- الإيقاف بيخبي كروت القسم من صفحة الأقسام فورًا وبيقفل روابطه برسالة لطيفة فيها زرار يرجع للمتجر؛ البيانات نفسها بتفضل محفوظة، والتشغيل بيرجع كل حاجة زي ما كانت.
+- المتجر للأدمن بس؛ رابطه في مجموعة الإعدادات والحساب، وراوت المعاينة القديم #/menuprev بيحوّل عليه.
+- اتختبر بحساب تجريبي (اتمسح): دورة كاملة قفل/فتح حزمة العقود ✓، 48→47→48 كارت ✓، القاعدة رجعت profiles=2, auth=2, activity=6, notif=206, company_sections=0 ✓.
+- v217: شبكة كروت المتجر اتظبطت (كروت عريضة 260px+ بدل الأعمدة الضيقة).
